@@ -1,0 +1,140 @@
+{
+  "seasons": [
+    {
+      "season_end_year": 2024,
+      "label": "2023-24",
+      "role": "fundamental_warmup_and_train"
+    },
+    {
+      "season_end_year": 2025,
+      "label": "2024-25",
+      "role": "fundamental_train"
+    },
+    {
+      "season_end_year": 2026,
+      "label": "2025-26",
+      "role": "walk_forward_train_and_eval_with_odds"
+    },
+    {
+      "season_end_year": 2027,
+      "label": "2026-27",
+      "role": "walk_forward_oos_live_season"
+    }
+  ],
+  "league_baselines": {
+    "NBA": {
+      "name_cn": "美职篮",
+      "game_minutes": 48,
+      "team_ppg_baseline": 114.0,
+      "pace_baseline": 99.0,
+      "margin_std_prior": 13.8,
+      "total_std_prior": 18.8,
+      "home_court_pts": 2.4,
+      "min_edge_pts_tier_ab": 1.5,
+      "info_tier": "PRIMARY"
+    },
+    "EuroLeague": {
+      "name_cn": "欧篮联",
+      "game_minutes": 40,
+      "team_ppg_baseline": 83.5,
+      "pace_baseline": 72.0,
+      "margin_std_prior": 11.5,
+      "total_std_prior": 15.0,
+      "home_court_pts": 3.0,
+      "min_edge_pts_tier_ab": 2.0,
+      "info_tier": "SECONDARY"
+    },
+    "NBL": {
+      "name_cn": "澳篮联",
+      "game_minutes": 40,
+      "team_ppg_baseline": 93.0,
+      "pace_baseline": 77.0,
+      "margin_std_prior": 12.2,
+      "total_std_prior": 16.5,
+      "home_court_pts": 2.6,
+      "min_edge_pts_tier_ab": 2.0,
+      "info_tier": "SECONDARY"
+    },
+    "ACB": {
+      "name_cn": "西篮联",
+      "game_minutes": 40,
+      "team_ppg_baseline": 86.5,
+      "pace_baseline": 73.5,
+      "margin_std_prior": 11.8,
+      "total_std_prior": 15.5,
+      "home_court_pts": 2.8,
+      "min_edge_pts_tier_ab": 2.0,
+      "info_tier": "SECONDARY"
+    },
+    "BBL": {
+      "name_cn": "德篮联",
+      "game_minutes": 40,
+      "team_ppg_baseline": 85.5,
+      "pace_baseline": 73.0,
+      "margin_std_prior": 12.0,
+      "total_std_prior": 15.5,
+      "home_court_pts": 2.8,
+      "min_edge_pts_tier_ab": 2.0,
+      "info_tier": "SECONDARY"
+    },
+    "CBA": {
+      "name_cn": "CBA",
+      "game_minutes": 48,
+      "team_ppg_baseline": 104.5,
+      "pace_baseline": 92.0,
+      "margin_std_prior": 13.5,
+      "total_std_prior": 18.0,
+      "home_court_pts": 3.2,
+      "min_edge_pts_tier_ab": 2.0,
+      "info_tier": "SECONDARY"
+    },
+    "WNBA": {
+      "name_cn": "美职女篮",
+      "game_minutes": 40,
+      "team_ppg_baseline": 82.0,
+      "pace_baseline": 79.0,
+      "margin_std_prior": 11.8,
+      "total_std_prior": 15.5,
+      "home_court_pts": 2.2,
+      "min_edge_pts_tier_ab": 1.8,
+      "info_tier": "SECONDARY"
+    },
+    "FIBA": {
+      "name_cn": "国际赛",
+      "game_minutes": 40,
+      "team_ppg_baseline": 80.5,
+      "pace_baseline": 71.0,
+      "margin_std_prior": 12.5,
+      "total_std_prior": 15.5,
+      "home_court_pts": 2.5,
+      "min_edge_pts_tier_ab": 2.0,
+      "info_tier": "SECONDARY"
+    }
+  },
+  "ticket_rules": {
+    "version": "3.1",
+    "min_effective_odds": 1.70,
+    "max_single_odds": 3.20,
+    "max_parlay_odds": 4.50,
+    "strict_pass_on_negative_ev": true,
+    "single_first_priority": true,
+    "min_lag_rfsf_nba_pts": 2.0,
+    "min_lag_dxf_nba_pts": 2.5,
+    "min_lag_dxf_high_ftr_pts": 3.0,
+    "min_lag_non_nba_pts": 3.0,
+    "high_ftr_dual_threshold_pct": 27.0,
+    "high_ftr_close_spread_max": 5.5,
+    "min_single_leg_ev": 0.005,
+    "min_parlay_ev": 0.015,
+    "flat_line_trap_ext_diff_pts": 0.5,
+    "flat_line_trap_high_sp": 1.74,
+    "flat_line_trap_opp_low_sp": 1.66,
+    "falling_knife_move_pts": 1.0,
+    "under_veto_tight_spread": 3.0,
+    "under_veto_deep_spread": 13.0,
+    "under_veto_sieve_l5_over_base": 7.5,
+    "under_veto_sieve_season_over_base": 8.5,
+    "kelly_fraction": 0.25,
+    "max_stake_units": 1.0
+  }
+}

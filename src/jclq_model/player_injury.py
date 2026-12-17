@@ -1,0 +1,564 @@
+"""NBA 球员级在场影响力（Player Impact）与伤停“老伤去重 / 新伤净值 / GTD 隔夜盲窗”量化引擎（V3.2）。
+
+解决竞彩篮球（前一夜 21:36 锁盘 vs 次日早 08:00-11:00 开球）三大核心痛点：
+1. 自动区分【存量老伤（OLD_INJURY_PRICED_IN）】与【临场新伤（FRESH_OUT）】：
+   - 通过比对每支球队近 8 场真实球员出场记录（`espn_player_boxscores_<season>.jsonl`），
+     凡近 8 场出战 <= 2 场（或连续缺阵 >= 4 场）的伤员，其缺阵影响已 100% 反映在球队近期 EWMA 与 L8 效率中，
+     自动标记 `OLD_INJURY_PRICED_IN`（0 额外扣分，彻底杜绝看到老伤名单误弃强势残阵）；
+2. 定量折算【新增缺阵（FRESH_OUT / DOUBTFUL）】与【核心复出（RETURNING_CORE）】的攻防净分值：
+   - 基于经验贝叶斯收缩的球员每 36 分钟综合比赛影响力（GameScore-Plus + 在场正负值收缩）与近期球权/出场时间权重，
+     计算新增伤停对净胜分（`delta_margin_pts`）与总分（`delta_total_pts`）的净冲击；
+   - 自动检测核心组织者全灭（`creator_wipeout_flag`：当缺阵新增后卫/主创占全队近期助攻份额 >= 42%）；
+3. 量化【21:36 停售至开球 10-13 小时盲窗的 GTD 期权风险（GTD_BLIND_WINDOW）】：
+   - 对停售时挂 `Questionable / Day-To-Day` 的主力轮换，计算单场潜在分差波动方差增量 `sigma_margin_add`
+     及方向性风险敞口，直接送入异方差 Student-t 定价与红队预警。
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List, Optional, Set, Tuple
+
+import numpy as np
+import pandas as pd
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+from jclq_model.fetch_data import _canonical_abbr, _load_configs
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+RAW_DIR = ROOT_DIR / "data" / "raw"
+MASTER_CSV = ROOT_DIR / "data" / "clean" / "nba_master.csv"
+ESPN_SUMMARY_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"
+ESPN_INJURIES_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
+
+_TL = threading.local()
+
+
+def _get_http_session() -> requests.Session:
+    sess = getattr(_TL, "sess", None)
+    if sess is None:
+        sess = requests.Session()
+        retries = Retry(total=3, backoff_factor=0.3, status_forcelist=(429, 500, 502, 503, 504))
+        sess.mount("https://", HTTPAdapter(pool_connections=24, pool_maxsize=24, max_retries=retries))
+        sess.headers.update({"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) JCLQQuant/3.2"})
+        _TL.sess = sess
+    return sess
+
+
+def _parse_min(val: str) -> float:
+    if not val or val in ("--", "DNP", "0"):
+        return 0.0
+    s = str(val).strip()
+    if ":" in s:
+        parts = s.split(":")
+        try:
+            return float(parts[0]) + float(parts[1]) / 60.0
+        except ValueError:
+            return 0.0
+    try:
+        return float(s)
+    except ValueError:
+        return 0.0
+
+
+def _parse_made_att(val: str) -> Tuple[float, float]:
+    if not val or "-" not in str(val):
+        return 0.0, 0.0
+    a, b = str(val).strip().split("-", 1)
+    try:
+        return float(a), float(b)
+    except ValueError:
+        return 0.0, 0.0
+
+
+def _parse_num(val: str) -> float:
+    if val is None:
+        return 0.0
+    s = str(val).strip().replace("+", "")
+    if s in ("", "--", "N/A"):
+        return 0.0
+    try:
+        return float(s)
+    except ValueError:
+        return 0.0
+
+
+def _fetch_one_player_box(event_id: str, aliases_cfg: dict) -> Optional[dict]:
+    sess = _get_http_session()
+    try:
+        r = sess.get(ESPN_SUMMARY_URL, params={"event": event_id}, timeout=15)
+        if r.status_code != 200:
+            return None
+        data = r.json()
+    except Exception:
+        return None
+
+    players_blocks = data.get("boxscore", {}).get("players", [])
+    if not players_blocks:
+        return None
+
+    teams_out: Dict[str, List[dict]] = {}
+    for blk in players_blocks:
+        raw_abbr = blk.get("team", {}).get("abbreviation", "")
+        team_abbr = _canonical_abbr(raw_abbr, aliases_cfg)
+        if not team_abbr:
+            continue
+        stat_groups = blk.get("statistics", [])
+        if not stat_groups:
+            continue
+        st0 = stat_groups[0]
+        labels = [str(x).upper() for x in st0.get("labels", [])]
+        idx_map = {lb: idx for idx, lb in enumerate(labels)}
+
+        roster_rows: List[dict] = []
+        for ath in st0.get("athletes", []):
+            if ath.get("didNotPlay"):
+                continue
+            stats = ath.get("stats", [])
+            if not stats or len(stats) < len(labels):
+                continue
+            mins = _parse_min(stats[idx_map["MIN"]]) if "MIN" in idx_map else 0.0
+            if mins <= 0.5:
+                continue
+            fgm, fga = _parse_made_att(stats[idx_map["FG"]]) if "FG" in idx_map else (0.0, 0.0)
+            tpm, tpa = _parse_made_att(stats[idx_map["3PT"]]) if "3PT" in idx_map else (0.0, 0.0)
+            ftm, fta = _parse_made_att(stats[idx_map["FT"]]) if "FT" in idx_map else (0.0, 0.0)
+            pts = _parse_num(stats[idx_map["PTS"]]) if "PTS" in idx_map else 0.0
+            reb = _parse_num(stats[idx_map["REB"]]) if "REB" in idx_map else 0.0
+            ast = _parse_num(stats[idx_map["AST"]]) if "AST" in idx_map else 0.0
+            tov = _parse_num(stats[idx_map["TO"]]) if "TO" in idx_map else 0.0
+            stl = _parse_num(stats[idx_map["STL"]]) if "STL" in idx_map else 0.0
+            blk_v = _parse_num(stats[idx_map["BLK"]]) if "BLK" in idx_map else 0.0
+            oreb = _parse_num(stats[idx_map["OREB"]]) if "OREB" in idx_map else 0.0
+            pf = _parse_num(stats[idx_map["PF"]]) if "PF" in idx_map else 0.0
+            pm = _parse_num(stats[idx_map["+/-"]]) if "+/-" in idx_map else 0.0
+
+            a_info = ath.get("athlete", {})
+            roster_rows.append(
+                {
+                    "athlete_id": str(a_info.get("id", "")),
+                    "name": str(a_info.get("displayName", "")).strip(),
+                    "pos": str(a_info.get("position", {}).get("abbreviation", "")),
+                    "starter": bool(ath.get("starter", False)),
+                    "min": round(mins, 2),
+                    "pts": pts,
+                    "fgm": fgm,
+                    "fga": fga,
+                    "tpm": tpm,
+                    "tpa": tpa,
+                    "ftm": ftm,
+                    "fta": fta,
+                    "reb": reb,
+                    "oreb": oreb,
+                    "ast": ast,
+                    "tov": tov,
+                    "stl": stl,
+                    "blk": blk_v,
+                    "pf": pf,
+                    "plus_minus": pm,
+                }
+            )
+        teams_out[team_abbr] = roster_rows
+
+    if not teams_out:
+        return None
+    return {"event_id": str(event_id), "teams": teams_out}
+
+
+def sync_season_player_boxscores(
+    master_csv: Path = MASTER_CSV,
+    season_end_year: Optional[int] = None,
+    max_workers: int = 16,
+) -> Path:
+    """增量同步当季全部已完赛 NBA 球员级 Box Score 到本地 JSONL 缓存（断点续传）。"""
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    _, aliases_cfg = _load_configs()
+    df = pd.read_csv(master_csv, dtype={"event_id": str})
+    target_season = int(season_end_year or df["season_end_year"].max())
+    sub = df[df["season_end_year"] == target_season].sort_values("tipoff_utc")
+
+    cache_path = RAW_DIR / f"espn_player_boxscores_{target_season}.jsonl"
+    cached_ids: Set[str] = set()
+    if cache_path.exists():
+        with cache_path.open("r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    cached_ids.add(str(json.loads(line)["event_id"]))
+                except Exception:
+                    pass
+
+    todo_ids = [str(eid) for eid in sub["event_id"].tolist() if str(eid) not in cached_ids]
+    if todo_ids:
+        print(f"[player_injury] 增量拉取 {target_season} 赛季球员级 Box Score：{len(todo_ids)} 场待更新...")
+        new_rows: List[dict] = []
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futs = {pool.submit(_fetch_one_player_box, eid, aliases_cfg): eid for eid in todo_ids}
+            for fut in as_completed(futs):
+                res = fut.result()
+                if res is not None:
+                    new_rows.append(res)
+        if new_rows:
+            with cache_path.open("a", encoding="utf-8") as f:
+                for row in new_rows:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        print(f"[player_injury] 已新增缓存 {len(new_rows)} 场（总计 {len(cached_ids) + len(new_rows)} 场）。")
+    return cache_path
+
+
+@dataclass
+class PlayerRollingProfile:
+    athlete_id: str
+    name: str
+    team: str
+    pos: str
+    games_played: int
+    team_games_total: int
+    mpg_season: float
+    ppg_season: float
+    apg_season: float
+    l8_games_played: int
+    l8_mpg: float
+    consecutive_missed: int
+    ast_share_l8: float
+    # 该球员若突然从近期轮换中缺阵，对球队单场净胜分与总分的冲击（正值代表该球员对球队有正贡献）
+    fresh_absence_margin_loss: float
+    fresh_absence_total_delta: float
+
+
+@dataclass
+class TeamInjuryAudit:
+    team: str
+    old_injuries_priced_in: List[str] = field(default_factory=list)
+    fresh_outs: List[str] = field(default_factory=list)
+    gtd_core_players: List[str] = field(default_factory=list)
+    returning_cores: List[str] = field(default_factory=list)
+    # 对本队预期净胜分的增量修正（负值=今日新增核心缺阵削弱本队战力；正值=老伤核心今日大概率复出增强本队战力）
+    delta_team_margin_pts: float = 0.0
+    delta_total_pts: float = 0.0
+    # 因核心球员挂 GTD 带来的隔夜盲窗标准差附加项（分）
+    gtd_sigma_add_pts: float = 0.0
+    gtd_exposure_pts: float = 0.0
+    creator_wipeout: bool = False
+
+
+def build_player_profiles(
+    master_csv: Path = MASTER_CSV,
+    box_cache_path: Optional[Path] = None,
+) -> Dict[str, Dict[str, PlayerRollingProfile]]:
+    """基于当季已完赛场次构建 30 支球队每位球员的影响力与近期出勤画像（按姓名小写与 athlete_id 双索引）。"""
+    df = pd.read_csv(master_csv, dtype={"event_id": str})
+    cur_season = int(df["season_end_year"].max())
+    sub = df[df["season_end_year"] == cur_season].sort_values("tipoff_utc")
+
+    if box_cache_path is None:
+        box_cache_path = RAW_DIR / f"espn_player_boxscores_{cur_season}.jsonl"
+    if not box_cache_path.exists():
+        return {}
+
+    box_by_eid: Dict[str, Dict[str, List[dict]]] = {}
+    with box_cache_path.open("r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            obj = json.loads(line)
+            box_by_eid[str(obj["event_id"])] = obj["teams"]
+
+    # 按球队时间序列整理每场名单，并记录每位球员全联盟最新归属球队（自动剔除季中被交易离队的旧将！）
+    team_chron_games: Dict[str, List[List[dict]]] = defaultdict(list)
+    latest_team_by_aid: Dict[str, str] = {}
+    latest_team_by_name: Dict[str, str] = {}
+    for r in sub.itertuples():
+        eid = str(r.event_id)
+        tmap = box_by_eid.get(eid, {})
+        for tm in (str(r.home_team), str(r.away_team)):
+            if tm in tmap:
+                roster = tmap[tm]
+                team_chron_games[tm].append(roster)
+                for p in roster:
+                    if p.get("athlete_id"):
+                        latest_team_by_aid[str(p["athlete_id"])] = tm
+                    latest_team_by_name[p["name"].lower()] = tm
+
+    profiles_by_team: Dict[str, Dict[str, PlayerRollingProfile]] = {}
+    # 联盟替补边缘基准每 36 分钟 Hollinger GameScore 约 9.5
+    replacement_gmsc_per36 = 9.2
+
+    for tm, games_list in team_chron_games.items():
+        n_team_g = len(games_list)
+        if n_team_g == 0:
+            continue
+        l8_games = games_list[-8:]
+        n_l8 = len(l8_games)
+        team_l8_total_ast = max(1.0, sum(p["ast"] for g in l8_games for p in g))
+
+        # 汇总该队出现过的所有球员
+        p_stats: Dict[str, dict] = {}
+        for g_idx, roster in enumerate(games_list):
+            for p in roster:
+                key = p["name"].lower()
+                rec = p_stats.setdefault(
+                    key,
+                    {
+                        "athlete_id": p["athlete_id"],
+                        "name": p["name"],
+                        "pos": p["pos"],
+                        "gp": 0,
+                        "min_sum": 0.0,
+                        "pts_sum": 0.0,
+                        "ast_sum": 0.0,
+                        "gmsc_sum": 0.0,
+                        "pm_sum": 0.0,
+                        "fga_sum": 0.0,
+                        "tpa_sum": 0.0,
+                        "fta_sum": 0.0,
+                        "tov_sum": 0.0,
+                        "game_indices": set(),
+                        "l8_min_sum": 0.0,
+                        "l8_gp": 0,
+                        "l8_ast_sum": 0.0,
+                    },
+                )
+                gmsc = (
+                    p["pts"]
+                    + 0.4 * p["fgm"]
+                    - 0.7 * p["fga"]
+                    - 0.4 * (p["fta"] - p["ftm"])
+                    + 0.7 * p["oreb"]
+                    + 0.3 * (p["reb"] - p["oreb"])
+                    + p["stl"]
+                    + 0.7 * p["ast"]
+                    + 0.7 * p["blk"]
+                    - 0.4 * p["pf"]
+                    - p["tov"]
+                )
+                rec["gp"] += 1
+                rec["min_sum"] += p["min"]
+                rec["pts_sum"] += p["pts"]
+                rec["ast_sum"] += p["ast"]
+                rec["gmsc_sum"] += gmsc
+                rec["pm_sum"] += p["plus_minus"]
+                rec["fga_sum"] += p["fga"]
+                rec["tpa_sum"] += p["tpa"]
+                rec["fta_sum"] += p["fta"]
+                rec["tov_sum"] += p["tov"]
+                rec["game_indices"].add(g_idx)
+
+                if g_idx >= n_team_g - n_l8:
+                    rec["l8_gp"] += 1
+                    rec["l8_min_sum"] += p["min"]
+                    rec["l8_ast_sum"] += p["ast"]
+
+        t_profiles: Dict[str, PlayerRollingProfile] = {}
+        for key, rec in p_stats.items():
+            # 若该球员最后一次登场已在其他球队，说明季中已交易离队，直接跳过！
+            aid = str(rec["athlete_id"])
+            if aid and latest_team_by_aid.get(aid, tm) != tm:
+                continue
+            if latest_team_by_name.get(key, tm) != tm:
+                continue
+            gp = rec["gp"]
+            min_sum = rec["min_sum"]
+            mpg_s = min_sum / max(gp, 1)
+            ppg_s = rec["pts_sum"] / max(gp, 1)
+            apg_s = rec["ast_sum"] / max(gp, 1)
+
+            # 计算连续缺阵场数（从最近一场往前数）
+            consec_miss = 0
+            for idx in range(n_team_g - 1, -1, -1):
+                if idx in rec["game_indices"]:
+                    break
+                consec_miss += 1
+
+            l8_mpg = rec["l8_min_sum"] / max(n_l8, 1)  # 按球队近 8 场分母折算真实在场比重
+            ast_share_l8 = rec["l8_ast_sum"] / team_l8_total_ast
+
+            # 经验贝叶斯收缩（180 分钟先验向替补基准收缩，避免垃圾时间小样本球员虚高）
+            prior_min = 180.0
+            shrunk_gmsc36 = (
+                (rec["gmsc_sum"] + (prior_min / 36.0) * replacement_gmsc_per36)
+                / ((min_sum + prior_min) / 36.0)
+            )
+            shrunk_pm36 = (rec["pm_sum"]) / ((min_sum + 320.0) / 36.0)
+
+            # 每 36 分钟超越替补的净胜分价值（约 0.32 * 超额 GameScore + 0.22 * 收缩正负值，截断在 [-1.5, +7.5] 分/36min）
+            val_per36 = 0.32 * (shrunk_gmsc36 - replacement_gmsc_per36) + 0.22 * shrunk_pm36
+            val_per36 = float(np.clip(val_per36, -1.0, 7.5))
+
+            # 若该球员近期在轮换中（以近 8 场真实队均分钟 l8_mpg 衡量），突然缺阵造成的战力损失：
+            # 若已是长期老伤（l8_mpg 接近 0），fresh_absence_margin_loss 自然趋近 0！
+            active_mpg_ref = l8_mpg if rec["l8_gp"] >= 3 else mpg_s
+            raw_margin_worth = max(0.0, val_per36 * (active_mpg_ref / 36.0))
+
+            # 对总分的影响：高使用率/三分投射型核心缺阵倾向降总分，纯防守蓝领内线缺阵倾向升总分
+            usage_per36 = ((rec["fga_sum"] + 0.44 * rec["fta_sum"] + rec["tov_sum"]) / max(min_sum, 18.0)) * 36.0
+            off_tilt = (usage_per36 - 16.5) * 0.14 * (active_mpg_ref / 36.0)
+            total_delta_when_absent = float(np.clip(-off_tilt, -2.5, 1.8))
+
+            prof = PlayerRollingProfile(
+                athlete_id=rec["athlete_id"],
+                name=rec["name"],
+                team=tm,
+                pos=rec["pos"],
+                games_played=gp,
+                team_games_total=n_team_g,
+                mpg_season=round(mpg_s, 1),
+                ppg_season=round(ppg_s, 1),
+                apg_season=round(apg_s, 1),
+                l8_games_played=rec["l8_gp"],
+                l8_mpg=round(l8_mpg, 1),
+                consecutive_missed=consec_miss,
+                ast_share_l8=round(ast_share_l8, 3),
+                fresh_absence_margin_loss=round(raw_margin_worth, 2),
+                fresh_absence_total_delta=round(total_delta_when_absent, 2),
+            )
+            t_profiles[key] = prof
+        profiles_by_team[tm] = t_profiles
+
+    return profiles_by_team
+
+
+def fetch_live_nba_injuries() -> Dict[str, List[dict]]:
+    """实时拉取 ESPN NBA 官方 30 队伤停名单。"""
+    _, aliases_cfg = _load_configs()
+    cn_or_name_to_abbr: Dict[str, str] = {}
+    for abbr, meta in aliases_cfg["nba_teams"].items():
+        cn_or_name_to_abbr[abbr.upper()] = abbr
+        cn_or_name_to_abbr[str(meta.get("en", "")).upper()] = abbr
+        for a in meta.get("aliases", []):
+            cn_or_name_to_abbr[a.upper()] = abbr
+
+    sess = _get_http_session()
+    try:
+        r = sess.get(ESPN_INJURIES_URL, timeout=12)
+        r.raise_for_status()
+        data = r.json()
+    except Exception as exc:
+        print(f"[player_injury] 警告：拉取 ESPN 实时伤停失败 ({exc})，退回空伤停表。")
+        return {}
+
+    out: Dict[str, List[dict]] = defaultdict(list)
+    for t_blk in data.get("injuries", []):
+        dname = str(t_blk.get("displayName", "")).strip().upper()
+        team_abbr = cn_or_name_to_abbr.get(dname)
+        for item in t_blk.get("injuries", []):
+            ath = item.get("athlete", {})
+            t_abbr = team_abbr
+            if not t_abbr:
+                raw_ab = ath.get("team", {}).get("abbreviation", "")
+                t_abbr = _canonical_abbr(raw_ab, aliases_cfg)
+            if not t_abbr:
+                continue
+            status_raw = str(item.get("status", "")).strip()
+            type_abbr = str(item.get("type", {}).get("abbreviation", "")).strip().upper()
+            out[t_abbr].append(
+                {
+                    "athlete_id": str(ath.get("id", "")),
+                    "name": str(ath.get("displayName", "")).strip(),
+                    "status": status_raw,
+                    "type_abbr": type_abbr,
+                    "short_comment": str(item.get("shortComment", "")).strip(),
+                }
+            )
+    return dict(out)
+
+
+def audit_team_injuries(
+    team: str,
+    team_profiles: Dict[str, PlayerRollingProfile],
+    injury_items: List[dict],
+) -> TeamInjuryAudit:
+    """对单支球队执行【老伤去重 + 新伤净值折算 + 核心回归识别 + GTD 隔夜盲窗方差量化】。"""
+    audit = TeamInjuryAudit(team=team)
+    if not team_profiles:
+        return audit
+
+    injured_keys: Set[str] = set()
+    fresh_out_margin_loss = 0.0
+    fresh_out_total_delta = 0.0
+    fresh_out_ast_share = 0.0
+    gtd_var_sum = 0.0
+    gtd_exp_sum = 0.0
+
+    for item in injury_items:
+        pname = item["name"]
+        pkey = pname.lower()
+        injured_keys.add(pkey)
+        prof = team_profiles.get(pkey)
+        if prof is None:
+            continue
+        # 边缘饮水机球员（全季场均 < 12 分钟且近 8 场 < 10 分钟）不计入核心伤停噪音
+        if prof.mpg_season < 12.0 and prof.l8_mpg < 10.0:
+            continue
+
+        st_low = item["status"].lower()
+        is_hard_out = ("out" in st_low) or ("doubtful" in st_low) or item["type_abbr"] in ("O", "D")
+        is_gtd = ("questionable" in st_low) or ("day-to-day" in st_low) or item["type_abbr"] in ("Q", "DTD", "GTD")
+        is_probable_return = ("probable" in st_low) or ("available" in st_low) or ("active" in st_low) or item["type_abbr"] in ("P", "A")
+
+        # 核心判定：是否为已被近 8 场效率充分消化的【存量老伤】
+        is_old_injury = (prof.consecutive_missed >= 4) or (prof.l8_games_played <= 2)
+
+        if is_hard_out:
+            if is_old_injury:
+                audit.old_injuries_priced_in.append(
+                    f"{prof.name}(连休{prof.consecutive_missed}场/L8出{prof.l8_games_played}场·已消化)"
+                )
+            else:
+                # 真正的新增主力缺阵！按近期在场时间比重折算净损失（上限单人 4.5 分，全队叠加阻尼上限 7.5 分）
+                w_recent = min(1.0, prof.l8_games_played / 6.0)
+                loss_pts = min(4.5, prof.fresh_absence_margin_loss * w_recent)
+                fresh_out_margin_loss += loss_pts
+                fresh_out_total_delta += prof.fresh_absence_total_delta * w_recent
+                fresh_out_ast_share += prof.ast_share_l8
+                audit.fresh_outs.append(
+                    f"{prof.name}({item['status']}, L8均{prof.l8_mpg:.0f}分, -{loss_pts:.1f}分)"
+                )
+        elif is_gtd:
+            if is_old_injury:
+                # 老伤挂 GTD = 具备隔夜火线复出可能！计入潜在双向波动与微幅正向复出期权
+                worth = min(3.5, prof.fresh_absence_margin_loss * 0.30)
+                gtd_var_sum += (worth * 0.8) ** 2
+                audit.gtd_core_players.append(f"{prof.name}(老伤GTD或复出, ±{worth:.1f}分)")
+            else:
+                # 近期全勤主力在 21:36 停售时挂 GTD = 典型的竞彩隔夜盲窗风险（约 40% 概率临场休战）！
+                worth = min(4.2, prof.fresh_absence_margin_loss)
+                exp_loss = 0.38 * worth
+                fresh_out_margin_loss += exp_loss
+                # 二项分布不确定性方差：p*(1-p)*worth^2，加上阵容轮换磨合噪音
+                gtd_var_sum += 0.25 * (worth ** 2) + 0.65
+                gtd_exp_sum += worth
+                audit.gtd_core_players.append(
+                    f"{prof.name}(主力GTD盲窗, 若休-{worth:.1f}分)"
+                )
+        elif is_probable_return and is_old_injury and prof.mpg_season >= 22.0:
+            # 仅当官方伤病报告明确升级为 Probable / Available 时才计入老伤复出正向增量（杜绝误把交易/下放/DNP当复出！）
+            boost = min(3.0, prof.fresh_absence_margin_loss * 0.65)
+            if boost >= 0.5:
+                audit.returning_cores.append(f"{prof.name}(老伤升级Probable复出, +{boost:.1f}分)")
+                fresh_out_margin_loss -= boost
+
+    # 全队净修正阻尼截断（NBA 替补顶上存在球权再分配，避免线性累加过度惩罚）
+    net_delta = -fresh_out_margin_loss
+    if net_delta < 0:
+        net_delta = -7.5 * (1.0 - math.exp(net_delta / 7.5))
+    else:
+        net_delta = min(4.5, net_delta)
+
+    audit.delta_team_margin_pts = round(float(net_delta), 2)
+    audit.delta_total_pts = round(float(np.clip(fresh_out_total_delta, -4.0, 3.0)), 2)
+    audit.gtd_sigma_add_pts = round(math.sqrt(gtd_var_sum), 2)
+    audit.gtd_exposure_pts = round(gtd_exp_sum, 2)
+    audit.creator_wipeout = fresh_out_ast_share >= 0.40
+    return audit

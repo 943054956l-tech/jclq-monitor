@@ -1,0 +1,17 @@
+{
+  "周二302": {
+    "away_season_ppg": 87.2,
+    "away_season_papg": 84.2,
+    "away_l5_scored": [103, 109, 74, 87, 87],
+    "away_l5_allowed": [82, 90, 80, 84, 84],
+    "home_season_ppg": 93.4,
+    "home_season_papg": 88.1,
+    "home_l5_scored": [79, 83, 92, 93, 93],
+    "home_l5_allowed": [78, 86, 87, 88, 88],
+    "ext_source": "Oddschecker/Oddset/Sportingbet",
+    "ext_fair_spread_home": -4.0,
+    "ext_spread_move": -0.5,
+    "ext_fair_total": 183.5,
+    "ext_total_move": 0.0
+  }
+}

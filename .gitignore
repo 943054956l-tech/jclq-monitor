@@ -1,0 +1,17 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Secrets & local env overrides (NEVER commit credentials)
+.env
+.env.*
+*secret*.json
+
+# Ephemeral raw HTML dumps (parsed CSV/JSONL archives ARE tracked for zero-cold-start cloud runs)
+data/raw/*.html
+data/raw/nba_raw_games.csv
+data/jclq_archive/raw_html/

@@ -1,0 +1,23 @@
+[project]
+name = "jclq-quant-model"
+version = "3.0.0"
+description = "竞彩篮球（JCLQ）全玩法独立定价、概率校准与 >=1.70x 推荐决策量化模型"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "scipy>=1.14.0",
+    "scikit-learn>=1.6.0",
+    "requests>=2.32.0",
+    "beautifulsoup4>=4.12.0",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv]
+managed = true

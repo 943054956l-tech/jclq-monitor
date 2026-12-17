@@ -1,0 +1,45 @@
+# 竞彩篮球（JCLQ）全玩法量化预测与 ≥1.70 倍推荐模型（quant-model V3.2）
+
+覆盖**胜负（SF）**、**让分胜负（RFSF）**、**大小分（DXF）**与**12 档胜分差（SFC）**四大竞彩篮球玩法，并在代码底层硬性锁死 **每次交付推荐的可真实打票有效赔率 `≥ 1.70x`**。
+
+## V3.2 核心架构（全模块闭环）
+
+1. **多赛季官方数据抓取、六道零容错审计与真实竞彩历史库（`fetch_data.py` / `data_audit.py` / `market_monitor.py`）**
+   - 覆盖 2023-24 至 2026-27 四个赛季 NBA 官方全量 Box Score 与开/收盘盘口（4,326 场通过闭合检验）。
+   - 自动归档真实竞彩篮球历史官方盘口与 SP（`data/jclq_archive/jclq_historical_lines.csv`，已回填 542 场真实竞彩盘口，含 308 场 NBA）。
+2. **88 维严格点时防泄露特征工程（`features.py`）**
+   - 按精确开球时间 `tipoff_utc` 批次推进，88 维特征全部通过反事实未来篡改与同开球时刻隔离审计（`Max Diff == 0.0`）。
+   - 融合 MOV-Elo、剥离对手攻防效率与节奏 EWMA、三分手感均值回归（本队 40% + 对手 65%）、四要素、**V3.2 非线性球风相克交叉项（罚球对撞 `ftr_clash_sum`、三分互射高方差 `three_pt_var_idx`、紧逼造失误压迫差、前板冲抢差）**以及**赛程情景因子（5天内同对手二番战、长连客归来首战腿软、连客深度）**。
+3. **球员级在场影响力与老伤/新伤/GTD 隔夜盲窗引擎（`player_injury.py`）**
+   - 增量缓存当季全部已完赛球员级 Box Score（`data/raw/espn_player_boxscores_2027.jsonl`）并实时拉取 ESPN 官方 30 队伤病名单（自动剔除季中交易离队旧将）。
+   - **存量老伤去重（0 额外扣分）**：连休 `≥ 4` 场或近 8 场出勤 `≤ 2` 场的伤员自动标记 `已消化`；
+   - **新增主力缺阵净值折算**：按经验贝叶斯收缩的每 36 分钟超越替补净值与近期出场权重，定量修正盲测净胜分与总分，并自动识别 `creator_wipeout`（缺阵主控占近期助攻份额 `≥ 40%`）；
+   - **`21:36` 停售隔夜盲窗 GTD 期权风险**：对停售时挂 `Questionable / GTD` 的核心主力自动注入不确定性方差 $\sigma_{\text{GTD}}$，单边敞口过大且线差不足时前置红队拦截。
+4. **多源持牌美盘共识、临盘变盘斜率与真实单关权限优化器（`market_monitor.py` / `ticket_optimizer.py`）**
+   - 同时聚合 **DraftKings / FanDuel / BetRivers / BetMGM / HardRock / Market Consensus** 多源去水公允中位线与庄家间离散度，并追踪停售前分时加速斜率（`intraday_snapshots.jsonl`）。
+   - **真实单关白名单硬校验**：实时解析竞彩 `SF / RFSF / DXF / SFC` 官方单关权限（平日未开让分/大小分单关时绝不输出打票机无法出票的伪单关，严格路由至双达标 `PARLAY_2X1 ≥ 1.70x`、`SFC_DUTCHING ≥ 1.70x` 或 `PASS` 空仓）。
+   - **体彩“砍水不调盘”防线识别**：真实竞彩历史回测证实，当体彩已将水位砍至 `SP ≤ 1.68`（如 `1.60 / 1.65`）时，滞后准入门槛自动上调 `+1.0` 分；优先锁定 `SP ≥ 1.70` 的未砍水真滞后盘。
+   - **小联赛物理隔离**：当在售 NBA `≥ 4` 场时默认开启 `nba_only=True`，彻底杜绝低透明度小联赛拖累主战场。
+
+## 常用命令
+
+```powershell
+$env:PYTHONPATH = ".\src"
+
+# 1. 运行全套 4 项单元测试（赔率数学、88维零时间泄露、优化器闸门、V3.2伤停/单关/斜率专项）
+.\.venv\Scripts\python.exe .\tests\test_odds_math.py
+.\.venv\Scripts\python.exe .\tests\test_no_leakage.py
+.\.venv\Scripts\python.exe .\tests\test_ticket_optimizer.py
+.\.venv\Scripts\python.exe .\tests\test_v32_upgrades.py
+
+# 2. 回填/刷新真实竞彩历史终盘库并运行真实竞彩 SP 微观结构回测
+.\scripts\backfill_jclq_history.ps1 -DaysBack 45
+.\.venv\Scripts\python.exe -m jclq_model.real_jclq_backtest
+
+# 3. 运行 4,326 场严格滚动时间前推回测与 A/B 基准对比
+.\.venv\Scripts\python.exe -m jclq_model.backtest
+.\.venv\Scripts\python.exe -m jclq_model.ab_benchmark_v31
+
+# 4. 实时扫描今日竞彩在售全玩法盘口并输出 >=1.70x 推荐报告（自动抓取单关白名单、多源共识与实时球员伤停）
+.\scripts\run_live_jclq.ps1 -MinOdds 1.70 -RefreshData
+```

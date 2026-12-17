@@ -1,0 +1,235 @@
+{
+  "generated_utc": "2026-12-16T15:04:07.990918+00:00",
+  "oos_games": 1297,
+  "oos_days": 205,
+  "ab_rows": [
+    {
+      "name": "旧规1: 每日强制大小分二串一(绝不空仓, 2.89x)",
+      "total_days": 205,
+      "bet_days": 184,
+      "pass_rate_pct": 10.2,
+      "n_bets": 184,
+      "win_rate": 37.5,
+      "avg_odds": 2.89,
+      "net_units": 15.41,
+      "roi_pct": 8.38,
+      "roi_ci95": [
+        -12.04,
+        28.79
+      ],
+      "avg_clv_pct": -1.78,
+      "max_dd": 17.43,
+      "max_lose_streak": 11
+    },
+    {
+      "name": "旧规2: >=1.0分滞后大小分二串一(2.89x)",
+      "total_days": 205,
+      "bet_days": 137,
+      "pass_rate_pct": 33.2,
+      "n_bets": 137,
+      "win_rate": 35.77,
+      "avg_odds": 2.89,
+      "net_units": 4.61,
+      "roi_pct": 3.36,
+      "roi_ci95": [
+        -19.84,
+        26.57
+      ],
+      "avg_clv_pct": -0.18,
+      "max_dd": 14.21,
+      "max_lose_streak": 9
+    },
+    {
+      "name": "新规A: V3.1 NBA让分>=2.0分 单关(1.70x)",
+      "total_days": 205,
+      "bet_days": 123,
+      "pass_rate_pct": 40.0,
+      "n_bets": 215,
+      "win_rate": 63.72,
+      "avg_odds": 1.7,
+      "net_units": 17.9,
+      "roi_pct": 8.33,
+      "roi_ci95": [
+        -2.74,
+        19.4
+      ],
+      "avg_clv_pct": 1.6,
+      "max_dd": 10.3,
+      "max_lose_streak": 5
+    },
+    {
+      "name": "新规B: V3.1 NBA大小分>=2.5分+FTr护盾 单关(1.70x)",
+      "total_days": 205,
+      "bet_days": 142,
+      "pass_rate_pct": 30.7,
+      "n_bets": 294,
+      "win_rate": 59.18,
+      "avg_odds": 1.7,
+      "net_units": 1.8,
+      "roi_pct": 0.61,
+      "roi_ci95": [
+        -8.64,
+        10.44
+      ],
+      "avg_clv_pct": 1.01,
+      "max_dd": 13.7,
+      "max_lose_streak": 7
+    },
+    {
+      "name": "新规C: V3.1 全量达标单关(让分>=2.0/大小>=2.5, 1.70x)",
+      "total_days": 205,
+      "bet_days": 170,
+      "pass_rate_pct": 17.1,
+      "n_bets": 452,
+      "win_rate": 61.06,
+      "avg_odds": 1.7,
+      "net_units": 17.2,
+      "roi_pct": 3.81,
+      "roi_ci95": [
+        -3.72,
+        10.95
+      ],
+      "avg_clv_pct": 1.71,
+      "max_dd": 9.8,
+      "max_lose_streak": 7
+    },
+    {
+      "name": "新规D: V3.1 每日精选Top1单关(无达标空仓, 1.70x)",
+      "total_days": 205,
+      "bet_days": 170,
+      "pass_rate_pct": 17.1,
+      "n_bets": 170,
+      "win_rate": 62.35,
+      "avg_odds": 1.7,
+      "net_units": 10.2,
+      "roi_pct": 6.0,
+      "roi_ci95": [
+        -7.0,
+        18.0
+      ],
+      "avg_clv_pct": 6.08,
+      "max_dd": 14.3,
+      "max_lose_streak": 3
+    },
+    {
+      "name": "新规E: V3.1 严格双达标二串一(缺腿即空仓, 2.89x)",
+      "total_days": 205,
+      "bet_days": 121,
+      "pass_rate_pct": 41.0,
+      "n_bets": 121,
+      "win_rate": 39.67,
+      "avg_odds": 2.89,
+      "net_units": 17.72,
+      "roi_pct": 14.64,
+      "roi_ci95": [
+        -11.63,
+        40.92
+      ],
+      "avg_clv_pct": 4.47,
+      "max_dd": 16.99,
+      "max_lose_streak": 10
+    },
+    {
+      "name": "新规F: V3.1 自适应主推(单关优先/强双达标才串/0达标空仓)",
+      "total_days": 205,
+      "bet_days": 170,
+      "pass_rate_pct": 17.1,
+      "n_bets": 170,
+      "win_rate": 50.0,
+      "avg_odds": 2.33,
+      "net_units": 19.72,
+      "roi_pct": 11.6,
+      "roi_ci95": [
+        -5.9,
+        29.9
+      ],
+      "avg_clv_pct": 4.24,
+      "max_dd": 14.85,
+      "max_lose_streak": 8
+    }
+  ],
+  "ledger_replay": {
+    "rows": [
+      {
+        "date": "2026-11-30",
+        "old_result": "WIN",
+        "old_1u_pnl": 2.1,
+        "v31_action": "双达标二串一",
+        "v31_pnl": 2.1,
+        "filtered_out": "-"
+      },
+      {
+        "date": "2026-12-01",
+        "old_result": "WIN",
+        "old_1u_pnl": 1.96,
+        "v31_action": "单关(周二306 @1.74)",
+        "v31_pnl": 0.74,
+        "filtered_out": "周二302(NBA总分滞后仅+1.0<2.5分)"
+      },
+      {
+        "date": "2026-12-02",
+        "old_result": "LOSS",
+        "old_1u_pnl": -1.0,
+        "v31_action": "单关(周三304 @1.78)",
+        "v31_pnl": 0.78,
+        "filtered_out": "周三308(UNLISTED)"
+      },
+      {
+        "date": "2026-12-03",
+        "old_result": "LOSS",
+        "old_1u_pnl": -1.0,
+        "v31_action": "单关(周四301 @1.7)",
+        "v31_pnl": 0.7,
+        "filtered_out": "周四308(NBA总分滞后仅+1.0<2.5分)"
+      },
+      {
+        "date": "2026-12-04",
+        "old_result": "LOSS",
+        "old_1u_pnl": -1.0,
+        "v31_action": "空仓 PASS (0U)",
+        "v31_pnl": 0.0,
+        "filtered_out": "周五303(FALLING_KNIFE), 周五305(NBA总分滞后仅+0.0<2.5分)"
+      },
+      {
+        "date": "2026-12-05",
+        "old_result": "LOSS",
+        "old_1u_pnl": -1.0,
+        "v31_action": "空仓 PASS (0U)",
+        "v31_pnl": 0.0,
+        "filtered_out": "周六310(FALLING_KNIFE), 周六309(NBA总分滞后仅+1.0<2.5分)"
+      },
+      {
+        "date": "2026-12-09",
+        "old_result": "LOSS",
+        "old_1u_pnl": -1.0,
+        "v31_action": "空仓 PASS (0U)",
+        "v31_pnl": 0.0,
+        "filtered_out": "周三302(STABLE_FLAT_HIGH_SP), 周三301(STABLE_FLAT_HIGH_SP)"
+      },
+      {
+        "date": "2026-12-15",
+        "old_result": "LOSS",
+        "old_1u_pnl": -1.0,
+        "v31_action": "空仓 PASS (0U)",
+        "v31_pnl": 0.0,
+        "filtered_out": "周二306(NBA总分滞后仅+1.0<2.5分), 周二302(非NBA线差不足3分)"
+      },
+      {
+        "date": "2026-12-16",
+        "old_result": "PENDING",
+        "old_1u_pnl": -1.0,
+        "v31_action": "空仓 PASS (0U)",
+        "v31_pnl": 0.0,
+        "filtered_out": "周三315(缺外围核验), 周三307(缺外围核验)"
+      }
+    ],
+    "old_flat_pnl": -1.95,
+    "old_flat_roi_pct": -24.38,
+    "v31_bets": 4,
+    "v31_pass_days": 5,
+    "v31_hits": 4,
+    "v31_win_rate_pct": 100.0,
+    "v31_flat_pnl": 4.32,
+    "v31_flat_roi_pct": 108.0
+  }
+}

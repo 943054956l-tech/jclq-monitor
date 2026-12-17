@@ -1,0 +1,827 @@
+"""竞彩篮球（JCLQ）实时在售扫描、全玩法定价与 >=1.70x 推荐决策入口。
+
+遵循 V2.1 三步铁序与六道核对门禁：
+1. 实时抓取 cpbao 竞彩篮球全部在售场次的四大玩法（胜负 SF / 让分 RFSF / 大小分 DXF / 胜分差 SFC）；
+2. 对 NBA 场次拉取 ESPN 官方赛程与 DraftKings 初/即盘走势，先跑纯基本面盲测（Model B），
+   再做市场锚定校准（Model C），并输出全玩法概率与前置红队否决诊断；
+3. 对非 NBA 场次：支持传入已核实的 `--non-nba-stats` JSON 执行 V2.1 剥离对手合成；
+   未核实基本面与外围主盘的非 NBA 场次一律标记“待核/留白”，严禁编造或混入主力票；
+4. 通过 `ticket_optimizer.optimize_tickets_over_min_odds` 强制输出 `effective_odds >= min_odds`（默认 1.70 倍）
+   的单关 / 二串一 / 胜分差双档覆盖推荐，并生成 Markdown 与 JSON 报告。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+import requests
+from bs4 import BeautifulSoup
+
+from jclq_model.features import build_point_in_time_features, build_single_live_feature_row
+from jclq_model.fetch_data import _american_to_decimal, _parse_float, _parse_us_odds, run_fetch
+from jclq_model.data_audit import run_audit
+from jclq_model.market_monitor import (
+    archive_jclq_rows_to_history,
+    fetch_multibook_nba_consensus,
+    parse_cpbao_single_whitelist,
+    record_and_compute_intraday_steam,
+)
+from jclq_model.models import BasketballFundamentalSuite, MarketAnchoredCalibrator
+from jclq_model.odds_math import (
+    SFC_BUCKETS,
+    devig_two_way,
+    odds_to_fair_spread_home,
+    odds_to_fair_total,
+)
+from jclq_model.player_injury import (
+    audit_team_injuries,
+    build_player_profiles,
+    fetch_live_nba_injuries,
+    sync_season_player_boxscores,
+)
+from jclq_model.ticket_optimizer import (
+    MatchMarketContext,
+    RecommendedTicket,
+    format_ticket_punch_guide,
+    optimize_tickets_over_min_odds,
+)
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+CONFIG_DIR = ROOT_DIR / "configs"
+MASTER_CSV = ROOT_DIR / "data" / "clean" / "nba_master.csv"
+AUDIT_SUMMARY = ROOT_DIR / "data" / "audit" / "audit_summary.json"
+OOS_CSV = ROOT_DIR / "reports" / "oos_predictions.csv"
+REPORTS_DIR = ROOT_DIR / "reports"
+
+CPBAO_URL = "https://www.cpbao.com/jclq/scheme!editNew.action?playType=HT"
+ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+CST = timezone(timedelta(hours=8))
+
+
+def _load_configs() -> Tuple[dict, dict]:
+    leagues = json.loads((CONFIG_DIR / "leagues.json").read_text(encoding="utf-8"))
+    aliases = json.loads((CONFIG_DIR / "team_aliases.json").read_text(encoding="utf-8"))
+    return leagues, aliases
+
+
+def _build_cn_to_nba_abbr(aliases: dict) -> Dict[str, str]:
+    mapping: Dict[str, str] = {}
+    for abbr, meta in aliases["nba_teams"].items():
+        mapping[abbr.upper()] = abbr
+        for a in meta.get("aliases", []):
+            mapping[a.upper()] = abbr
+        for cn in meta.get("cn", []):
+            mapping[cn.strip()] = abbr
+    return mapping
+
+
+def _parse_sp_token(tok: str) -> Optional[float]:
+    try:
+        v = float(tok)
+        return v if v > 1.01 else None
+    except ValueError:
+        return None
+
+
+def fetch_cpbao_jclq_live(
+    aliases: dict,
+    include_ended: bool = False,
+    slate_html_path: Optional[str] = None,
+) -> List[dict]:
+    """实时解析 cpbao 竞彩篮球页面全部在售场次（胜负/让分/大小分/12档胜分差）。"""
+    if slate_html_path:
+        raw_bytes = Path(slate_html_path).read_bytes()
+    else:
+        resp = requests.get(
+            CPBAO_URL,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+            timeout=20,
+        )
+        resp.raise_for_status()
+        raw_bytes = resp.content
+    text_utf8 = raw_bytes.decode("utf-8", errors="replace")
+    html = text_utf8 if ("大小分" in text_utf8 or "周" in text_utf8) else raw_bytes.decode("gb18030", errors="replace")
+
+    soup = BeautifulSoup(html, "html.parser")
+    league_map = aliases.get("league_cn_map", {})
+    cn_to_nba = _build_cn_to_nba_abbr(aliases)
+    now_cst = datetime.now(CST)
+    rows: List[dict] = []
+
+    for tr in soup.find_all("tr", id=re.compile(r"^tr_\d+$")):
+        is_ended = str(tr.get("end", "")).lower() == "true" or "end_tr" in (tr.get("class") or [])
+        if is_ended and not include_ended:
+            continue
+
+        row_id = str(tr["id"]).replace("tr_", "")
+        mk = str(tr.get("mk", ""))
+        rq_raw = _parse_float(tr.get("rq"))
+        endtime_str = str(tr.get("endtime", "")).strip()
+
+        # 场次编号（如 周二306）
+        ds_td = tr.find("td", id=f"ds_{row_id}")
+        wd = ds_td.find("span").get_text(strip=True) if (ds_td and ds_td.find("span")) else ""
+        num_el = ds_td.find("p").find("span") if (ds_td and ds_td.find("p")) else None
+        num = num_el.get_text(strip=True) if num_el else mk.split("-")[-1]
+        code = f"{wd}{num}" if wd else mk
+
+        ls_a = tr.find("a", class_="ls")
+        league_cn = ls_a.get_text(strip=True) if ls_a else ""
+        league = league_map.get(league_cn, league_cn)
+
+        guest_a = tr.find("a", class_="guest")
+        home_a = tr.find("a", class_="home")
+        away_cn = guest_a.get_text(strip=True) if guest_a else ""
+        home_cn = home_a.get_text(strip=True) if home_a else ""
+
+        dxf_span = tr.find("span", class_="dxf")
+        dxf_line = _parse_float(dxf_span.get_text(strip=True)) if dxf_span else None
+
+        b_time_el = tr.find("span", class_="b_time")
+        tip_title = str(b_time_el.get("title", "")) if b_time_el else ""
+        tip_m = re.search(r"(\d{2}-\d{2}\s+\d{2}:\d{2})", tip_title)
+        tip_str = tip_m.group(1) if tip_m else (b_time_el.get_text(strip=True) if b_time_el else "")
+
+        # 计算距开赛小时数（跨年安全处理）
+        hours_to_tip = 6.0
+        tip_dt_utc: Optional[pd.Timestamp] = None
+        if tip_m:
+            try:
+                mm, dd = map(int, tip_str.split()[0].split("-"))
+                hh, mi = map(int, tip_str.split()[1].split(":"))
+                yr = now_cst.year
+                if now_cst.month == 12 and mm == 1:
+                    yr += 1
+                tip_dt_cst = datetime(yr, mm, dd, hh, mi, tzinfo=CST)
+                hours_to_tip = max(0.0, (tip_dt_cst - now_cst).total_seconds() / 3600.0)
+                tip_dt_utc = pd.Timestamp(tip_dt_cst.astimezone(timezone.utc))
+            except Exception:
+                pass
+
+        # 从隐藏域 sps_<id> 一次性解析全部四大玩法 SP
+        sps_inp = tr.find("input", id=f"sps_{row_id}")
+        sps_val = str(sps_inp.get("value", "")) if sps_inp else ""
+        parts = [p.strip().split() for p in sps_val.split("|")] if sps_val else []
+
+        sf_away = _parse_sp_token(parts[0][0]) if len(parts) > 0 and len(parts[0]) >= 2 else None
+        sf_home = _parse_sp_token(parts[0][1]) if len(parts) > 0 and len(parts[0]) >= 2 else None
+        rfsf_away = _parse_sp_token(parts[1][0]) if len(parts) > 1 and len(parts[1]) >= 2 else None
+        rfsf_home = _parse_sp_token(parts[1][1]) if len(parts) > 1 and len(parts[1]) >= 2 else None
+        dxf_over = _parse_sp_token(parts[2][0]) if len(parts) > 2 and len(parts[2]) >= 2 else None
+        dxf_under = _parse_sp_token(parts[2][1]) if len(parts) > 2 and len(parts[2]) >= 2 else None
+
+        sfc_map: Dict[str, float] = {}
+        if len(parts) > 3 and len(parts[3]) == 12:
+            for bname, tok in zip(SFC_BUCKETS, parts[3]):
+                v = _parse_sp_token(tok)
+                if v is not None:
+                    sfc_map[bname] = v
+
+        rows.append(
+            {
+                "row_id": row_id,
+                "mk": mk,
+                "code": code,
+                "league": league,
+                "league_cn": league_cn,
+                "away_cn": away_cn,
+                "home_cn": home_cn,
+                "away_abbr": cn_to_nba.get(away_cn) if league == "NBA" else None,
+                "home_abbr": cn_to_nba.get(home_cn) if league == "NBA" else None,
+                "tip_cst": tip_str,
+                "tip_utc": tip_dt_utc,
+                "cutoff_cst": endtime_str,
+                "hours_to_tip": round(hours_to_tip, 2),
+                "ended": is_ended,
+                "spread_home": rq_raw,
+                "total_line": dxf_line,
+                "sf_away_sp": sf_away,
+                "sf_home_sp": sf_home,
+                "rfsf_away_sp": rfsf_away,
+                "rfsf_home_sp": rfsf_home,
+                "dxf_over_sp": dxf_over,
+                "dxf_under_sp": dxf_under,
+                "sfc_sp_map": sfc_map,
+            }
+        )
+    return rows
+
+
+def fetch_espn_live_nba(aliases: dict, days_ahead: int = 2) -> Dict[Tuple[str, str], dict]:
+    """拉取未来数日 ESPN NBA 官方赛程与 DraftKings 实时开/即盘主盘。"""
+    cn_map = _build_cn_to_nba_abbr(aliases)
+    now_et = datetime.now(timezone.utc) - timedelta(hours=5)
+    out: Dict[Tuple[str, str], dict] = {}
+
+    for delta in range(0, days_ahead + 1):
+        d_str = (now_et + timedelta(days=delta)).strftime("%Y%m%d")
+        try:
+            resp = requests.get(f"{ESPN_SCOREBOARD}?dates={d_str}", timeout=15)
+            if resp.status_code != 200:
+                continue
+            sb = resp.json()
+        except Exception:
+            continue
+
+        for ev in sb.get("events", []):
+            comps = ev.get("competitions") or []
+            if not comps:
+                continue
+            comp = comps[0]
+            if (comp.get("status") or {}).get("type", {}).get("completed", False):
+                continue
+            c_list = comp.get("competitors") or []
+            home_c = next((c for c in c_list if c.get("homeAway") == "home"), None)
+            away_c = next((c for c in c_list if c.get("homeAway") == "away"), None)
+            if not home_c or not away_c:
+                continue
+            h_abbr = cn_map.get(str(home_c.get("team", {}).get("abbreviation", "")).upper())
+            a_abbr = cn_map.get(str(away_c.get("team", {}).get("abbreviation", "")).upper())
+            if not h_abbr or not a_abbr:
+                continue
+
+            odds_list = comp.get("odds") or []
+            o = odds_list[0] if odds_list else {}
+            prov = str((o.get("provider") or {}).get("name", "")) if o else ""
+            ps = o.get("pointSpread") or {}
+            ps_h = ps.get("home") or {}
+            ps_a = ps.get("away") or {}
+            tot = o.get("total") or {}
+            tot_o = tot.get("over") or {}
+            tot_u = tot.get("under") or {}
+            ml = o.get("moneyline") or {}
+            ml_h = ml.get("home") or {}
+            ml_a = ml.get("away") or {}
+
+            open_sp = _parse_float((ps_h.get("open") or {}).get("line"))
+            now_sp = _parse_float((ps_h.get("close") or {}).get("line"))
+            if now_sp is None:
+                now_sp = _parse_float(o.get("spread"))
+            open_sp_h_dec = _american_to_decimal(_parse_us_odds((ps_h.get("open") or {}).get("odds")))
+            open_sp_a_dec = _american_to_decimal(_parse_us_odds((ps_a.get("open") or {}).get("odds")))
+            now_sp_h_dec = _american_to_decimal(_parse_us_odds((ps_h.get("close") or {}).get("odds")))
+            now_sp_a_dec = _american_to_decimal(_parse_us_odds((ps_a.get("close") or {}).get("odds")))
+
+            open_tot = _parse_float((tot_o.get("open") or {}).get("line"))
+            now_tot = _parse_float((tot_o.get("close") or {}).get("line"))
+            if now_tot is None:
+                now_tot = _parse_float(o.get("overUnder"))
+            open_o_dec = _american_to_decimal(_parse_us_odds((tot_o.get("open") or {}).get("odds")))
+            open_u_dec = _american_to_decimal(_parse_us_odds((tot_u.get("open") or {}).get("odds")))
+            now_o_dec = _american_to_decimal(_parse_us_odds((tot_o.get("close") or {}).get("odds")))
+            now_u_dec = _american_to_decimal(_parse_us_odds((tot_u.get("close") or {}).get("odds")))
+
+            open_h_ml = _american_to_decimal(_parse_us_odds((ml_h.get("open") or {}).get("odds")))
+            open_a_ml = _american_to_decimal(_parse_us_odds((ml_a.get("open") or {}).get("odds")))
+            now_h_ml = _american_to_decimal(_parse_us_odds((ml_h.get("close") or {}).get("odds")))
+            now_a_ml = _american_to_decimal(_parse_us_odds((ml_a.get("close") or {}).get("odds")))
+
+            fair_sp_now = odds_to_fair_spread_home(now_sp, now_sp_h_dec, now_sp_a_dec) if now_sp is not None else None
+            fair_sp_open = odds_to_fair_spread_home(open_sp, open_sp_h_dec, open_sp_a_dec) if open_sp is not None else fair_sp_now
+            sp_move = round(fair_sp_now - fair_sp_open, 2) if (fair_sp_now is not None and fair_sp_open is not None) else 0.0
+
+            fair_tot_now = odds_to_fair_total(now_tot, now_o_dec, now_u_dec) if now_tot is not None else None
+            fair_tot_open = odds_to_fair_total(open_tot, open_o_dec, open_u_dec) if open_tot is not None else fair_tot_now
+            tot_move = round(fair_tot_now - fair_tot_open, 2) if (fair_tot_now is not None and fair_tot_open is not None) else 0.0
+
+            ext_h_wp = None
+            if now_h_ml and now_a_ml:
+                try:
+                    ext_h_wp = devig_two_way(now_h_ml, now_a_ml, method="power").prob_a
+                except ValueError:
+                    pass
+
+            out[(a_abbr, h_abbr)] = {
+                "event_id": str(ev.get("id", "")),
+                "tipoff_utc": pd.Timestamp(ev.get("date")),
+                "neutral_site": bool(comp.get("neutralSite", False)),
+                "season_type": int((ev.get("season") or {}).get("type", 2)),
+                "season_end_year": int((ev.get("season") or {}).get("year", 2027)),
+                "provider": prov,
+                "open_sp": open_sp,
+                "open_sp_h_dec": open_sp_h_dec,
+                "open_sp_a_dec": open_sp_a_dec,
+                "fair_sp_now": round(fair_sp_now, 2) if fair_sp_now is not None else None,
+                "sp_move": sp_move,
+                "open_tot": open_tot,
+                "open_o_dec": open_o_dec,
+                "open_u_dec": open_u_dec,
+                "fair_tot_now": round(fair_tot_now, 2) if fair_tot_now is not None else None,
+                "tot_move": tot_move,
+                "open_h_ml": open_h_ml,
+                "open_a_ml": open_a_ml,
+                "ext_h_wp": ext_h_wp,
+            }
+    return out
+
+
+def _fit_production_models() -> Tuple[BasketballFundamentalSuite, MarketAnchoredCalibrator, dict, dict]:
+    if not MASTER_CSV.exists() or not AUDIT_SUMMARY.exists():
+        raise RuntimeError("缺少历史底库或审计摘要，请先运行 fetch_data 与 data_audit。")
+    audit = json.loads(AUDIT_SUMMARY.read_text(encoding="utf-8"))
+    if audit.get("pass_rate_pct", 0.0) < 95.0:
+        raise RuntimeError(f"底层数据核验通过率偏低: {audit.get('pass_rate_pct')}%")
+
+    raw_df = pd.read_csv(MASTER_CSV, dtype={"event_id": str})
+    feat_df, final_states, final_lg_state = build_point_in_time_features(raw_df, return_final_state=True)
+    suite = BasketballFundamentalSuite.fit(feat_df, seed=42)
+
+    if OOS_CSV.exists():
+        oos_df = pd.read_csv(OOS_CSV)
+        # 复用全量严格 OOS 预测拟合最终生产版市场锚定校准器
+        cal_in = oos_df.copy()
+        cal_in["mkt_open_fair_spread_home"] = cal_in["dk_open_spread_home"]
+        cal_in["mkt_open_fair_total"] = cal_in["dk_open_total"]
+        # 补充 df 列以防缺省
+        cal_in["df_margin_b"] = suite.disp_margin.df_t
+        cal_in["df_total_b"] = suite.disp_total.df_t
+        calibrator = MarketAnchoredCalibrator.fit(cal_in, min_samples=80)
+    else:
+        calibrator = MarketAnchoredCalibrator()
+
+    return suite, calibrator, final_states, final_lg_state
+
+
+def _build_nba_team_fundamentals(master_csv: Path) -> Dict[str, dict]:
+    """从官方完赛底库提取当季各 NBA 球队真实战绩、净效率与近 8 场走势（彻底杜绝第三方脏排名误导）。"""
+    if not master_csv.exists():
+        return {}
+    df = pd.read_csv(master_csv, dtype={"event_id": str})
+    if df.empty or "season_end_year" not in df.columns:
+        return {}
+    cur_season = int(df["season_end_year"].max())
+    sub_all = df[df["season_end_year"] == cur_season].sort_values("tipoff_utc")
+    teams = sorted(set(sub_all["home_team"].dropna().unique()) | set(sub_all["away_team"].dropna().unique()))
+    out: Dict[str, dict] = {}
+    for t in teams:
+        tsub = sub_all[(sub_all["home_team"] == t) | (sub_all["away_team"] == t)]
+        if tsub.empty:
+            continue
+        wins = sum(
+            (r.home_pts > r.away_pts) if r.home_team == t else (r.away_pts > r.home_pts)
+            for r in tsub.itertuples()
+        )
+        losses = len(tsub) - wins
+        net_season = float(
+            np.mean(
+                [
+                    (r.h_ortg - r.a_ortg) if r.home_team == t else (r.a_ortg - r.h_ortg)
+                    for r in tsub.itertuples()
+                ]
+            )
+        )
+        l8 = tsub.tail(8)
+        l8_n = len(l8)
+        l8_w = sum(
+            (r.home_pts > r.away_pts) if r.home_team == t else (r.away_pts > r.home_pts)
+            for r in l8.itertuples()
+        )
+        net_l8 = float(
+            np.mean(
+                [
+                    (r.h_ortg - r.a_ortg) if r.home_team == t else (r.a_ortg - r.h_ortg)
+                    for r in l8.itertuples()
+                ]
+            )
+        )
+        out[str(t)] = {
+            "record": f"{wins}-{losses}",
+            "net": round(net_season, 1),
+            "l8": f"{l8_w}-{l8_n - l8_w}/{net_l8:+.1f}",
+        }
+    return out
+
+
+def _apply_non_nba_verified_stats(
+    ctx: MatchMarketContext,
+    st: dict,
+    league_cfg: dict,
+) -> None:
+    """对已人工/多源核实基本面的非 NBA 场次运行 V2.1 剥离对手合成模型。"""
+    base = float(league_cfg.get("team_ppg_baseline", 85.0))
+    hca = float(league_cfg.get("home_court_pts", 2.5))
+    sig_m = float(league_cfg.get("margin_std_prior", 12.0))
+    sig_t = float(league_cfg.get("total_std_prior", 15.5))
+
+    a_l5_pts = float(np.mean(st["away_l5_scored"]))
+    a_l5_opp = float(np.mean(st["away_l5_allowed"]))
+    h_l5_pts = float(np.mean(st["home_l5_scored"]))
+    h_l5_opp = float(np.mean(st["home_l5_allowed"]))
+
+    a_off = 0.55 * float(st["away_season_ppg"]) + 0.45 * a_l5_pts
+    a_def = 0.55 * float(st["away_season_papg"]) + 0.45 * a_l5_opp
+    h_off = 0.55 * float(st["home_season_ppg"]) + 0.45 * h_l5_pts
+    h_def = 0.55 * float(st["home_season_papg"]) + 0.45 * h_l5_opp
+
+    proj_a = (a_off + h_def - base) - 0.5 * hca
+    proj_h = (h_off + a_def - base) + 0.5 * hca
+    t_blind = proj_a + proj_h
+    m_blind = proj_h - proj_a
+
+    ctx.mu_margin_blind = round(m_blind, 2)
+    ctx.mu_total_blind = round(t_blind, 2)
+    ctx.sigma_margin = sig_m
+    ctx.sigma_total = sig_t
+    ctx.lg_team_ppg = base
+    ctx.h_l5_opp_ppg = round(h_l5_opp, 1)
+    ctx.a_l5_opp_ppg = round(a_l5_opp, 1)
+    ctx.h_season_opp_ppg = float(st["home_season_papg"])
+    ctx.a_season_opp_ppg = float(st["away_season_papg"])
+    ctx.h_l5_total_med = float(np.median([x + y for x, y in zip(st["home_l5_scored"], st["home_l5_allowed"])]))
+    ctx.a_l5_total_med = float(np.median([x + y for x, y in zip(st["away_l5_scored"], st["away_l5_allowed"])]))
+
+    if "ext_fair_total" in st and st["ext_fair_total"] is not None:
+        ctx.ext_source = str(st.get("ext_source", "VerifiedBook"))
+        ctx.ext_fair_total = float(st["ext_fair_total"])
+        ctx.ext_total_move = float(st.get("ext_total_move", 0.0))
+        ctx.mu_total_cal = round(0.25 * t_blind + 0.75 * ctx.ext_fair_total, 2)
+    else:
+        ctx.mu_total_cal = ctx.mu_total_blind
+
+    if "ext_fair_spread_home" in st and st["ext_fair_spread_home"] is not None:
+        ctx.ext_fair_spread_home = float(st["ext_fair_spread_home"])
+        ctx.ext_spread_move = float(st.get("ext_spread_move", 0.0))
+        ctx.mu_margin_cal = round(0.25 * m_blind + 0.75 * (-ctx.ext_fair_spread_home), 2)
+    else:
+        ctx.mu_margin_cal = ctx.mu_margin_blind
+
+    ctx.creator_wipeout_flag = bool(st.get("creator_wipeout", False))
+    ctx.data_verified = True
+
+
+def _format_ticket_md(tkt: RecommendedTicket, title: str) -> List[str]:
+    lines = [
+        f"### {title}（评级：**{tkt.tier} 级** | 建议仓位：**`{tkt.stake_units:.2f}U`** | 有效赔率：**`{tkt.effective_odds:.2f}x`**）",
+        f"- **组合说明**：{tkt.rationale}",
+        f"- **1/4 凯利参考**：`{tkt.kelly_quarter:.2f}U`（上限受 V2.1 四级梯度约束）",
+    ]
+    if tkt.mode == "SFC_DUTCHING" and tkt.sfc_dutch is not None:
+        d = tkt.sfc_dutch
+        lines.append(
+            f"- **投注拆单（{tkt.sfc_match_code} {tkt.sfc_matchup} 胜分差单关）**："
+            + " + ".join(
+                f"`{sel}` @ `{od:.2f}`（分配 **{w*100:.1f}%** 资金，概率 `{pr*100:.1f}%`）"
+                for sel, od, w, pr in zip(d.selections, d.odds_list, d.stake_weights, d.probs_list)
+            )
+        )
+    else:
+        for i, lg in enumerate(tkt.legs, 1):
+            ext_s = f"{lg.ext_edge_pts:+.1f}" if lg.ext_edge_pts is not None else "N/A"
+            bl_s = f"{lg.blind_edge_pts:+.1f}" if lg.blind_edge_pts is not None else "N/A"
+            lines.append(
+                f"- **腿 {i}**：`{lg.code}` [{lg.league}] {lg.matchup} → **{lg.market} {lg.pick_label}** @ **`{lg.sp:.2f}`** "
+                f"| 模型胜率 `{lg.model_prob*100:.1f}%` (公允 `{lg.fair_odds:.2f}`) | EV `{lg.ev*100:+.2f}%` "
+                f"| 盲测差 `{bl_s}` / 外围差 `{ext_s}` | 标签 `{lg.edge_tag}` | 停售 `{lg.cutoff_cst}`"
+            )
+    lines.append(f"- {format_ticket_punch_guide(tkt)}")
+    lines.append(f"- **停售前双向 CLV 红线**：{tkt.clv_redline}")
+    if tkt.warnings:
+        lines.append("- **风险提示**：" + "；".join(tkt.warnings))
+    lines.append("")
+    return lines
+
+
+def run_live_scan(
+    min_odds: float = 1.70,
+    refresh_nba_data: bool = False,
+    non_nba_stats_path: Optional[str] = None,
+    slate_html_path: Optional[str] = None,
+    single_html_dir: Optional[str] = None,
+    include_non_nba: bool = False,
+    must_bet: bool = False,
+) -> dict:
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    leagues_cfg, aliases_cfg = _load_configs()
+
+    if refresh_nba_data:
+        print("[live_predict] 增量更新当前赛季 NBA 最新完赛 Box Score 与盘口...")
+        run_fetch(seasons=[2024, 2025, 2026, 2027], max_workers=16)
+        run_audit()
+
+    print("[live_predict] 拟合生产版三层预测引擎（Layer 1+2 盲测 + Layer 3 市场锚定）...")
+    suite, calibrator, final_states, final_lg_state = _fit_production_models()
+    print(
+        f"[live_predict] 校准器权重：让分 w_model={calibrator.w_model_margin:.3f} (bias={calibrator.bias_margin:+.2f}) | "
+        f"总分 w_model={calibrator.w_model_total:.3f} (bias={calibrator.bias_total:+.2f})"
+    )
+
+    print("[live_predict] 正在解析 cpbao 竞彩篮球实时在售全玩法盘口与官方单关白名单...")
+    all_cpbao_rows = fetch_cpbao_jclq_live(aliases_cfg, include_ended=True, slate_html_path=slate_html_path)
+    jclq_rows = [r for r in all_cpbao_rows if not r["ended"]]
+    print(f"[live_predict] 当日在售场次：{len(jclq_rows)} 场（页面总计 {len(all_cpbao_rows)} 场，已同步归档至真竞彩历史库）")
+
+    single_whitelist = None
+    if single_html_dir:
+        sdir = Path(single_html_dir)
+        smap = {
+            m: str(sdir / f"cpbao_single_{m}.html")
+            for m in ("SF", "RFSF", "DXF")
+            if (sdir / f"cpbao_single_{m}.html").exists()
+        }
+        if smap:
+            single_whitelist = parse_cpbao_single_whitelist(smap)
+            for r in all_cpbao_rows:
+                r["single_allowed_markets"] = sorted(single_whitelist.get(r["mk"], {"SFC"}))
+
+    archive_jclq_rows_to_history(all_cpbao_rows, snapshot_tag="live_scan")
+
+    espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2)
+    multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
+    print(f"[live_predict] 多源外围美盘共识覆盖：{len(multibook_live)} 场（ESPN 官方赛程：{len(espn_live)} 场）")
+
+    print("[live_predict] 同步当季球员级 Box Score 缓存与 ESPN 官方实时伤停名单...")
+    box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)
+    player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
+    live_injuries = fetch_live_nba_injuries()
+
+    non_nba_map: Dict[str, dict] = {}
+    if non_nba_stats_path:
+        p = Path(non_nba_stats_path)
+        if p.exists():
+            non_nba_map = json.loads(p.read_text(encoding="utf-8"))
+
+    nba_fund_map = _build_nba_team_fundamentals(MASTER_CSV)
+    fund_summary_by_code: Dict[str, str] = {}
+    contexts: List[MatchMarketContext] = []
+    for r in jclq_rows:
+        lg = r["league"]
+        lg_base = leagues_cfg["league_baselines"].get(lg, {"team_ppg_baseline": 85.0, "margin_std_prior": 12.0, "total_std_prior": 15.5})
+        ctx = MatchMarketContext(
+            code=r["code"],
+            league=lg,
+            away_team=r["away_cn"],
+            home_team=r["home_cn"],
+            tip_cst=r["tip_cst"],
+            cutoff_cst=r["cutoff_cst"],
+            hours_to_tip=r["hours_to_tip"],
+            sf_away_sp=r["sf_away_sp"],
+            sf_home_sp=r["sf_home_sp"],
+            spread_home=r["spread_home"],
+            rfsf_away_sp=r["rfsf_away_sp"],
+            rfsf_home_sp=r["rfsf_home_sp"],
+            total_line=r["total_line"],
+            dxf_over_sp=r["dxf_over_sp"],
+            dxf_under_sp=r["dxf_under_sp"],
+            sfc_sp_map=r["sfc_sp_map"],
+            lg_team_ppg=float(lg_base.get("team_ppg_baseline", 85.0)),
+            data_verified=False,
+        )
+
+        if single_whitelist is not None:
+            ctx.single_allowed_markets = set(single_whitelist.get(r["mk"], {"SFC"}))
+
+        if lg == "NBA" and r["away_abbr"] and r["home_abbr"]:
+            a_abbr, h_abbr = r["away_abbr"], r["home_abbr"]
+            espn_info = espn_live.get((a_abbr, h_abbr))
+            mb_info = multibook_live.get((a_abbr, h_abbr))
+            tip_utc = espn_info["tipoff_utc"] if espn_info else (r["tip_utc"] or pd.Timestamp.now(tz="UTC"))
+            season_yr = espn_info["season_end_year"] if espn_info else 2027
+
+            feat_row = build_single_live_feature_row(
+                home_team=h_abbr,
+                away_team=a_abbr,
+                tipoff_utc=tip_utc,
+                season_end_year=season_yr,
+                states=final_states,
+                lg_state=final_lg_state,
+                neutral_site=espn_info["neutral_site"] if espn_info else False,
+                season_type=espn_info["season_type"] if espn_info else 2,
+                dk_open_spread_home=espn_info["open_sp"] if espn_info else None,
+                dk_open_spread_home_dec=espn_info["open_sp_h_dec"] if espn_info else None,
+                dk_open_spread_away_dec=espn_info["open_sp_a_dec"] if espn_info else None,
+                dk_open_total=espn_info["open_tot"] if espn_info else None,
+                dk_open_over_dec=espn_info["open_o_dec"] if espn_info else None,
+                dk_open_under_dec=espn_info["open_u_dec"] if espn_info else None,
+                dk_open_home_ml_dec=espn_info["open_h_ml"] if espn_info else None,
+                dk_open_away_ml_dec=espn_info["open_a_ml"] if espn_info else None,
+            )
+            pred_b = suite.predict(feat_row).iloc[0]
+
+            # V3.2 球员级伤停老伤去重 / 新伤净值折算 / GTD 隔夜盲窗方差注入
+            a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []))
+            h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []))
+            inj_margin_delta = h_inj.delta_team_margin_pts - a_inj.delta_team_margin_pts
+            inj_total_delta = h_inj.delta_total_pts + a_inj.delta_total_pts
+            adj_blind_m = float(pred_b["mu_margin_b"]) + inj_margin_delta
+            adj_blind_t = float(pred_b["mu_total_b"]) + inj_total_delta
+            adj_sig_m_b = math.sqrt(
+                float(pred_b["sigma_margin_b"]) ** 2 + h_inj.gtd_sigma_add_pts ** 2 + a_inj.gtd_sigma_add_pts ** 2
+            )
+
+            ctx.mu_margin_blind = round(adj_blind_m, 2)
+            ctx.mu_total_blind = round(adj_blind_t, 2)
+            ctx.creator_wipeout_flag = bool(h_inj.creator_wipeout or a_inj.creator_wipeout)
+            ctx.home_gtd_exposure_pts = h_inj.gtd_exposure_pts
+            ctx.away_gtd_exposure_pts = a_inj.gtd_exposure_pts
+
+            inj_parts = []
+            if a_inj.fresh_outs or a_inj.gtd_core_players:
+                inj_parts.append(f"客Δ{a_inj.delta_team_margin_pts:+.1f}({','.join((a_inj.fresh_outs + a_inj.gtd_core_players)[:2])})")
+            elif a_inj.old_injuries_priced_in:
+                inj_parts.append(f"客老伤已消化({len(a_inj.old_injuries_priced_in)}人)")
+            if h_inj.fresh_outs or h_inj.gtd_core_players:
+                inj_parts.append(f"主Δ{h_inj.delta_team_margin_pts:+.1f}({','.join((h_inj.fresh_outs + h_inj.gtd_core_players)[:2])})")
+            elif h_inj.old_injuries_priced_in:
+                inj_parts.append(f"主老伤已消化({len(h_inj.old_injuries_priced_in)}人)")
+            ctx.injury_summary = " / ".join(inj_parts) if inj_parts else "无核心新伤"
+
+            ctx.lg_team_ppg = round(float(feat_row["lg_team_ppg_pit"].iloc[0]), 2)
+            ctx.h_l5_opp_ppg = round(float(feat_row["h_l5_opp_ppg"].iloc[0]), 1)
+            ctx.a_l5_opp_ppg = round(float(feat_row["a_l5_opp_ppg"].iloc[0]), 1)
+            ctx.h_season_opp_ppg = round(float(feat_row["h_season_opp_ppg"].iloc[0]), 1)
+            ctx.a_season_opp_ppg = round(float(feat_row["a_season_opp_ppg"].iloc[0]), 1)
+            ctx.h_l5_total_med = round(float(feat_row["h_l5_total_med"].iloc[0]), 1)
+            ctx.a_l5_total_med = round(float(feat_row["a_l5_total_med"].iloc[0]), 1)
+            ctx.h_ftr_pct = round(float(feat_row["h_ftr_pct"].iloc[0]), 1)
+            ctx.a_ftr_pct = round(float(feat_row["a_ftr_pct"].iloc[0]), 1)
+
+            a_b2b = float(feat_row["away_b2b"].iloc[0]) >= 0.5
+            h_b2b = float(feat_row["home_b2b"].iloc[0]) >= 0.5
+            af = nba_fund_map.get(a_abbr)
+            hf = nba_fund_map.get(h_abbr)
+            if af and hf:
+                a_tag = f"{af['record']}(Net{af['net']:+.1f},L8:{af['l8']}{',B2B' if a_b2b else ''})"
+                h_tag = f"{hf['record']}(Net{hf['net']:+.1f},L8:{hf['l8']}{',B2B' if h_b2b else ''})"
+                fund_summary_by_code[ctx.code] = f"{a_tag} @ {h_tag}"
+
+            if mb_info and (mb_info["fair_sp_now"] is not None or mb_info["fair_tot_now"] is not None):
+                ctx.ext_source = mb_info["provider"]
+                ctx.ext_open_spread_home = mb_info["open_sp"]
+                ctx.ext_fair_spread_home = mb_info["fair_sp_now"]
+                ctx.ext_spread_move = mb_info["sp_move"]
+                ctx.ext_n_books = int(mb_info.get("n_sp_books") or 1)
+                ctx.ext_book_std = float(mb_info.get("sp_book_std") or 0.0)
+                ctx.ext_books_detail = str(mb_info.get("sp_books_detail") or "")
+                ctx.ext_open_total = mb_info["open_tot"]
+                ctx.ext_fair_total = mb_info["fair_tot_now"]
+                ctx.ext_total_move = mb_info["tot_move"]
+                ctx.ext_home_win_prob = mb_info["ext_h_wp"]
+
+                steam_info = record_and_compute_intraday_steam(
+                    code=r["mk"] or ctx.code,
+                    jclq_spread=ctx.spread_home,
+                    jclq_total=ctx.total_line,
+                    ext_fair_spread=ctx.ext_fair_spread_home,
+                    ext_fair_total=ctx.ext_fair_total,
+                )
+                ctx.late_spread_steam = steam_info["late_sp_steam"]
+                ctx.late_total_steam = steam_info["late_tot_steam"]
+
+            # Layer 3 市场锚定校准（融合伤停修正后的盲测均值与多源外围公允共识线）
+            cal_out = calibrator.predict(
+                np.array([adj_blind_m]),
+                np.array([adj_sig_m_b]),
+                np.array([ctx.ext_fair_spread_home if ctx.ext_fair_spread_home is not None else np.nan]),
+                np.array([adj_blind_t]),
+                np.array([float(pred_b["sigma_total_b"])]),
+                np.array([ctx.ext_fair_total if ctx.ext_fair_total is not None else np.nan]),
+            )
+            ctx.mu_margin_cal = round(float(cal_out["mu_margin_c"][0]), 2)
+            ctx.sigma_margin = round(float(cal_out["sigma_margin_c"][0]), 2)
+            ctx.df_margin = round(float(cal_out["df_margin_c"][0]), 2)
+            ctx.mu_total_cal = round(float(cal_out["mu_total_c"][0]), 2)
+            ctx.sigma_total = round(float(cal_out["sigma_total_c"][0]), 2)
+            ctx.df_total = round(float(cal_out["df_total_c"][0]), 2)
+            ctx.data_verified = True
+
+        elif r["code"] in non_nba_map:
+            _apply_non_nba_verified_stats(ctx, non_nba_map[r["code"]], lg_base)
+
+        contexts.append(ctx)
+
+    n_nba_on_sale = sum(1 for c in contexts if c.league == "NBA")
+    use_nba_only = (not include_non_nba) and (n_nba_on_sale >= 4)
+
+    opt = optimize_tickets_over_min_odds(
+        contexts,
+        min_odds=min_odds,
+        top_k_each=3,
+        allow_d_tier_fallback=False,
+        single_first=True,
+        nba_only=use_nba_only,
+        must_bet=must_bet,
+    )
+
+    # 生成实时中文分析报告
+    now_cst_str = datetime.now(CST).strftime("%Y-%m-%d %H:%M:%S CST")
+    date_tag = datetime.now(CST).strftime("%Y%m%d")
+    md: List[str] = [
+        f"# 竞彩篮球（JCLQ V3.2）实时全玩法量化扫描与 >={min_odds:.2f}x 推荐报告",
+        "",
+        f"- 扫描时间：`{now_cst_str}` | 在售场次：**`{len(contexts)}` 场**（NBA `{n_nba_on_sale}` 场 | 小联赛物理隔离：`{'开启' if use_nba_only else '关闭'}`） | 赔率硬底线：**`>={min_odds:.2f}x`**",
+        f"- 生产模型参数：V3.2 三层架构（88维球风相克+二番战特征 + 球员老伤去重/新伤净值/GTD盲窗 + 多源美盘共识 `w_M={calibrator.w_model_margin:.3f}`, `w_T={calibrator.w_model_total:.3f}`）",
+        "",
+        "## 一、全盘在售盘口、官方基本面、伤停净值与多源外围共识总表",
+        "",
+        "| 编号 | 联赛 | 对阵(客@主) | 官方基本面(客 @ 主) | 伤停净值(老伤已消化/新伤/GTD) | 单关权限 | 停售 | 胜负 | 让分 | 大小分 | 盲测(净/总) | 多源外围共识(让/总/动) |",
+        "| :---: | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
+    ]
+    for c in contexts:
+        sf_s = f"{c.sf_away_sp:.2f}/{c.sf_home_sp:.2f}" if (c.sf_away_sp and c.sf_home_sp) else "未开"
+        rf_s = f"{c.spread_home:+.1f} ({c.rfsf_away_sp:.2f}/{c.rfsf_home_sp:.2f})" if (c.spread_home is not None and c.rfsf_away_sp and c.rfsf_home_sp) else "-"
+        dx_s = f"{c.total_line:.1f} ({c.dxf_over_sp:.2f}/{c.dxf_under_sp:.2f})" if (c.total_line is not None and c.dxf_over_sp and c.dxf_under_sp) else "-"
+        bl_s = f"{c.mu_margin_blind:+.1f} / {c.mu_total_blind:.1f}" if (c.mu_margin_blind is not None and c.mu_total_blind is not None) else "待核"
+        if c.ext_fair_spread_home is not None or c.ext_fair_total is not None:
+            ex_sp = f"{c.ext_fair_spread_home:+.1f}" if c.ext_fair_spread_home is not None else "-"
+            ex_t = f"{c.ext_fair_total:.1f}" if c.ext_fair_total is not None else "-"
+            mv_parts = []
+            if c.ext_spread_move is not None:
+                mv_parts.append(f"Δ让{c.ext_spread_move:+.1f}")
+            if c.late_spread_steam is not None and abs(c.late_spread_steam) >= 0.4:
+                mv_parts.append(f"临让{c.late_spread_steam:+.1f}")
+            if c.ext_total_move is not None:
+                mv_parts.append(f"Δ总{c.ext_total_move:+.1f}")
+            mv_parts.append(f"{c.ext_n_books}庄")
+            ex_mv = ",".join(mv_parts)
+            ext_s = f"{ex_sp} / {ex_t} ({ex_mv})"
+        else:
+            ext_s = "暂缺"
+        fund_s = fund_summary_by_code.get(c.code, "非NBA隔离" if use_nba_only else "非NBA待核")
+        inj_s = c.injury_summary or ("-" if c.league != "NBA" else "无核心新伤")
+        dg_s = "/".join(sorted(c.single_allowed_markets)) if c.single_allowed_markets != {"SFC"} else "仅SFC"
+        md.append(f"| {c.code} | {c.league} | {c.away_team}@{c.home_team} | {fund_s} | {inj_s} | {dg_s} | {c.cutoff_cst} | {sf_s} | {rf_s} | {dx_s} | {bl_s} | {ext_s} |")
+
+    md.extend(["", f"## 二、>={min_odds:.2f} 倍核心推荐交付（V3.1 正 EV 准入制）", ""])
+    primary: Optional[RecommendedTicket] = opt["primary_recommendation"]
+    if primary is not None:
+        md.extend(_format_ticket_md(primary, "【本期唯一主推票】"))
+    else:
+        md.append(f"> **🛑 今日决策：空仓观望（PASS · `0.00U`）**\n> {opt['pass_reason']}\n")
+
+    if opt["best_parlays"]:
+        md.append("## 三、备选核心二串一榜单（严格 >= 1.70x）\n")
+        for idx, tkt in enumerate(opt["best_parlays"], 1):
+            md.extend(_format_ticket_md(tkt, f"二串一 #{idx}"))
+
+    if opt["best_singles"]:
+        md.append("## 四、单关精选榜单（严格 SP >= 1.70x，已剔除平盘高水诱盘）\n")
+        for idx, tkt in enumerate(opt["best_singles"], 1):
+            md.extend(_format_ticket_md(tkt, f"单关 #{idx}"))
+
+    if opt["best_sfc_dutching"]:
+        md.append("## 五、胜分差单关双档荷兰式覆盖榜单（有效赔率 >= 1.70x）\n")
+        for idx, tkt in enumerate(opt["best_sfc_dutching"], 1):
+            md.extend(_format_ticket_md(tkt, f"胜分差双档覆盖 #{idx}"))
+
+    # 透明展示被 V2.1 前置红队拦截的高危腿（聚焦已核实场次）
+    verified_vetoes = [lg for lg in opt["vetoed_legs"] if lg.edge_tag != "UNVERIFIED"]
+    if verified_vetoes:
+        md.extend(["## 六、前置红队一票否决拦截审计（已拦高危方向）", ""])
+        for lg in verified_vetoes:
+            md.append(f"- ❌ `{lg.code}` {lg.matchup} **{lg.market} {lg.pick_label}** (`@{lg.sp:.2f}`)：{'；'.join(lg.veto_reasons)}")
+        md.append("")
+
+    report_path = REPORTS_DIR / f"live_recommendations_{date_tag}.md"
+    report_path.write_text("\n".join(md), encoding="utf-8")
+    print(f"[live_predict] 实时扫描报告已写入: {report_path}")
+
+    # 控制台核心摘要打印
+    print("\n" + "=" * 72)
+    if primary is not None:
+        print(f"【V3.3 主推交付 ({opt['verdict']})】模式={primary.mode} | 赔率={primary.effective_odds:.2f}x (>= {min_odds:.2f}x ✅) | 评级={primary.tier}({primary.stake_units:.2f}U) | 胜率={primary.joint_prob*100:.1f}% | EV={primary.ev*100:+.2f}%")
+        for i, lg in enumerate(primary.legs, 1):
+            print(f"  腿{i}: {lg.code} {lg.matchup} -> {lg.market} {lg.pick_label} @{lg.sp:.2f} (P={lg.model_prob*100:.1f}%, EV={lg.ev*100:+.2f}%, Tag={lg.edge_tag})")
+        print("  " + format_ticket_punch_guide(primary))
+    else:
+        print(f"【V3.3 决策：空仓观望 PASS (0.00U)】{opt['pass_reason']}")
+    print("=" * 72)
+
+    return {
+        "report_path": str(report_path),
+        "n_on_sale": len(contexts),
+        "primary": primary,
+        "opt": opt,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="竞彩篮球 V3.2 实时扫描与 >=1.70x 推荐引擎")
+    parser.add_argument("--min-odds", type=float, default=1.70, help="推荐最低有效赔率底线（默认 1.70）")
+    parser.add_argument("--refresh-data", action="store_true", help="推理前先增量拉取最新 NBA 完赛数据")
+    parser.add_argument("--non-nba-stats", type=str, default=None, help="可选：已核实的非 NBA 攻防统计 JSON 路径")
+    parser.add_argument("--slate-html", type=str, default=None, help="可选：本地已冻价的 cpbao 竞彩页面 HTML 快照路径")
+    parser.add_argument("--single-dir", type=str, default=None, help="可选：存放 cpbao_single_{SF,RFSF,DXF}.html 的目录")
+    parser.add_argument("--include-non-nba", action="store_true", help="当 NBA>=4 场时仍强制纳入已核实非 NBA 场次")
+    parser.add_argument("--must-bet", action="store_true", help="当严格正EV模式PASS时，在零红队禁区+未砍水池中输出C级0.25U应急最优单")
+    args = parser.parse_args()
+    run_live_scan(
+        min_odds=args.min_odds,
+        refresh_nba_data=args.refresh_data,
+        non_nba_stats_path=args.non_nba_stats,
+        slate_html_path=args.slate_html,
+        single_html_dir=args.single_dir,
+        include_non_nba=args.include_non_nba,
+        must_bet=args.must_bet,
+    )
+
+
+if __name__ == "__main__":
+    main()

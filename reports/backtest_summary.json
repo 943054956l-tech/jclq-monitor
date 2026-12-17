@@ -1,0 +1,589 @@
+{
+  "generated_utc": "2026-12-16T15:04:03.738364+00:00",
+  "oos_all_n": 3013,
+  "oos_nested_n": 1297,
+  "min_odds_constraint": 1.7,
+  "metrics_all_oos": {
+    "Naive_Baseline": {
+      "n": 3013,
+      "margin_mae": 12.858,
+      "margin_rmse": 16.152,
+      "total_mae": 15.893,
+      "total_rmse": 19.91,
+      "sf_acc": 0.545,
+      "sf_logloss": 0.6892,
+      "sf_brier": 0.24803,
+      "sf_ece": 0.00619,
+      "rfsf_logloss": 0.76958,
+      "dxf_logloss": 0.75226,
+      "sfc_logloss": 2.40455,
+      "sfc_rps": 0.14935
+    },
+    "Model_A_Physics_Ridge": {
+      "n": 3013,
+      "margin_mae": 11.227,
+      "margin_rmse": 14.39,
+      "total_mae": 14.775,
+      "total_rmse": 18.575,
+      "sf_acc": 0.6625,
+      "sf_logloss": 0.60737,
+      "sf_brier": 0.20996,
+      "sf_ece": 0.01476,
+      "rfsf_logloss": 0.71784,
+      "dxf_logloss": 0.71474,
+      "sfc_logloss": 2.29029,
+      "sfc_rps": 0.13179
+    },
+    "Model_B_Fundamental_Hybrid": {
+      "n": 3013,
+      "margin_mae": 11.207,
+      "margin_rmse": 14.363,
+      "total_mae": 14.785,
+      "total_rmse": 18.575,
+      "sf_acc": 0.6641,
+      "sf_logloss": 0.60599,
+      "sf_brier": 0.20957,
+      "sf_ece": 0.0159,
+      "rfsf_logloss": 0.71771,
+      "dxf_logloss": 0.71458,
+      "sfc_logloss": 2.2902,
+      "sfc_rps": 0.13159
+    }
+  },
+  "metrics_nested_oos": {
+    "Naive_Baseline": {
+      "n": 1297,
+      "margin_mae": 13.31,
+      "margin_rmse": 16.567,
+      "total_mae": 16.055,
+      "total_rmse": 20.076,
+      "sf_acc": 0.542,
+      "sf_logloss": 0.68976,
+      "sf_brier": 0.24831,
+      "sf_ece": 0.00657,
+      "rfsf_logloss": 0.77567,
+      "dxf_logloss": 0.75046,
+      "sfc_logloss": 2.42209,
+      "sfc_rps": 0.15384
+    },
+    "Model_A_Physics_Ridge": {
+      "n": 1297,
+      "margin_mae": 11.627,
+      "margin_rmse": 14.879,
+      "total_mae": 14.798,
+      "total_rmse": 18.7,
+      "sf_acc": 0.6669,
+      "sf_logloss": 0.60945,
+      "sf_brier": 0.21043,
+      "sf_ece": 0.01836,
+      "rfsf_logloss": 0.72106,
+      "dxf_logloss": 0.71302,
+      "sfc_logloss": 2.3139,
+      "sfc_rps": 0.13658
+    },
+    "Model_B_Fundamental_Hybrid": {
+      "n": 1297,
+      "margin_mae": 11.624,
+      "margin_rmse": 14.907,
+      "total_mae": 14.796,
+      "total_rmse": 18.682,
+      "sf_acc": 0.6692,
+      "sf_logloss": 0.61137,
+      "sf_brier": 0.21139,
+      "sf_ece": 0.02835,
+      "rfsf_logloss": 0.7207,
+      "dxf_logloss": 0.71301,
+      "sfc_logloss": 2.31678,
+      "sfc_rps": 0.13686
+    },
+    "Model_C_Market_Anchored": {
+      "n": 1297,
+      "margin_mae": 11.312,
+      "margin_rmse": 14.499,
+      "total_mae": 14.584,
+      "total_rmse": 18.482,
+      "sf_acc": 0.6839,
+      "sf_logloss": 0.59208,
+      "sf_brier": 0.20321,
+      "sf_ece": 0.02369,
+      "rfsf_logloss": 0.70399,
+      "dxf_logloss": 0.70326,
+      "sfc_logloss": 2.29337,
+      "sfc_rps": 0.13301
+    },
+    "Market_DK_Open": {
+      "n": 1297,
+      "margin_mae": 11.305,
+      "margin_rmse": 14.488,
+      "total_mae": 14.602,
+      "total_rmse": 18.49,
+      "sf_acc": 0.6816,
+      "sf_logloss": 0.59078,
+      "sf_brier": 0.20272,
+      "sf_ece": 0.02735,
+      "rfsf_logloss": 0.70313,
+      "dxf_logloss": 0.70338,
+      "sfc_logloss": 2.2926,
+      "sfc_rps": 0.13287
+    },
+    "Market_DK_Close": {
+      "n": 1297,
+      "margin_mae": 11.088,
+      "margin_rmse": 14.195,
+      "total_mae": 14.33,
+      "total_rmse": 18.114,
+      "sf_acc": 0.687,
+      "sf_logloss": 0.58134,
+      "sf_brier": 0.19876,
+      "sf_ece": 0.02488,
+      "rfsf_logloss": 0.69248,
+      "dxf_logloss": 0.69269,
+      "sfc_logloss": 2.27466,
+      "sfc_rps": 0.13012
+    }
+  },
+  "bootstrap_c_minus_dkopen_sf_logloss": {
+    "mean": 0.00129,
+    "ci95": [
+      -0.00034,
+      0.00291
+    ]
+  },
+  "calibrator_evolution": [
+    {
+      "window_start": "2025-12-20",
+      "train_n": 149,
+      "w_model_margin": 0.2751,
+      "bias_margin": -0.353,
+      "w_model_total": 0.2488,
+      "bias_total": -0.374
+    },
+    {
+      "window_start": "2026-01-17",
+      "train_n": 359,
+      "w_model_margin": 0.1684,
+      "bias_margin": -0.064,
+      "w_model_total": 0.1055,
+      "bias_total": -0.808
+    },
+    {
+      "window_start": "2026-02-14",
+      "train_n": 567,
+      "w_model_margin": 0.1357,
+      "bias_margin": -0.234,
+      "w_model_total": 0.1873,
+      "bias_total": -0.612
+    },
+    {
+      "window_start": "2026-03-14",
+      "train_n": 741,
+      "w_model_margin": 0.1291,
+      "bias_margin": -0.261,
+      "w_model_total": 0.2288,
+      "bias_total": -0.435
+    },
+    {
+      "window_start": "2026-04-11",
+      "train_n": 954,
+      "w_model_margin": 0.0889,
+      "bias_margin": -0.123,
+      "w_model_total": 0.1954,
+      "bias_total": 0.008
+    },
+    {
+      "window_start": "2026-05-09",
+      "train_n": 1035,
+      "w_model_margin": 0.1115,
+      "bias_margin": -0.04,
+      "w_model_total": 0.189,
+      "bias_total": 0.017
+    },
+    {
+      "window_start": "2026-06-06",
+      "train_n": 1059,
+      "w_model_margin": 0.1229,
+      "bias_margin": -0.085,
+      "w_model_total": 0.1831,
+      "bias_total": 0.153
+    },
+    {
+      "window_start": "2026-09-26",
+      "train_n": 1063,
+      "w_model_margin": 0.124,
+      "bias_margin": -0.092,
+      "w_model_total": 0.191,
+      "bias_total": 0.129
+    },
+    {
+      "window_start": "2026-10-24",
+      "train_n": 1085,
+      "w_model_margin": 0.1093,
+      "bias_margin": -0.088,
+      "w_model_total": 0.203,
+      "bias_total": 0.013
+    },
+    {
+      "window_start": "2026-11-21",
+      "train_n": 1289,
+      "w_model_margin": 0.0936,
+      "bias_margin": -0.118,
+      "w_model_total": 0.2398,
+      "bias_total": -0.065
+    }
+  ],
+  "strategies_ge170": {
+    "DK_Open_Single_GE170_EV1": {
+      "n": 257,
+      "win_rate": 48.64,
+      "avg_odds": 2.179,
+      "net_units": 5.7,
+      "roi_pct": 2.22,
+      "roi_ci95": [
+        -10.51,
+        15.62
+      ],
+      "avg_clv_pct": 1.34,
+      "max_dd": 17.01
+    },
+    "DK_Open_Single_GE170_EV2": {
+      "n": 164,
+      "win_rate": 50.0,
+      "avg_odds": 2.261,
+      "net_units": 16.0,
+      "roi_pct": 9.76,
+      "roi_ci95": [
+        -8.14,
+        28.04
+      ],
+      "avg_clv_pct": 3.23,
+      "max_dd": 13.06
+    },
+    "DK_Open_Single_GE170_EV3": {
+      "n": 114,
+      "win_rate": 52.63,
+      "avg_odds": 2.362,
+      "net_units": 21.51,
+      "roi_pct": 18.87,
+      "roi_ci95": [
+        -3.26,
+        40.64
+      ],
+      "avg_clv_pct": 2.51,
+      "max_dd": 8.0
+    },
+    "JCLQ_170_FlatZeroLag_StressTest": {
+      "n": 529,
+      "win_rate": 47.07,
+      "avg_odds": 1.7,
+      "net_units": -105.7,
+      "roi_pct": -19.98,
+      "roi_ci95": [
+        -27.05,
+        -12.91
+      ],
+      "avg_clv_pct": -15.0,
+      "max_dd": 106.1
+    },
+    "JCLQ_170_LagGE15_Single": {
+      "n": 695,
+      "win_rate": 59.86,
+      "avg_odds": 1.7,
+      "net_units": 12.2,
+      "roi_pct": 1.76,
+      "roi_ci95": [
+        -4.37,
+        7.87
+      ],
+      "avg_clv_pct": -1.01,
+      "max_dd": 16.5
+    },
+    "JCLQ_170_LagGE20_Single": {
+      "n": 589,
+      "win_rate": 60.61,
+      "avg_odds": 1.7,
+      "net_units": 17.9,
+      "roi_pct": 3.04,
+      "roi_ci95": [
+        -3.61,
+        9.68
+      ],
+      "avg_clv_pct": 0.26,
+      "max_dd": 13.8
+    },
+    "JCLQ_170_LagGE25_Single": {
+      "n": 441,
+      "win_rate": 61.22,
+      "avg_odds": 1.7,
+      "net_units": 18.0,
+      "roi_pct": 4.08,
+      "roi_ci95": [
+        -4.01,
+        12.18
+      ],
+      "avg_clv_pct": 2.37,
+      "max_dd": 9.4
+    },
+    "JCLQ_Parlay2x1_289x_LagResonance": {
+      "n": 153,
+      "win_rate": 36.6,
+      "avg_odds": 2.89,
+      "net_units": 8.84,
+      "roi_pct": 5.78,
+      "roi_ci95": [
+        -16.89,
+        26.56
+      ],
+      "avg_clv_pct": 3.12,
+      "max_dd": 15.77
+    },
+    "DK_Open_Parlay2x1_GE170_MixedMarkets": {
+      "n": 22,
+      "win_rate": 31.82,
+      "avg_odds": 3.446,
+      "net_units": 1.79,
+      "roi_pct": 8.13,
+      "roi_ci95": [
+        -55.24,
+        77.25
+      ],
+      "avg_clv_pct": 5.13,
+      "max_dd": 8.0
+    }
+  },
+  "diagnostics": {
+    "slices": [
+      {
+        "slice": "极浅盘(|让分|<=3.0)",
+        "n": 280,
+        "ot_rate_pct": 3.9,
+        "over_hit_pct": 44.3,
+        "model_b_margin_mae": 13.12,
+        "model_c_margin_mae": 13.04,
+        "model_b_total_mae": 14.92,
+        "model_c_total_mae": 14.71
+      },
+      {
+        "slice": "常规中盘(3.5~9.5)",
+        "n": 704,
+        "ot_rate_pct": 4.1,
+        "over_hit_pct": 50.4,
+        "model_b_margin_mae": 11.22,
+        "model_c_margin_mae": 10.79,
+        "model_b_total_mae": 14.81,
+        "model_c_total_mae": 14.61
+      },
+      {
+        "slice": "中深盘(10.0~12.5)",
+        "n": 150,
+        "ot_rate_pct": 3.3,
+        "over_hit_pct": 46.7,
+        "model_b_margin_mae": 11.37,
+        "model_c_margin_mae": 11.2,
+        "model_b_total_mae": 15.42,
+        "model_c_total_mae": 15.17
+      },
+      {
+        "slice": "大深盘(|让分|>=13.0)",
+        "n": 163,
+        "ot_rate_pct": 3.1,
+        "over_hit_pct": 50.9,
+        "model_b_margin_mae": 11.04,
+        "model_c_margin_mae": 10.7,
+        "model_b_total_mae": 13.95,
+        "model_c_total_mae": 13.71
+      },
+      {
+        "slice": "含背靠背(B2B)",
+        "n": 357,
+        "ot_rate_pct": 3.6,
+        "over_hit_pct": 53.8,
+        "model_b_margin_mae": 11.86,
+        "model_c_margin_mae": 11.54,
+        "model_b_total_mae": 15.52,
+        "model_c_total_mae": 15.43
+      },
+      {
+        "slice": "双休整(非B2B)",
+        "n": 940,
+        "ot_rate_pct": 3.9,
+        "over_hit_pct": 46.8,
+        "model_b_margin_mae": 11.53,
+        "model_c_margin_mae": 11.23,
+        "model_b_total_mae": 14.52,
+        "model_c_total_mae": 14.26
+      }
+    ],
+    "veto_ablation": {
+      "under_vetoed_n": 272,
+      "under_vetoed_hit_pct": 50.0,
+      "under_clean_n": 235,
+      "under_clean_hit_pct": 49.36
+    }
+  },
+  "feature_importance": {
+    "margin_core_std_coef": [
+      [
+        "elo_diff",
+        2.424
+      ],
+      [
+        "sl_net_diff_l8",
+        1.748
+      ],
+      [
+        "home_away_split_net_diff",
+        1.445
+      ],
+      [
+        "phys_proj_margin",
+        0.935
+      ],
+      [
+        "b2b_diff",
+        0.9
+      ],
+      [
+        "adj_net_diff_long",
+        0.723
+      ],
+      [
+        "neutral_site_flag",
+        0.48
+      ],
+      [
+        "rest_diff",
+        0.179
+      ],
+      [
+        "high_alt_visitor_fatigue",
+        0.068
+      ]
+    ],
+    "total_core_std_coef": [
+      [
+        "phys_proj_total",
+        3.581
+      ],
+      [
+        "pace_sum_short",
+        2.057
+      ],
+      [
+        "pace_sum_long",
+        1.658
+      ],
+      [
+        "is_playoff",
+        1.153
+      ],
+      [
+        "sl_drtg_sum_l8",
+        1.057
+      ],
+      [
+        "ftr_match_avg",
+        0.897
+      ],
+      [
+        "sl_ortg_sum_l8",
+        0.647
+      ],
+      [
+        "lg_avg_total_pit",
+        0.409
+      ],
+      [
+        "away_b2b",
+        0.151
+      ],
+      [
+        "home_b2b",
+        0.053
+      ]
+    ],
+    "margin_resid_top10": [
+      [
+        "efg_net_diff",
+        0.745
+      ],
+      [
+        "season_net_diff",
+        0.582
+      ],
+      [
+        "three_pt_var_idx",
+        0.554
+      ],
+      [
+        "games_6d_diff",
+        0.515
+      ],
+      [
+        "ftr_net_diff",
+        0.458
+      ],
+      [
+        "travel_km_diff",
+        0.453
+      ],
+      [
+        "adj_net_diff_short",
+        0.446
+      ],
+      [
+        "games_4d_diff",
+        0.42
+      ],
+      [
+        "paint_net_diff",
+        0.418
+      ],
+      [
+        "same_opp_rematch_prev_margin",
+        0.377
+      ]
+    ],
+    "total_resid_top10": [
+      [
+        "adj_ortg_sum_short",
+        1.198
+      ],
+      [
+        "l5_pts_sum",
+        0.985
+      ],
+      [
+        "season_opp_pts_sum",
+        0.904
+      ],
+      [
+        "paint_rate_sum",
+        0.824
+      ],
+      [
+        "both_b2b",
+        0.739
+      ],
+      [
+        "opp_3p_luck_sum",
+        0.721
+      ],
+      [
+        "season_pts_sum",
+        0.694
+      ],
+      [
+        "high_alt_visitor_fatigue",
+        0.686
+      ],
+      [
+        "sl_ortg_sum_l8",
+        0.561
+      ],
+      [
+        "travel_km_sum",
+        0.502
+      ]
+    ]
+  }
+}
