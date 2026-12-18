@@ -103,11 +103,12 @@ jobs:
         run: |
           git config user.name "jclq-monitor-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/monitor_state/ data/jclq_archive/jclq_historical_lines.csv data/jclq_archive/intraday_snapshots.jsonl data/clean/nba_master.csv data/audit/ data/raw/espn_games_cache.jsonl data/raw/espn_player_boxscores_*.jsonl || true
+          git add -u
+          git add data/monitor_state/ data/jclq_archive/jclq_historical_lines.csv data/jclq_archive/intraday_snapshots.jsonl || true
           if ! git diff --cached --quiet; then
             git commit -m "chore(monitor): update JCLQ V3.4 snapshot & monitor state [skip ci]"
             for attempt in 1 2 3; do
-              git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
+              git pull --rebase --autostash -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
               echo "Push attempt $attempt conflicted, retrying in 3s..."
               sleep 3
             done
