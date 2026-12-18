@@ -1,21 +1,18 @@
-"""竞彩篮球（JCLQ V3.3）云端自动盯盘、盘口/伤停异动比对与 SMTP 邮件告警引擎。
+"""竞彩篮球（JCLQ V3.4）云端自动盯盘、双源热备、全维异动比对、临盘3分钟高频冲刺雷达与 SMTP 邮件告警引擎。
 
 专为 GitHub Actions 定时任务与本地无人值守盯盘设计：
-1. 实时抓取竞彩全玩法在售盘口 + 官方单关白名单 + 多源持牌美盘共识 + ESPN 30 队实时伤停；
-2. 与上一次持久化状态（`data/monitor_state/last_monitor_state.json`）做逐场精细比对，仅在发生**高价值异动**时发信（零垃圾邮件骚扰）：
-   - 🎯 推荐状态变化（新出现达标正 EV 主推票 / 原主推触发撤单红线退回 PASS / 推荐组合变更）；
-   - 🚨 竞彩调盘或砍水异动（竞彩让分/总分变动 >= 1.0 分，或 SP 水位跳动 >= 0.05）；
-   - 📈 外围多庄共识急动或突破准入线（外围公允让分变动 >= 1.0 分 / 总分 >= 1.5 分，或未砍水滞后突破 >= 1.8 分）；
-   - 🏥 在售 NBA 关键主力伤停状态突变（新增 Out / GTD 状态变更）；
-   - ⏰ 停售前黄金窗口终审定稿（北京时间 21:05-21:26 且当日有在售场次时，每日自动发送 1 封停售前终审汇总邮件）；
-3. 邮件正文中同时附上【严格正 EV 决策】与【MustBet 应急最干净轻仓备选】，并强制印出【打票机左右按键位置 + 100 元理论奖金防呆校验码】。
-
-环境变量配置（存入 GitHub Repository Secrets，严禁硬编码入库）：
-- `SMTP_HOST`   : 如 `smtp.qq.com` / `smtp.163.com` / `smtp.gmail.com`
-- `SMTP_PORT`   : 默认 `465` (SSL) 或 `587` (STARTTLS)
-- `SMTP_USER`   : 发件邮箱账号
-- `SMTP_PASS`   : 邮箱客户端 SMTP 授权码 / App Password
-- `NOTIFY_EMAIL`: 收件邮箱（若不填则默认发给 `SMTP_USER` 自己）
+1. 双源互备实时抓取竞彩全玩法盘口 + 官方单关白名单（主源 cpbao.com，热备 500.com，双源皆挂时主动发异常告警邮件，绝不静默失联）；
+2. 聚合 6 大持牌美盘去水共识 + ESPN 30 队实时伤停（含正文 shortComment 真实伤情校正与全量核心球员逐人状态比对，库里/东契奇零截断遗漏）；
+3. 与上一次持久化状态（`data/monitor_state/last_monitor_state.json`）做逐场精细比对，仅在发生**高价值异动**时发信（零垃圾邮件骚扰）：
+   - 🎯 推荐状态变化（新出现达标正 EV 主推票 / 推荐组合切换）；
+   - 🚨 紧急撤单避险预警（同档期已推达标票因临场伤停或逆向跳水退回 PASS 空仓，邮件标题置顶标红）；
+   - 🔥 体彩砍水即将缩盘·黄金抢盘警报（外围仍领先 >= 1.5 分时，体彩单边猛砍水位 >= 0.05 且尚未调盘）；
+   - 🚨 竞彩调盘或调水异动（让分/大小分盘口变动 >= 1.0 分，或让分/大小分 SP 水位跳动 >= 0.05）；
+   - 📈 外围多庄共识急动或突破准入线（美盘让分变动 >= 1.0 分 / 总分 >= 1.5 分，或未砍水让分滞后 >= 1.8 分 / 总分滞后 >= 2.2 分）；
+   - 🏥 在售 NBA 全量核心轮换伤停状态逐人突变（新增 Out / GTD 升级 Probable / 降级 Out 等）；
+   - ⏰ 动态识别工作日(21:36)与周末(22:36/23:00)真实停售时间，在距停售前 6-38 分钟黄金窗口每日必发 1 封终审定稿邮件；
+   - 🏆 每日新盘上架首扫时，自动核对昨日云端主推票终场比分与红黑战报；
+4. 支持 `--sprint-until-cutoff` 临盘高频冲刺守护模式：模型仅在启动时拟合 1 次，随后在单容器内每 3 分钟秒级重扫盘口与伤停直至停售前 5 分钟，彻底绕开 GitHub Actions 排队延迟！
 """
 
 from __future__ import annotations
@@ -24,8 +21,10 @@ import argparse
 import html
 import json
 import os
+import re
 import smtplib
 import ssl
+import time
 from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -45,13 +44,13 @@ from jclq_model.live_predict import (
     _build_nba_team_fundamentals,
     _fit_production_models,
     _load_configs,
-    fetch_cpbao_jclq_live,
     fetch_espn_live_nba,
+    fetch_jclq_live_dual_source,
 )
 from jclq_model.market_monitor import (
     archive_jclq_rows_to_history,
     fetch_multibook_nba_consensus,
-    parse_cpbao_single_whitelist,
+    prune_intraday_snapshots,
     record_and_compute_intraday_steam,
 )
 from jclq_model.player_injury import (
@@ -75,31 +74,88 @@ CST = timezone(timedelta(hours=8))
 
 
 def _download_cpbao_snapshots(raw_dir: Path) -> Tuple[Optional[str], Optional[str]]:
-    """跨平台抓取 cpbao 混合过关与单关页面快照（兼容 Linux GitHub Actions 与本地）。"""
+    """实时抓取 cpbao 混合过关与单关页面快照；若网络失败返回 (None, None) 以触发 500.com 热备源（绝不静默复用过期旧网页！）。"""
     raw_dir.mkdir(parents=True, exist_ok=True)
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     slate_p = raw_dir / "cpbao_live_latest.html"
     try:
-        r = requests.get(CPBAO_URL, headers=headers, timeout=20)
+        r = requests.get(CPBAO_URL, headers=headers, timeout=15)
         r.raise_for_status()
+        if len(r.content) < 2000:
+            raise RuntimeError(f"cpbao 响应内容异常偏短 ({len(r.content)} bytes)")
         slate_p.write_bytes(r.content)
     except Exception as exc:
-        print(f"[cloud_monitor] 实时下载 cpbao 主页面失败 ({exc})，尝试复用已有本地快照...")
-        if not slate_p.exists():
-            return None, None
+        print(f"[cloud_monitor] 主源 cpbao 实时抓取失败 ({exc})，将自动切换 500.com 热备源...")
+        return None, None
 
     for pt in ("SF", "RFSF", "DXF"):
         try:
             rs = requests.get(
                 f"https://www.cpbao.com/jclq/scheme!editNew.action?playType={pt}&passMode=SINGLE",
                 headers=headers,
-                timeout=15,
+                timeout=12,
             )
             if rs.status_code == 200:
                 (raw_dir / f"cpbao_single_{pt}.html").write_bytes(rs.content)
         except Exception:
             pass
     return str(slate_p), str(raw_dir)
+
+
+def _parse_scan_time_cst(scan_time_str: str) -> datetime:
+    s = (scan_time_str or "").replace("CST", "").strip()
+    if s:
+        try:
+            dt = datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S")
+            return dt.replace(tzinfo=CST)
+        except Exception:
+            pass
+    return datetime.now(CST)
+
+
+def _parse_cutoff_dt_cst(cutoff_str: str, ref_now_cst: datetime) -> Optional[datetime]:
+    """解析场次停售时间（支持 `MM-DD HH:MM`、`YYYY-MM-DD HH:MM` 或 `HH:MM`）。"""
+    s = (cutoff_str or "").strip()
+    if not s:
+        return None
+    m_full = re.search(r"(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})", s)
+    if m_full:
+        yr, mo, dd, hh, mi = map(int, m_full.groups())
+        return datetime(yr, mo, dd, hh, mi, tzinfo=CST)
+    m_md = re.search(r"(\d{2})-(\d{2})\s+(\d{2}):(\d{2})", s)
+    if m_md:
+        mo, dd, hh, mi = map(int, m_md.groups())
+        yr = ref_now_cst.year
+        if ref_now_cst.month == 12 and mo == 1:
+            yr += 1
+        return datetime(yr, mo, dd, hh, mi, tzinfo=CST)
+    m_hm = re.search(r"^(\d{2}):(\d{2})$", s)
+    if m_hm:
+        hh, mi = map(int, m_hm.groups())
+        return datetime(ref_now_cst.year, ref_now_cst.month, ref_now_cst.day, hh, mi, tzinfo=CST)
+    return None
+
+
+def compute_minutes_to_today_cutoff(matches: Dict[str, dict], ref_now_cst: datetime) -> Optional[float]:
+    """动态识别当日主流场次（优先 NBA）真实停售倒计时（完美兼容工作日 21:36 与周末 22:36/23:00）。"""
+    today_cutoffs: List[datetime] = []
+    nba_cutoffs: List[datetime] = []
+    for m in matches.values():
+        cdt = _parse_cutoff_dt_cst(str(m.get("cutoff_cst") or ""), ref_now_cst)
+        if cdt is None:
+            continue
+        # 仅纳入今日即将停售（距今 -15 分钟 ~ +14 小时内）的档期
+        diff_min = (cdt - ref_now_cst).total_seconds() / 60.0
+        if -15.0 <= diff_min <= 840.0:
+            today_cutoffs.append(cdt)
+            if m.get("league") == "NBA":
+                nba_cutoffs.append(cdt)
+    pool = nba_cutoffs if nba_cutoffs else today_cutoffs
+    if not pool:
+        return None
+    # 取最晚的主档停售点（规避下午 14:05 澳篮提前停售干扰晚间 NBA 主档）
+    target_cutoff = max(pool)
+    return round((target_cutoff - ref_now_cst).total_seconds() / 60.0, 1)
 
 
 def _ticket_signature(tkt: Optional[RecommendedTicket]) -> str:
@@ -144,6 +200,8 @@ def _serialize_ticket(tkt: Optional[RecommendedTicket], verdict: str, pass_reaso
                 "code": lg.code,
                 "matchup": lg.matchup,
                 "market": lg.market,
+                "pick_code": lg.pick_code,
+                "line": lg.line,
                 "pick_label": lg.pick_label,
                 "sp": lg.sp,
                 "prob": round(lg.model_prob, 4),
@@ -155,68 +213,197 @@ def _serialize_ticket(tkt: Optional[RecommendedTicket], verdict: str, pass_reaso
     }
 
 
+def _build_yesterday_settlement_note(prev: Optional[dict], master_csv: Path = MASTER_CSV) -> Optional[str]:
+    """当新一轮竞彩开盘切换档期时，自动核对上一期云端达标推荐票在官方完赛库中的真实赛果。"""
+    if not prev or not master_csv.exists():
+        return None
+    prev_strict = prev.get("strict") or {}
+    if prev_strict.get("signature", "PASS") == "PASS" or not prev_strict.get("legs"):
+        return None
+
+    try:
+        _, aliases_cfg = _load_configs()
+        cn_to_abbr: Dict[str, str] = {}
+        for ab, meta in aliases_cfg.get("nba_teams", {}).items():
+            for cn in meta.get("cn", []):
+                cn_to_abbr[cn.strip()] = ab
+        df = pd.read_csv(master_csv)
+        recent = df.tail(45)
+    except Exception:
+        return None
+
+    leg_results: List[str] = []
+    hits = 0
+    settled = 0
+    for lg in prev_strict.get("legs", []):
+        m_str = str(lg.get("matchup") or "")
+        if "@" not in m_str:
+            continue
+        a_cn, h_cn = [x.strip() for x in m_str.split("@", 1)]
+        a_ab, h_ab = cn_to_abbr.get(a_cn), cn_to_abbr.get(h_cn)
+        if not a_ab or not h_ab:
+            continue
+        sub = recent[(recent["away_team"] == a_ab) & (recent["home_team"] == h_ab)]
+        if sub.empty:
+            continue
+        last_g = sub.iloc[-1]
+        ap, hp = int(last_g["away_pts"]), int(last_g["home_pts"])
+        mkt = str(lg.get("market") or "")
+        pcode = str(lg.get("pick_code") or "")
+        lbl = str(lg.get("pick_label") or "")
+        line_v = lg.get("line")
+        if line_v is None and lbl:
+            m_ln = re.search(r"([+-]?\d+(?:\.\d+)?)", lbl)
+            if m_ln:
+                parsed_ln = float(m_ln.group(1))
+                # pick_label 中客队视角如 "老鹰+7.5(客)" 对应主队让分 line = -7.5
+                line_v = (-parsed_ln) if (mkt == "RFSF" and "(客)" in lbl) else parsed_ln
+        won: Optional[bool] = None
+        if mkt == "RFSF" and line_v is not None:
+            adj_home = (hp - ap) + float(line_v)
+            if "AWAY" in pcode or "(客)" in lbl:
+                won = adj_home < 0
+            elif "HOME" in pcode or "(主)" in lbl:
+                won = adj_home > 0
+        elif mkt == "DXF" and line_v is not None:
+            tot = ap + hp
+            if "OVER" in pcode or "大" in lbl:
+                won = tot > float(line_v)
+            elif "UNDER" in pcode or "小" in lbl:
+                won = tot < float(line_v)
+        elif mkt == "SF":
+            won = (ap > hp) if ("AWAY" in pcode or "(客)" in lbl) else (hp > ap)
+
+        if won is not None:
+            settled += 1
+            if won:
+                hits += 1
+            icon = "✅" if won else "❌"
+            leg_results.append(f"{lg.get('code')} {m_str} {lbl} → 终场 {ap}-{hp} {icon}")
+
+    if settled == 0:
+        return None
+    all_win = (settled == len(prev_strict["legs"])) and (hits == settled)
+    badge = f"🎉 全红命中 ({ prev_strict.get('effective_odds', 0.0):.2f}倍)" if all_win else f"结算 {hits}/{settled} 红"
+    return f"🏆 【上一期云端主推自动开奖战报 · {badge}】" + " ｜ ".join(leg_results)
+
+
 def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], str]:
     """对比前后两次盯盘快照，返回 `(异动描述列表, 邮件标题标签)`。"""
     changes: List[str] = []
     if curr.get("n_on_sale", 0) == 0:
         return [], ""
 
-    # 首次建档或新销售日首批赛事上架
-    if not prev or prev.get("n_on_sale", 0) == 0:
-        n_nba = sum(1 for m in curr["matches"].values() if m["league"] == "NBA")
+    prev_m = (prev or {}).get("matches", {})
+    curr_m = curr.get("matches", {})
+    is_new_slate_day = bool(prev_m) and (len(set(curr_m.keys()) & set(prev_m.keys())) == 0)
+
+    # 首次建档或跨日全新档期上架（避免把昨日已完赛方案误报成“撤单预警”！）
+    if not prev or prev.get("n_on_sale", 0) == 0 or is_new_slate_day:
+        yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
+        if yest_note:
+            changes.append(yest_note)
+        n_nba = sum(1 for m in curr_m.values() if m["league"] == "NBA")
         changes.append(f"🆕 新一轮竞彩篮球开盘上架：当前在售 {curr['n_on_sale']} 场（其中 NBA {n_nba} 场）")
         if curr["strict"]["signature"] != "PASS":
-            changes.append(f"🎯 首扫即发现 V3.3 严格达标主推票：{curr['strict']['summary']}")
+            changes.append(f"🎯 首扫即发现 V3.4 严格达标主推票：{curr['strict']['summary']}")
+        curr["last_final_digest_date"] = ""
         return changes, "新盘上架初扫"
 
     # 1. 核心推荐票状态变化（最高优先级）
     prev_sig = prev.get("strict", {}).get("signature", "PASS")
     curr_sig = curr.get("strict", {}).get("signature", "PASS")
+    urgent_withdraw = False
     if prev_sig != curr_sig:
         if prev_sig == "PASS" and curr_sig != "PASS":
-            changes.append(f"🎯 【重磅】新出现 V3.3 严格达标推荐票：{curr['strict']['summary']}")
+            changes.append(f"🎯 【重磅】新出现 V3.4 严格达标推荐票：{curr['strict']['summary']}")
         elif prev_sig != "PASS" and curr_sig == "PASS":
-            changes.append("🛑 【撤单预警】原严格达标票因盘口收敛/移盘已跌破准入红线，当前退回 PASS 空仓！")
+            urgent_withdraw = True
+            changes.append("🚨 【紧急撤单/避险预警】原严格达标票因临场伤停突变或盘口逆向跳水已跌破准入红线，当前退回 PASS 空仓（尚未打票请勿出票）！")
         else:
             changes.append(f"🔄 【主推切换】严格主推组合已更新为：{curr['strict']['summary']}")
 
-    # 2. 逐场检查竞彩调盘/砍水、美盘急拉/急砸、主力伤停突变
-    prev_m = prev.get("matches", {})
-    curr_m = curr.get("matches", {})
+    # 2. 逐场检查竞彩调盘/砍水抢盘倒计时、美盘急拉/急砸、让分与大小分错价、全量球星伤停逐人突变
     new_codes = [m["code"] for mk, m in curr_m.items() if mk not in prev_m]
     if new_codes:
         changes.append(f"➕ 新增开售场次：{', '.join(new_codes)}")
 
+    rush_lock_triggered = False
     for mk, cm in curr_m.items():
         pm = prev_m.get(mk)
         if not pm:
             continue
         label = f"{cm['code']} {cm['matchup']}"
 
-        # 竞彩让分调盘 >= 1.0 分 或 水位跳动 >= 0.05
-        if cm["jclq_spread"] is not None and pm.get("jclq_spread") is not None:
+        # 2A. 竞彩让分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + “先砍水即将缩盘”黄金抢盘检测
+        sp_line_unchanged = (
+            cm.get("jclq_spread") is not None
+            and pm.get("jclq_spread") is not None
+            and abs(cm["jclq_spread"] - pm["jclq_spread"]) < 0.05
+        )
+        if cm.get("jclq_spread") is not None and pm.get("jclq_spread") is not None:
             dsp = cm["jclq_spread"] - pm["jclq_spread"]
             if abs(dsp) >= 0.95:
                 changes.append(f"🚨 [竞彩调让分] {label}：主让从 {pm['jclq_spread']:+.1f} 调整为 {cm['jclq_spread']:+.1f} ({dsp:+.1f}分)")
-        for k_sp, s_name in [("rfsf_away_sp", "让分客SP"), ("rfsf_home_sp", "让分主SP")]:
-            if cm.get(k_sp) and pm.get(k_sp) and abs(cm[k_sp] - pm[k_sp]) >= 0.05:
-                changes.append(f"💧 [竞彩调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f}")
 
-        # 竞彩大小分调盘 >= 1.0 分
-        if cm["jclq_total"] is not None and pm.get("jclq_total") is not None:
+        for k_sp, s_name, is_home_side in [
+            ("rfsf_away_sp", "让分客SP", False),
+            ("rfsf_home_sp", "让分主SP", True),
+        ]:
+            if cm.get(k_sp) and pm.get(k_sp) and abs(cm[k_sp] - pm[k_sp]) >= 0.05:
+                water_drop = pm[k_sp] - cm[k_sp]
+                side_edge = 0.0
+                if cm.get("jclq_spread") is not None and cm.get("ext_fair_spread") is not None:
+                    raw_eh = cm["jclq_spread"] - cm["ext_fair_spread"]
+                    side_edge = raw_eh if is_home_side else (-raw_eh)
+                if sp_line_unchanged and water_drop >= 0.05 and side_edge >= 1.5 and cm[k_sp] >= 1.65:
+                    rush_lock_triggered = True
+                    changes.append(
+                        f"🔥 [体彩砍水即将缩盘·抢盘倒计时] {label}：{s_name}从 {pm[k_sp]:.2f} 猛砍至 {cm[k_sp]:.2f} "
+                        f"且盘口暂未动（外围仍领先 {side_edge:+.1f} 分，极可能 15-30 分钟内缩盘）！"
+                    )
+                else:
+                    changes.append(f"💧 [竞彩让分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f}")
+
+        # 2B. 竞彩大小分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + 大小分砍水抢盘检测
+        tot_line_unchanged = (
+            cm.get("jclq_total") is not None
+            and pm.get("jclq_total") is not None
+            and abs(cm["jclq_total"] - pm["jclq_total"]) < 0.05
+        )
+        if cm.get("jclq_total") is not None and pm.get("jclq_total") is not None:
             dtot = cm["jclq_total"] - pm["jclq_total"]
             if abs(dtot) >= 0.95:
                 changes.append(f"🚨 [竞彩调总分] {label}：总分线从 {pm['jclq_total']:.1f} 调整为 {cm['jclq_total']:.1f} ({dtot:+.1f}分)")
 
-        # 外围多庄共识急动 >= 1.0 分（让分）或 >= 1.5 分（总分）
-        if cm["ext_fair_spread"] is not None and pm.get("ext_fair_spread") is not None:
+        for k_sp, s_name, is_over in [
+            ("dxf_over_sp", "大分SP", True),
+            ("dxf_under_sp", "小分SP", False),
+        ]:
+            if cm.get(k_sp) and pm.get(k_sp) and abs(cm[k_sp] - pm[k_sp]) >= 0.05:
+                water_drop = pm[k_sp] - cm[k_sp]
+                side_edge = 0.0
+                if cm.get("jclq_total") is not None and cm.get("ext_fair_total") is not None:
+                    raw_et = cm["ext_fair_total"] - cm["jclq_total"]
+                    side_edge = raw_et if is_over else (-raw_et)
+                if tot_line_unchanged and water_drop >= 0.05 and side_edge >= 2.0 and cm[k_sp] >= 1.65:
+                    rush_lock_triggered = True
+                    changes.append(
+                        f"🔥 [体彩总分砍水即将调线·抢盘警报] {label}：{s_name}从 {pm[k_sp]:.2f} 猛砍至 {cm[k_sp]:.2f} "
+                        f"且总分线 {cm['jclq_total']:.1f} 暂未动（外围差 {side_edge:+.1f} 分）！"
+                    )
+                else:
+                    changes.append(f"💧 [竞彩总分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f}")
+
+        # 2C. 外围多庄共识急动 >= 1.0 分（让分）或 >= 1.5 分（总分）
+        if cm.get("ext_fair_spread") is not None and pm.get("ext_fair_spread") is not None:
             desp = cm["ext_fair_spread"] - pm["ext_fair_spread"]
             if abs(desp) >= 0.95:
                 changes.append(
                     f"📈 [美盘让分异动] {label}：外围多庄公允让分从 {pm['ext_fair_spread']:+.1f} 移至 {cm['ext_fair_spread']:+.1f} "
                     f"({desp:+.1f}分，当前竞彩 {cm['jclq_spread']})"
                 )
-        if cm["ext_fair_total"] is not None and pm.get("ext_fair_total") is not None:
+        if cm.get("ext_fair_total") is not None and pm.get("ext_fair_total") is not None:
             detot = cm["ext_fair_total"] - pm["ext_fair_total"]
             if abs(detot) >= 1.45:
                 changes.append(
@@ -224,31 +411,73 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
                     f"({detot:+.1f}分，当前竞彩 {cm['jclq_total']})"
                 )
 
-        # 未砍水正向让分错价首次突破 >= 1.8 分预警线
+        # 2D. 未砍水正向让分错价 (>=1.8分) 与 未砍水大小分错价 (>=2.2分) 突破预警
         if (cm.get("best_unslashed_rfsf_edge") or 0.0) >= 1.8 and (pm.get("best_unslashed_rfsf_edge") or 0.0) < 1.8:
             changes.append(
-                f"💎 [新错价浮现] {label}：未砍水让分正向滞后突破 {cm['best_unslashed_rfsf_edge']:+.1f} 分！"
+                f"💎 [新让分错价浮现] {label}：未砍水让分正向滞后突破 {cm['best_unslashed_rfsf_edge']:+.1f} 分！"
             )
-
-        # NBA 关键伤停摘要变化
-        if cm["league"] == "NBA" and cm.get("injury_summary") != pm.get("injury_summary"):
+        if (cm.get("best_unslashed_dxf_edge") or 0.0) >= 2.2 and (pm.get("best_unslashed_dxf_edge") or 0.0) < 2.2:
             changes.append(
-                f"🏥 [伤停状态变更] {label}：由「{pm.get('injury_summary') or '无'}」变为「{cm.get('injury_summary') or '无'}」"
+                f"💎 [新总分错价浮现] {label}：未砍水大小分正向滞后突破 {cm['best_unslashed_dxf_edge']:+.1f} 分！"
             )
 
-    # 3. 停售前黄金窗口（北京时间 21:05 - 21:28）每日必发一次终审定稿邮件
-    now_cst = datetime.now(CST)
-    today_tag = now_cst.strftime("%Y-%m-%d")
-    is_golden_window = (now_cst.hour == 21 and 5 <= now_cst.minute <= 28)
-    already_sent_final = (prev.get("last_final_digest_date") == today_tag)
-    if is_golden_window and not already_sent_final:
-        changes.insert(0, f"⏰ 【21:{now_cst.minute:02d} 停售前黄金窗口终审定稿】距工作日 21:36 停售仅剩约 {max(1, 36 - now_cst.minute)} 分钟！")
-        curr["last_final_digest_date"] = today_tag
-        return changes, "停售前终审定稿"
-    else:
-        curr["last_final_digest_date"] = prev.get("last_final_digest_date", "")
+        # 2E. NBA 全量核心轮换伤停逐人比对（零截断，库里/东契奇状态微变必捕获；兼容旧格式字符串回退）
+        if cm["league"] == "NBA":
+            c_map = cm.get("core_injuries")
+            p_map = pm.get("core_injuries")
+            if isinstance(c_map, dict) and isinstance(p_map, dict):
+                all_p_keys = list(dict.fromkeys(list(c_map.keys()) + list(p_map.keys())))
+                p_diffs: List[str] = []
+                for pk in all_p_keys:
+                    old_st = p_map.get(pk)
+                    new_st = c_map.get(pk)
+                    if old_st == new_st:
+                        continue
+                    # 忽略长期存量老伤连休场次自然 +1 的静态变化
+                    if old_st and new_st and old_st.startswith("OLD_OUT") and new_st.startswith("OLD_OUT"):
+                        continue
+                    if old_st is None and new_st and new_st.startswith("OLD_OUT"):
+                        continue
+                    p_diffs.append(f"{pk}: {old_st or '正常出战'} → {new_st or '移出伤病名单(出战)'}")
+                if p_diffs:
+                    changes.append(f"🏥 [球星伤停突变] {label}：{'；'.join(p_diffs)}")
+            elif cm.get("injury_summary") != pm.get("injury_summary"):
+                changes.append(
+                    f"🏥 [伤停状态变更] {label}：由「{pm.get('injury_summary') or '无'}」变为「{cm.get('injury_summary') or '无'}」"
+                )
 
-    tag = "重磅推荐异动" if prev_sig != curr_sig else ("盘口与伤停异动" if changes else "")
+    # 3. 动态识别工作日 (21:36) 与周末 (22:36/23:00) 真实停售时间，在停售前 4-38 分钟黄金窗口每日必发 1 封终审定稿
+    scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
+    today_tag = scan_dt.strftime("%Y-%m-%d")
+    already_sent_final = (prev.get("last_final_digest_date") == today_tag)
+    mins_to_cutoff = compute_minutes_to_today_cutoff(curr_m, scan_dt)
+
+    if mins_to_cutoff is not None:
+        is_golden_window = (3.0 <= mins_to_cutoff <= 38.0)
+    else:
+        # 若测试桩未填完整日期格式，回退按星期判断（周一~周五 21:00-21:33，周六~周日 22:00-22:55）
+        if scan_dt.weekday() in (5, 6):
+            is_golden_window = (scan_dt.hour == 22 and 0 <= scan_dt.minute <= 55)
+        else:
+            is_golden_window = (scan_dt.hour == 21 and 0 <= scan_dt.minute <= 33)
+
+    if is_golden_window and not already_sent_final:
+        rem_txt = f"{int(round(mins_to_cutoff))} 分钟" if mins_to_cutoff is not None else "不足 30 分钟"
+        changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前黄金窗口终审定稿】距今日主档停售仅剩约 {rem_txt}！")
+        curr["last_final_digest_date"] = today_tag
+        return changes, ("🚨紧急撤单终审" if urgent_withdraw else "停售前终审定稿")
+
+    curr["last_final_digest_date"] = prev.get("last_final_digest_date", "")
+    if urgent_withdraw:
+        tag = "🚨紧急撤单预警"
+    elif prev_sig != curr_sig:
+        tag = "🎯重磅推荐异动"
+    elif rush_lock_triggered:
+        tag = "🔥体彩砍水抢盘警报"
+    elif changes:
+        tag = "盘口与伤停异动"
+    else:
+        tag = ""
     return changes, tag
 
 
@@ -256,6 +485,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     """构建手机端清晰易读的 HTML + 纯文本双格式盯盘邮件。"""
     strict = curr["strict"]
     mb = curr["must_bet"]
+    src_note = curr.get("jclq_source", "cpbao.com")
     subject_verdict = (
         f"主推 {strict['mode']} ({strict['effective_odds']:.2f}x)"
         if strict["signature"] != "PASS"
@@ -265,16 +495,15 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     )
     subject = f"【竞彩篮球盯盘·{tag}】{subject_verdict} ({curr['scan_time_cst'][:16]})"
 
-    # 纯文本版
     txt_lines = [
-        f"=== 竞彩篮球 V3.3 云端盯盘通知 ({curr['scan_time_cst']}) ===",
-        f"当前在售：{curr['n_on_sale']} 场",
+        f"=== 竞彩篮球 V3.4 云端盯盘通知 ({curr['scan_time_cst']}) ===",
+        f"当前在售：{curr['n_on_sale']} 场 | 竞彩数据源：{src_note}",
         "",
         "【一、本次触发异动明细】",
     ]
     for c in changes:
         txt_lines.append(f"  * {c}")
-    txt_lines.extend(["", "【二、V3.3 严格正 EV 决策】"])
+    txt_lines.extend(["", "【二、V3.4 严格正 EV 决策】"])
     if strict["signature"] != "PASS":
         txt_lines.append(f"  ✅ 正式出单：{strict['tier']}级 ({strict['stake_units']:.2f}U) | 赔率 {strict['effective_odds']:.2f}x | {strict['summary']}")
         txt_lines.append(f"  {strict['punch_guide']}")
@@ -289,7 +518,6 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                 f"  {mb['punch_guide']}",
             ])
 
-    # HTML 版（手机邮件客户端自适应卡片表格）
     chg_li = "".join(f"<li style='margin:6px 0;'>{html.escape(c)}</li>" for c in changes)
     if strict["signature"] != "PASS":
         legs_html = "".join(
@@ -300,7 +528,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         )
         strict_box = f"""
         <div style="background:#ecfdf5;border-left:5px solid #059669;padding:12px 16px;margin:14px 0;border-radius:6px;">
-          <h3 style="margin:0 0 8px 0;color:#065f46;">✅ V3.3 严格正 EV 主推票（{strict['tier']} 级 · 建议 {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍）</h3>
+          <h3 style="margin:0 0 8px 0;color:#065f46;">✅ V3.4 严格正 EV 主推票（{strict['tier']} 级 · 建议 {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍）</h3>
           <ul style="margin:6px 0;padding-left:20px;">{legs_html}</ul>
           <p style="margin:8px 0;background:#fff7ed;padding:8px 10px;border:1px dashed #ea580c;border-radius:4px;color:#9a3412;font-size:14px;">
             {html.escape(strict['punch_guide'])}
@@ -329,7 +557,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             """
         strict_box = f"""
         <div style="background:#fef2f2;border-left:5px solid #dc2626;padding:12px 16px;margin:14px 0;border-radius:6px;">
-          <h3 style="margin:0 0 6px 0;color:#991b1b;">🛑 V3.3 严格模式决策：空仓观望（PASS · 0.00U）</h3>
+          <h3 style="margin:0 0 6px 0;color:#991b1b;">🛑 V3.4 严格模式决策：空仓观望（PASS · 0.00U）</h3>
           <p style="margin:0;font-size:13px;color:#374151;">{html.escape(strict['summary'])}</p>
         </div>
         {mb_html}
@@ -351,51 +579,59 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(tot_s)}</td>"
             f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(ext_s)}</td>"
             f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(bl_s)}</td>"
-            f"<td style='padding:6px;border:1px solid #e5e7eb;font-size:12px;'>{html.escape(m['injury_summary'] or '无新伤')}</td>"
+            f"<td style='padding:6px;border:1px solid #e5e7eb;font-size:12px;color:#4b5563;'>{html.escape(m.get('injury_summary') or '-')}</td>"
             f"</tr>"
         )
 
+    nba_table = ""
+    if rows_tr:
+        nba_table = f"""
+        <h4 style="margin:16px 0 8px 0;color:#111827;">📊 在售 NBA 盘口 vs 多源美盘共识 vs 88维伤停盲测一览</h4>
+        <table style="border-collapse:collapse;width:100%;font-size:13px;">
+          <thead>
+            <tr style="background:#f3f4f6;text-align:left;">
+              <th style="padding:6px;border:1px solid #e5e7eb;">场次</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">竞彩让分(客/主)</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">竞彩总分(大/小)</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">多源美盘共识</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">盲测(净/总)</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">全量球星伤停净值(按战力倒序)</th>
+            </tr>
+          </thead>
+          <tbody>{''.join(rows_tr)}</tbody>
+        </table>
+        """
+
     html_body = f"""
-    <html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Microsoft YaHei',sans-serif;color:#111827;line-height:1.5;max-width:860px;margin:0 auto;padding:12px;">
-      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V3.3 云端自动盯盘报告</h2>
-      <p style="margin:0 0 12px 0;font-size:13px;color:#6b7280;">扫描时间：{html.escape(curr['scan_time_cst'])} ｜ 当前在售：{curr['n_on_sale']} 场</p>
-      <div style="background:#fffbeb;border:1px solid #f59e0b;padding:10px 14px;border-radius:6px;margin-bottom:14px;">
-        <b style="color:#b45309;">🔔 本次触发提醒的盘口 / 伤停变化（{len(changes)} 项）：</b>
-        <ul style="margin:6px 0 0 0;padding-left:20px;font-size:14px;">{chg_li}</ul>
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:860px;margin:0 auto;color:#1f2937;">
+      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V3.4 云端实时盯盘通知</h2>
+      <p style="margin:0 0 12px 0;font-size:12px;color:#6b7280;">扫描时间：{html.escape(curr['scan_time_cst'])} ｜ 当前在售：{curr['n_on_sale']} 场 ｜ 数据源：{html.escape(src_note)}</p>
+      <div style="background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:6px;">
+        <b style="color:#92400e;">🔔 本次触发提醒原因：</b>
+        <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#78350f;">{chg_li}</ul>
       </div>
       {strict_box}
-      <h3 style="margin:18px 0 8px 0;font-size:15px;">📊 当日在售 NBA 全盘实时监控表</h3>
-      <table style="border-collapse:collapse;width:100%;font-size:13px;">
-        <thead>
-          <tr style="background:#f3f4f6;text-align:left;">
-            <th style="padding:6px;border:1px solid #e5e7eb;">场次/对阵(客@主)</th>
-            <th style="padding:6px;border:1px solid #e5e7eb;">竞彩让分(客/主)</th>
-            <th style="padding:6px;border:1px solid #e5e7eb;">竞彩总分(大/小)</th>
-            <th style="padding:6px;border:1px solid #e5e7eb;">多源美盘共识</th>
-            <th style="padding:6px;border:1px solid #e5e7eb;">盲测(净/总)</th>
-            <th style="padding:6px;border:1px solid #e5e7eb;">伤停净值(老伤/新伤/GTD)</th>
-          </tr>
-        </thead>
-        <tbody>{''.join(rows_tr) or "<tr><td colspan='6' style='padding:8px;'>当前暂无在售 NBA 场次</td></tr>"}</tbody>
-      </table>
-    </body></html>
+      {nba_table}
+      <p style="margin-top:16px;font-size:11px;color:#9ca3af;">由 GitHub Actions JCLQ-V3.4 自动盯盘引擎驱动（支持双源热备与临盘3分钟冲刺雷达）。</p>
+    </div>
     """
     return subject, "\n".join(txt_lines), html_body
 
 
 def send_monitor_email(subject: str, text_body: str, html_body: str) -> bool:
-    """通过标准 SMTP (SSL 465 或 STARTTLS 587) 发送异动提醒邮件。"""
+    """通过环境变量配置的 SMTP SSL/STARTTLS 发送盯盘告警邮件。"""
     host = os.environ.get("SMTP_HOST", "").strip()
-    port = int(os.environ.get("SMTP_PORT", "465").strip() or "465")
+    port_str = os.environ.get("SMTP_PORT", "465").strip() or "465"
     user = os.environ.get("SMTP_USER", "").strip()
     pwd = os.environ.get("SMTP_PASS", "").strip()
-    to_raw = os.environ.get("NOTIFY_EMAIL", "").strip() or user
+    notify_to = os.environ.get("NOTIFY_EMAIL", "").strip() or user
 
-    if not (host and user and pwd and to_raw):
+    if not host or not user or not pwd:
         print("[cloud_monitor] 未检测到完整 SMTP 环境变量 (SMTP_HOST/SMTP_USER/SMTP_PASS)，跳过发信仅保存状态。")
         return False
 
-    recipients = [addr.strip() for addr in to_raw.replace(";", ",").split(",") if addr.strip()]
+    port = int(port_str)
+    recipients = [addr.strip() for addr in notify_to.replace(";", ",").split(",") if addr.strip()]
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = user
@@ -420,73 +656,71 @@ def send_monitor_email(subject: str, text_body: str, html_body: str) -> bool:
     return True
 
 
-def run_cloud_monitor_cycle(
-    min_odds: float = 1.70,
-    slate_html_path: Optional[str] = None,
-    single_html_dir: Optional[str] = None,
-    force_notify: bool = False,
-    test_email_only: bool = False,
-) -> dict:
-    """执行一次完整的云端盯盘扫描、状态差分与条件邮件推送。"""
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
+def _execute_single_scan_with_models(
+    *,
+    min_odds: float,
+    leagues_cfg: dict,
+    aliases_cfg: dict,
+    suite,
+    calibrator,
+    final_states,
+    final_lg_state,
+    player_profiles: dict,
+    today_et: str,
+    prev_state: Optional[dict],
+    slate_html_path: Optional[str],
+    single_html_dir: Optional[str],
+    force_notify: bool,
+) -> Tuple[dict, dict]:
+    """复用已拟合模型单次秒级扫描全网盘口与伤停（耗时仅约 2.5 秒，支持 3 分钟高频冲刺循环）。"""
     now_cst = datetime.now(CST)
     now_cst_str = now_cst.strftime("%Y-%m-%d %H:%M:%S CST")
 
-    if test_email_only:
-        ok = send_monitor_email(
-            subject=f"【竞彩篮球 V3.3 盯盘联通测试】邮箱推送配置成功 ({now_cst_str[:16]})",
-            text_body="恭喜！你的 GitHub Actions / 本地竞彩篮球 V3.3 盘口异动盯盘邮件通道已成功打通。",
-            html_body=(
-                "<h3>✅ 竞彩篮球 V3.3 云端盯盘邮件通道测试成功！</h3>"
-                f"<p>测试时间：{html.escape(now_cst_str)}</p>"
-                "<p>后续每当竞彩开新盘、调盘/砍水、美盘急拉突破错价线、NBA主力伤停突变，以及每日 <b>21:15 停售前黄金窗口</b>，系统将自动发信提醒你。</p>"
-            ),
+    used_slate_html = slate_html_path
+    used_single_dir = single_html_dir
+    if not used_slate_html:
+        used_slate_html, used_single_dir = _download_cpbao_snapshots(RAW_DIR)
+
+    try:
+        all_rows, single_whitelist, src_label = fetch_jclq_live_dual_source(
+            aliases_cfg,
+            include_ended=True,
+            slate_html_path=used_slate_html,
+            single_html_dir=used_single_dir,
         )
-        return {"test_email_sent": ok}
+    except Exception as exc:
+        # 双源皆挂时主动告警（每 2 小时限频 1 封，绝不静默失联！）
+        last_err_ts = float((prev_state or {}).get("last_error_alert_ts") or 0.0)
+        now_ts = time.time()
+        err_sent = False
+        if now_ts - last_err_ts >= 7200.0:
+            err_sent = send_monitor_email(
+                subject=f"⚠️【竞彩盯盘源抓取异常告警】主备双源暂时不可达 ({now_cst_str[:16]})",
+                text_body=f"时间：{now_cst_str}\n异常详情：{exc}\n请临售前人工核查盘口。",
+                html_body=(
+                    f"<h3 style='color:#b91c1c;'>⚠️ 竞彩篮球盯盘双源（cpbao + 500.com）抓取异常</h3>"
+                    f"<p>时间：{html.escape(now_cst_str)}</p>"
+                    f"<pre style='background:#fef2f2;padding:10px;'>{html.escape(str(exc))}</pre>"
+                    f"<p>系统将在下一轮巡检自动重试；若临近停售请人工核查。</p>"
+                ),
+            )
+            if prev_state is not None:
+                prev_state["last_error_alert_ts"] = now_ts
+                STATE_JSON.write_text(json.dumps(prev_state, ensure_ascii=False, indent=2), encoding="utf-8")
+        return prev_state or {}, {"n_on_sale": 0, "changes": [f"双源抓取异常: {exc}"], "email_sent": err_sent, "error": str(exc)}
 
-    prev_state: Optional[dict] = None
-    if STATE_JSON.exists():
-        try:
-            prev_state = json.loads(STATE_JSON.read_text(encoding="utf-8"))
-        except Exception:
-            prev_state = None
-
-    # 每日首次云端运行时自动增量更新昨日最新完赛 NBA Box Score（耗时约 5 秒）
-    today_et = (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m-%d")
-    if not prev_state or prev_state.get("last_data_refresh_et") != today_et:
-        try:
-            print(f"[cloud_monitor] 每日首次同步最新 NBA 完赛主库 (ET={today_et})...")
-            run_fetch(seasons=[2024, 2025, 2026, 2027], max_workers=16)
-            run_audit()
-            sync_season_player_boxscores(MASTER_CSV, max_workers=16)
-        except Exception as exc:
-            print(f"[cloud_monitor] 增量同步 NBA 完赛数据跳过 ({exc})")
-
-    if not slate_html_path:
-        slate_html_path, single_html_dir = _download_cpbao_snapshots(RAW_DIR)
-
-    leagues_cfg, aliases_cfg = _load_configs()
-    suite, calibrator, final_states, final_lg_state = _fit_production_models()
-    all_rows = fetch_cpbao_jclq_live(aliases_cfg, include_ended=True, slate_html_path=slate_html_path)
     jclq_rows = [r for r in all_rows if not r["ended"]]
-
-    single_whitelist = None
-    if single_html_dir:
-        sdir = Path(single_html_dir)
-        smap = {m: str(sdir / f"cpbao_single_{m}.html") for m in ("SF", "RFSF", "DXF") if (sdir / f"cpbao_single_{m}.html").exists()}
-        if smap:
-            single_whitelist = parse_cpbao_single_whitelist(smap)
-            for r in all_rows:
+    if single_whitelist is not None:
+        for r in all_rows:
+            if "single_allowed_markets" not in r:
                 r["single_allowed_markets"] = sorted(single_whitelist.get(r["mk"], {"SFC"}))
 
     archive_jclq_rows_to_history(all_rows, snapshot_tag="cloud_monitor")
+    prune_intraday_snapshots(keep_days=14)
 
     espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2)
     multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
-    box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)
-    player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
     live_injuries = fetch_live_nba_injuries()
-    _ = _build_nba_team_fundamentals(MASTER_CSV)
 
     contexts: List[MatchMarketContext] = []
     matches_state: Dict[str, dict] = {}
@@ -514,9 +748,12 @@ def run_cloud_monitor_cycle(
             lg_team_ppg=float(lg_base.get("team_ppg_baseline", 85.0)),
             data_verified=False,
         )
-        if single_whitelist is not None:
+        if "single_allowed_markets" in r and r["single_allowed_markets"]:
+            ctx.single_allowed_markets = set(r["single_allowed_markets"])
+        elif single_whitelist is not None:
             ctx.single_allowed_markets = set(single_whitelist.get(r["mk"], {"SFC"}))
 
+        core_inj_dict: Dict[str, str] = {}
         if lg == "NBA" and r["away_abbr"] and r["home_abbr"]:
             a_abbr, h_abbr = r["away_abbr"], r["home_abbr"]
             espn_info = espn_live.get((a_abbr, h_abbr))
@@ -551,16 +788,12 @@ def run_cloud_monitor_cycle(
             ctx.home_gtd_exposure_pts = h_inj.gtd_exposure_pts
             ctx.away_gtd_exposure_pts = a_inj.gtd_exposure_pts
 
-            inj_parts = []
-            if a_inj.fresh_outs or a_inj.gtd_core_players:
-                inj_parts.append(f"客Δ{a_inj.delta_team_margin_pts:+.1f}({','.join((a_inj.fresh_outs + a_inj.gtd_core_players)[:2])})")
-            elif a_inj.old_injuries_priced_in:
-                inj_parts.append(f"客老伤已消化({len(a_inj.old_injuries_priced_in)}人)")
-            if h_inj.fresh_outs or h_inj.gtd_core_players:
-                inj_parts.append(f"主Δ{h_inj.delta_team_margin_pts:+.1f}({','.join((h_inj.fresh_outs + h_inj.gtd_core_players)[:2])})")
-            elif h_inj.old_injuries_priced_in:
-                inj_parts.append(f"主老伤已消化({len(h_inj.old_injuries_priced_in)}人)")
+            inj_parts = [s for s in (a_inj.format_side_summary("客", 3), h_inj.format_side_summary("主", 3)) if s]
             ctx.injury_summary = " / ".join(inj_parts) if inj_parts else "无核心新伤"
+            for pk, pv in a_inj.core_status_map.items():
+                core_inj_dict[f"客:{pk}"] = pv
+            for pk, pv in h_inj.core_status_map.items():
+                core_inj_dict[f"主:{pk}"] = pv
 
             ctx.lg_team_ppg = round(float(feat_row["lg_team_ppg_pit"].iloc[0]), 2)
             ctx.h_l5_opp_ppg = round(float(feat_row["h_l5_opp_ppg"].iloc[0]), 1)
@@ -613,13 +846,21 @@ def run_cloud_monitor_cycle(
 
         contexts.append(ctx)
 
-        best_unslashed = 0.0
+        best_unslashed_rfsf = 0.0
         if ctx.spread_home is not None and ctx.ext_fair_spread_home is not None:
             eh = ctx.spread_home - ctx.ext_fair_spread_home
             if eh > 0 and (ctx.rfsf_home_sp or 0.0) >= 1.70:
-                best_unslashed = round(eh, 2)
+                best_unslashed_rfsf = round(eh, 2)
             elif (-eh) > 0 and (ctx.rfsf_away_sp or 0.0) >= 1.70:
-                best_unslashed = round(-eh, 2)
+                best_unslashed_rfsf = round(-eh, 2)
+
+        best_unslashed_dxf = 0.0
+        if ctx.total_line is not None and ctx.ext_fair_total is not None:
+            et = ctx.ext_fair_total - ctx.total_line
+            if et > 0 and (ctx.dxf_over_sp or 0.0) >= 1.70:
+                best_unslashed_dxf = round(et, 2)
+            elif (-et) > 0 and (ctx.dxf_under_sp or 0.0) >= 1.70:
+                best_unslashed_dxf = round(-et, 2)
 
         mk_key = str(r.get("mk") or ctx.code)
         matches_state[mk_key] = {
@@ -639,8 +880,10 @@ def run_cloud_monitor_cycle(
             "ext_n_books": ctx.ext_n_books,
             "blind_margin": ctx.mu_margin_blind,
             "blind_total": ctx.mu_total_blind,
-            "best_unslashed_rfsf_edge": best_unslashed,
+            "best_unslashed_rfsf_edge": best_unslashed_rfsf,
+            "best_unslashed_dxf_edge": best_unslashed_dxf,
             "injury_summary": ctx.injury_summary,
+            "core_injuries": core_inj_dict,
         }
 
     n_nba_on_sale = sum(1 for c in contexts if c.league == "NBA")
@@ -652,6 +895,7 @@ def run_cloud_monitor_cycle(
     curr_state = {
         "scan_time_cst": now_cst_str,
         "last_data_refresh_et": today_et,
+        "jclq_source": src_label,
         "n_on_sale": len(contexts),
         "strict": _serialize_ticket(opt_strict["primary_recommendation"], str(opt_strict["verdict"]), str(opt_strict["pass_reason"])),
         "must_bet": _serialize_ticket(opt_must["primary_recommendation"], str(opt_must["verdict"]), str(opt_must["pass_reason"])),
@@ -671,19 +915,128 @@ def run_cloud_monitor_cycle(
         subj, txt_b, html_b = _build_email_html(curr_state, changes, tag)
         email_sent = send_monitor_email(subj, txt_b, html_b)
     else:
-        print(f"[cloud_monitor] 本轮扫描无显著异动（在售 {len(contexts)} 场），无需发信。")
+        print(f"[cloud_monitor] [{now_cst_str}] 本轮扫描无显著异动（在售 {len(contexts)} 场 | 源={src_label}），无需发信。")
 
     STATE_JSON.write_text(json.dumps(curr_state, ensure_ascii=False, indent=2), encoding="utf-8")
-    return {"n_on_sale": len(contexts), "changes": changes, "email_sent": email_sent, "state_path": str(STATE_JSON)}
+    return curr_state, {"n_on_sale": len(contexts), "changes": changes, "email_sent": email_sent, "state_path": str(STATE_JSON)}
+
+
+def run_cloud_monitor_cycle(
+    min_odds: float = 1.70,
+    slate_html_path: Optional[str] = None,
+    single_html_dir: Optional[str] = None,
+    force_notify: bool = False,
+    test_email_only: bool = False,
+    sprint_until_cutoff: bool = False,
+    sprint_interval_sec: int = 180,
+    max_sprint_minutes: int = 48,
+) -> dict:
+    """执行单次云端盯盘或临停售前 3 分钟级单容器高频冲刺守护循环（彻底免疫 GitHub Actions 排队延迟）。"""
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    now_cst = datetime.now(CST)
+    now_cst_str = now_cst.strftime("%Y-%m-%d %H:%M:%S CST")
+
+    if test_email_only:
+        ok = send_monitor_email(
+            subject=f"【竞彩篮球 V3.4 盯盘联通测试】双源热备+临盘冲刺雷达配置成功 ({now_cst_str[:16]})",
+            text_body="恭喜！你的 GitHub Actions / 本地竞彩篮球 V3.4 盘口异动盯盘邮件通道已成功打通。",
+            html_body=(
+                "<h3>✅ 竞彩篮球 V3.4 云端盯盘邮件通道测试成功！</h3>"
+                f"<p>测试时间：{html.escape(now_cst_str)}</p>"
+                "<p>已启用：<b>cpbao + 500.com 双源热备</b>、<b>全量球星正文真实伤情逐人监控</b>、"
+                "<b>体彩砍水即将缩盘抢盘警报</b>以及<b>停售前 45 分钟每 3 分钟高频冲刺雷达</b>。</p>"
+            ),
+        )
+        return {"test_email_sent": ok}
+
+    prev_state: Optional[dict] = None
+    if STATE_JSON.exists():
+        try:
+            prev_state = json.loads(STATE_JSON.read_text(encoding="utf-8"))
+        except Exception:
+            prev_state = None
+
+    today_et = (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m-%d")
+    if not prev_state or prev_state.get("last_data_refresh_et") != today_et:
+        try:
+            print(f"[cloud_monitor] 每日首次同步最新 NBA 完赛主库 (ET={today_et})...")
+            run_fetch(seasons=[2024, 2025, 2026, 2027], max_workers=16)
+            run_audit()
+            sync_season_player_boxscores(MASTER_CSV, max_workers=16)
+        except Exception as exc:
+            print(f"[cloud_monitor] 增量同步 NBA 完赛数据跳过 ({exc})")
+
+    leagues_cfg, aliases_cfg = _load_configs()
+    suite, calibrator, final_states, final_lg_state = _fit_production_models()
+    box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)
+    player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
+    _ = _build_nba_team_fundamentals(MASTER_CSV)
+
+    start_mono = time.monotonic()
+    round_idx = 0
+    last_summary: dict = {}
+
+    while True:
+        round_idx += 1
+        curr_state, last_summary = _execute_single_scan_with_models(
+            min_odds=min_odds,
+            leagues_cfg=leagues_cfg,
+            aliases_cfg=aliases_cfg,
+            suite=suite,
+            calibrator=calibrator,
+            final_states=final_states,
+            final_lg_state=final_lg_state,
+            player_profiles=player_profiles,
+            today_et=today_et,
+            prev_state=prev_state,
+            slate_html_path=slate_html_path,
+            single_html_dir=single_html_dir,
+            force_notify=(force_notify and round_idx == 1),
+        )
+        if curr_state:
+            prev_state = curr_state
+
+        if not sprint_until_cutoff:
+            break
+
+        now_loop = datetime.now(CST)
+        mins_left = compute_minutes_to_today_cutoff((prev_state or {}).get("matches", {}), now_loop)
+        elapsed_min = (time.monotonic() - start_mono) / 60.0
+
+        if (prev_state or {}).get("n_on_sale", 0) == 0:
+            print("[cloud_monitor] 冲刺守护：当前无在售场次，提前结束冲刺。")
+            break
+        if mins_left is not None and mins_left <= 5.0:
+            print(f"[cloud_monitor] 冲刺守护：距今日主档停售仅剩 {mins_left:.1f} 分钟 (<=5.0m)，完成全部临盘巡检安全收工！")
+            break
+        if mins_left is not None and mins_left > 120.0:
+            print(f"[cloud_monitor] 冲刺守护：距今日主档停售尚有 {mins_left:.1f} 分钟 (>120m)，执行单次巡检即退出。")
+            break
+        if elapsed_min + (sprint_interval_sec / 60.0) > max_sprint_minutes:
+            print(f"[cloud_monitor] 冲刺守护：已满最大冲刺时长 {max_sprint_minutes} 分钟，正常退出保存状态。")
+            break
+
+        sleep_sec = max(15, int(sprint_interval_sec))
+        if mins_left is not None:
+            # 确保不会睡过停售前 5 分钟的最后冲线点
+            max_sleep_to_last_call = max(15, int((mins_left - 5.0) * 60.0))
+            sleep_sec = min(sleep_sec, max_sleep_to_last_call)
+        print(f"[cloud_monitor] ⚡ 临盘冲刺守护中（第 {round_idx} 轮完成，距停售 {mins_left} 分钟），{sleep_sec} 秒后进行下一轮秒级重扫...")
+        time.sleep(sleep_sec)
+
+    return last_summary
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="竞彩篮球 V3.3 云端异动盯盘与邮件推送")
+    parser = argparse.ArgumentParser(description="竞彩篮球 V3.4 云端异动盯盘、双源热备与临盘高频冲刺雷达")
     parser.add_argument("--min-odds", type=float, default=1.70)
     parser.add_argument("--slate-html", type=str, default=None)
     parser.add_argument("--single-dir", type=str, default=None)
     parser.add_argument("--force-notify", action="store_true", help="即使无变化也强制发送当前快照邮件")
     parser.add_argument("--test-email", action="store_true", help="发送一封联通性测试邮件立即退出")
+    parser.add_argument("--sprint-until-cutoff", action="store_true", help="停售前单容器每3分钟秒级高频冲刺巡检模式")
+    parser.add_argument("--sprint-interval-sec", type=int, default=180, help="冲刺模式重扫间隔秒数（默认 180 秒 = 3 分钟）")
+    parser.add_argument("--max-sprint-minutes", type=int, default=48, help="冲刺模式单次最大守护分钟数（默认 48 分钟）")
     args = parser.parse_args()
     run_cloud_monitor_cycle(
         min_odds=args.min_odds,
@@ -691,6 +1044,9 @@ def main() -> None:
         single_html_dir=args.single_dir,
         force_notify=args.force_notify,
         test_email_only=args.test_email,
+        sprint_until_cutoff=args.sprint_until_cutoff,
+        sprint_interval_sec=args.sprint_interval_sec,
+        max_sprint_minutes=args.max_sprint_minutes,
     )
 
 

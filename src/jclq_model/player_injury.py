@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import threading
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -250,6 +251,19 @@ class TeamInjuryAudit:
     gtd_sigma_add_pts: float = 0.0
     gtd_exposure_pts: float = 0.0
     creator_wipeout: bool = False
+    # 全量核心轮换伤停结构化状态映射（按战力重要性倒序，零截断，供云端盯盘做逐人异动比对）
+    core_status_map: Dict[str, str] = field(default_factory=dict)
+
+    def format_side_summary(self, side_prefix: str, max_items: int = 3) -> str:
+        """按战力影响力倒序格式化单队伤停摘要（确保库里/东契奇等巨星绝不被排在角色球员后面截掉）。"""
+        key_items = self.fresh_outs + self.gtd_core_players + self.returning_cores
+        if key_items:
+            shown = ",".join(key_items[:max_items])
+            extra = f"等{len(key_items)}人" if len(key_items) > max_items else ""
+            return f"{side_prefix}Δ{self.delta_team_margin_pts:+.1f}({shown}{extra})"
+        if self.old_injuries_priced_in:
+            return f"{side_prefix}老伤已消化({len(self.old_injuries_priced_in)}人)"
+        return ""
 
 
 def build_player_profiles(
@@ -474,27 +488,87 @@ def fetch_live_nba_injuries() -> Dict[str, List[dict]]:
     return dict(out)
 
 
+_RE_COMMENT_HARD_OUT = re.compile(
+    r"\b("
+    r"ruled out|downgraded to out|won't play|will not play|"
+    r"is listed as out|listed as out|is out for|out for [a-z]+day's game|"
+    r"sidelined|will miss at least|remains without a timetable|re-evaluated in|"
+    r"underwent [^.]*?(?:surgery|procedure)|stepping away"
+    r")\b",
+    re.IGNORECASE,
+)
+_RE_COMMENT_DOUBTFUL = re.compile(
+    r"\b(is listed as doubtful|listed as doubtful|is doubtful|upgraded to doubtful|downgraded to doubtful)\b",
+    re.IGNORECASE,
+)
+_RE_COMMENT_GTD = re.compile(
+    r"\b(is listed as questionable|listed as questionable|is questionable|upgraded to questionable|downgraded to questionable|game-time decision)\b",
+    re.IGNORECASE,
+)
+_RE_COMMENT_PROBABLE = re.compile(
+    r"\b("
+    r"is listed as probable|listed as probable|is probable|probable to play|upgraded to probable|"
+    r"is listed as available|listed as available|is available to play|is available for|"
+    r"cleared to play|expected to play|will play in|is active for"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def resolve_effective_injury_status(status_raw: str, type_abbr: str, short_comment: str = "") -> Tuple[str, str]:
+    """结合 ESPN 外层 status 与正文 shortComment 解析真实最新官方伤情等级。
+
+    解决 ESPN 外层 status 滞后挂 'Out' 而正文已更新为 'listed as probable / questionable' 的错扣分 Bug。
+    返回 `(bucket, effective_label)`，其中 bucket 为 `HARD_OUT | GTD | PROBABLE_RETURN | OTHER`。
+    """
+    comment = (short_comment or "").strip()
+    if comment:
+        if _RE_COMMENT_HARD_OUT.search(comment):
+            return "HARD_OUT", "Out"
+        if _RE_COMMENT_DOUBTFUL.search(comment):
+            return "HARD_OUT", "Doubtful"
+        if _RE_COMMENT_GTD.search(comment):
+            return "GTD", "Questionable"
+        if _RE_COMMENT_PROBABLE.search(comment):
+            low_c = comment.lower()
+            lbl = "Available" if ("available" in low_c or "active" in low_c or "cleared" in low_c or "will play" in low_c) else "Probable"
+            return "PROBABLE_RETURN", lbl
+
+    st_low = (status_raw or "").strip().lower()
+    t_up = (type_abbr or "").strip().upper()
+    if ("out" in st_low) or ("doubtful" in st_low) or t_up in ("O", "D"):
+        return "HARD_OUT", ("Doubtful" if ("doubtful" in st_low or t_up == "D") else (status_raw or "Out"))
+    if ("questionable" in st_low) or ("day-to-day" in st_low) or t_up in ("Q", "DTD", "DD", "GTD"):
+        return "GTD", (status_raw or "GTD")
+    if ("probable" in st_low) or ("available" in st_low) or ("active" in st_low) or t_up in ("P", "A"):
+        return "PROBABLE_RETURN", (status_raw or "Probable")
+    return "OTHER", (status_raw or "Unknown")
+
+
 def audit_team_injuries(
     team: str,
     team_profiles: Dict[str, PlayerRollingProfile],
     injury_items: List[dict],
 ) -> TeamInjuryAudit:
-    """对单支球队执行【老伤去重 + 新伤净值折算 + 核心回归识别 + GTD 隔夜盲窗方差量化】。"""
+    """对单支球队执行【正文真实伤情校正 + 老伤去重 + 新伤净值折算 + 球星重要性排序 + GTD 盲窗量化】。"""
     audit = TeamInjuryAudit(team=team)
     if not team_profiles:
         return audit
 
-    injured_keys: Set[str] = set()
     fresh_out_margin_loss = 0.0
     fresh_out_total_delta = 0.0
     fresh_out_ast_share = 0.0
     gtd_var_sum = 0.0
     gtd_exp_sum = 0.0
 
+    ranked_fresh_outs: List[Tuple[float, str]] = []
+    ranked_gtd_cores: List[Tuple[float, str]] = []
+    ranked_returning: List[Tuple[float, str]] = []
+    ranked_core_map: List[Tuple[float, str, str]] = []
+
     for item in injury_items:
         pname = item["name"]
         pkey = pname.lower()
-        injured_keys.add(pkey)
         prof = team_profiles.get(pkey)
         if prof is None:
             continue
@@ -502,52 +576,71 @@ def audit_team_injuries(
         if prof.mpg_season < 12.0 and prof.l8_mpg < 10.0:
             continue
 
-        st_low = item["status"].lower()
-        is_hard_out = ("out" in st_low) or ("doubtful" in st_low) or item["type_abbr"] in ("O", "D")
-        is_gtd = ("questionable" in st_low) or ("day-to-day" in st_low) or item["type_abbr"] in ("Q", "DTD", "GTD")
-        is_probable_return = ("probable" in st_low) or ("available" in st_low) or ("active" in st_low) or item["type_abbr"] in ("P", "A")
-
-        # 核心判定：是否为已被近 8 场效率充分消化的【存量老伤】
+        bucket, eff_label = resolve_effective_injury_status(
+            item.get("status", ""),
+            item.get("type_abbr", ""),
+            item.get("short_comment", ""),
+        )
         is_old_injury = (prof.consecutive_missed >= 4) or (prof.l8_games_played <= 2)
+        star_priority = max(prof.fresh_absence_margin_loss, prof.ppg_season * 0.08, prof.mpg_season * 0.03)
 
-        if is_hard_out:
+        if bucket == "HARD_OUT":
             if is_old_injury:
                 audit.old_injuries_priced_in.append(
                     f"{prof.name}(连休{prof.consecutive_missed}场/L8出{prof.l8_games_played}场·已消化)"
                 )
+                ranked_core_map.append((star_priority, prof.name, f"OLD_OUT(连休{prof.consecutive_missed}场)"))
             else:
-                # 真正的新增主力缺阵！按近期在场时间比重折算净损失（上限单人 4.5 分，全队叠加阻尼上限 7.5 分）
                 w_recent = min(1.0, prof.l8_games_played / 6.0)
                 loss_pts = min(4.5, prof.fresh_absence_margin_loss * w_recent)
                 fresh_out_margin_loss += loss_pts
                 fresh_out_total_delta += prof.fresh_absence_total_delta * w_recent
                 fresh_out_ast_share += prof.ast_share_l8
-                audit.fresh_outs.append(
-                    f"{prof.name}({item['status']}, L8均{prof.l8_mpg:.0f}分, -{loss_pts:.1f}分)"
+                sort_key = max(loss_pts, star_priority)
+                ranked_fresh_outs.append(
+                    (sort_key, f"{prof.name}({eff_label}, L8均{prof.l8_mpg:.0f}分, -{loss_pts:.1f}分)")
                 )
-        elif is_gtd:
+                ranked_core_map.append((sort_key, prof.name, f"OUT(-{loss_pts:.1f}分)"))
+        elif bucket == "GTD":
             if is_old_injury:
-                # 老伤挂 GTD = 具备隔夜火线复出可能！计入潜在双向波动与微幅正向复出期权
                 worth = min(3.5, prof.fresh_absence_margin_loss * 0.30)
                 gtd_var_sum += (worth * 0.8) ** 2
-                audit.gtd_core_players.append(f"{prof.name}(老伤GTD或复出, ±{worth:.1f}分)")
+                sort_key = max(worth, star_priority)
+                ranked_gtd_cores.append((sort_key, f"{prof.name}(老伤GTD或复出, ±{worth:.1f}分)"))
+                ranked_core_map.append((sort_key, prof.name, f"OLD_GTD(±{worth:.1f}分)"))
             else:
-                # 近期全勤主力在 21:36 停售时挂 GTD = 典型的竞彩隔夜盲窗风险（约 40% 概率临场休战）！
                 worth = min(4.2, prof.fresh_absence_margin_loss)
                 exp_loss = 0.38 * worth
                 fresh_out_margin_loss += exp_loss
-                # 二项分布不确定性方差：p*(1-p)*worth^2，加上阵容轮换磨合噪音
-                gtd_var_sum += 0.25 * (worth ** 2) + 0.65
+                noise_floor = 0.65 * min(1.0, max(0.15, worth / 1.0)) if (worth >= 0.25 or prof.mpg_season >= 24.0) else 0.05
+                gtd_var_sum += 0.25 * (worth ** 2) + noise_floor
                 gtd_exp_sum += worth
-                audit.gtd_core_players.append(
-                    f"{prof.name}(主力GTD盲窗, 若休-{worth:.1f}分)"
+                sort_key = max(worth, star_priority)
+                ranked_gtd_cores.append(
+                    (sort_key, f"{prof.name}(主力GTD盲窗, 若休-{worth:.1f}分)")
                 )
-        elif is_probable_return and is_old_injury and prof.mpg_season >= 22.0:
-            # 仅当官方伤病报告明确升级为 Probable / Available 时才计入老伤复出正向增量（杜绝误把交易/下放/DNP当复出！）
-            boost = min(3.0, prof.fresh_absence_margin_loss * 0.65)
-            if boost >= 0.5:
-                audit.returning_cores.append(f"{prof.name}(老伤升级Probable复出, +{boost:.1f}分)")
-                fresh_out_margin_loss -= boost
+                ranked_core_map.append((sort_key, prof.name, f"GTD(若休-{worth:.1f}分)"))
+        elif bucket == "PROBABLE_RETURN":
+            if is_old_injury and prof.mpg_season >= 22.0:
+                boost = min(3.0, prof.fresh_absence_margin_loss * 0.65)
+                if boost >= 0.5:
+                    sort_key = max(boost, star_priority)
+                    ranked_returning.append((sort_key, f"{prof.name}(老伤升级{eff_label}复出, +{boost:.1f}分)"))
+                    ranked_core_map.append((sort_key, prof.name, f"RETURN_{eff_label.upper()}(+{boost:.1f}分)"))
+                    fresh_out_margin_loss -= boost
+            else:
+                # 常规主力升级为 Probable / Available：0 扣分，但记录进状态字典以便从 GTD 升级时触发好消息提醒！
+                ranked_core_map.append((star_priority, prof.name, eff_label.upper()))
+
+    ranked_fresh_outs.sort(key=lambda x: x[0], reverse=True)
+    ranked_gtd_cores.sort(key=lambda x: x[0], reverse=True)
+    ranked_returning.sort(key=lambda x: x[0], reverse=True)
+    ranked_core_map.sort(key=lambda x: x[0], reverse=True)
+
+    audit.fresh_outs = [s for _, s in ranked_fresh_outs]
+    audit.gtd_core_players = [s for _, s in ranked_gtd_cores]
+    audit.returning_cores = [s for _, s in ranked_returning]
+    audit.core_status_map = {name: st for _, name, st in ranked_core_map}
 
     # 全队净修正阻尼截断（NBA 替补顶上存在球权再分配，避免线性累加过度惩罚）
     net_delta = -fresh_out_margin_loss

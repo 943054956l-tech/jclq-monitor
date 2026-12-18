@@ -7,8 +7,13 @@
 
 from __future__ import annotations
 
-from jclq_model.cloud_monitor import _build_email_html, diff_monitor_states
-from jclq_model.player_injury import PlayerRollingProfile, audit_team_injuries
+from jclq_model.cloud_monitor import _build_email_html, compute_minutes_to_today_cutoff, diff_monitor_states
+from jclq_model.live_predict import _load_configs, fetch_500_jclq_live
+from jclq_model.player_injury import (
+    PlayerRollingProfile,
+    audit_team_injuries,
+    resolve_effective_injury_status,
+)
 from jclq_model.ticket_optimizer import (
     MatchMarketContext,
     format_ticket_punch_guide,
@@ -189,7 +194,95 @@ def run_v32_tests() -> None:
     subj, txt_b, html_b = _build_email_html(moved_state, ch1, tag1)
     assert "297.50 元" in html_b and "竞彩篮球盯盘" in subj
 
-    print("V3.3 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (INJURY + OPP_GTD_OPT + MUST_BET + PUNCH_GUIDE 297.50 + DIFF_ALERT): PASS!")
+    # 6. V3.4 专项测试：ESPN shortComment 正文伤情覆盖 + 球星战力倒序防截断 + 逐人异动 + 体彩砍水抢盘警报 + 周末动态停售 + 500热备源
+    b1, l1 = resolve_effective_injury_status("Out", "O", "Kuzma (groin) is listed as probable for Friday's game.")
+    assert b1 == "PROBABLE_RETURN" and l1 == "Probable", f"应识别正文 Probable 覆盖滞后 Out: {b1}/{l1}"
+    b2, l2 = resolve_effective_injury_status("Out", "O", "Murray-Boyles (shin) is questionable for Friday's game.")
+    assert b2 == "GTD" and l2 == "Questionable"
+    b3, _ = resolve_effective_injury_status("Questionable", "Q", "Was questionable earlier, has been ruled out for Friday's game.")
+    assert b3 == "HARD_OUT"
+
+    # 模拟勇士 3 人 GTD（库里排在第 3 位输入），验证排序后库里排第 1 且全量进入 core_status_map
+    gs_profs = {
+        "role a": PlayerRollingProfile("10", "Role A", "GS", "F", 20, 26, 25.0, 7.0, 5.0, 6, 25.0, 0, 0.15, 0.0, 0.0),
+        "role b": PlayerRollingProfile("11", "Role B", "GS", "G", 20, 26, 22.0, 9.0, 2.0, 6, 20.0, 0, 0.08, 0.3, -0.2),
+        "stephen curry": PlayerRollingProfile("3975", "Stephen Curry", "GS", "G", 14, 26, 27.6, 29.4, 3.8, 4, 15.1, 1, 0.10, 2.55, -0.7),
+    }
+    gs_aud = audit_team_injuries(
+        "GS",
+        gs_profs,
+        [
+            {"name": "Role A", "status": "Day-To-Day", "type_abbr": "DD", "short_comment": "is questionable"},
+            {"name": "Role B", "status": "Day-To-Day", "type_abbr": "DD", "short_comment": "is questionable"},
+            {"name": "Stephen Curry", "status": "Day-To-Day", "type_abbr": "DD", "short_comment": "Curry is questionable for Friday's game."},
+        ],
+    )
+    assert gs_aud.gtd_core_players[0].startswith("Stephen Curry"), f"巨星库里必须排第一不被截断: {gs_aud.gtd_core_players}"
+    assert "Stephen Curry" in gs_aud.format_side_summary("客", max_items=2)
+    assert len(gs_aud.core_status_map) == 3
+
+    # 测试体彩砍水即将缩盘抢盘警报 (1.81 -> 1.70, 盘口 -7.5 未动, 外围 -4.6) + 球星逐人伤停升级 + 周末 22:36 停售动态识别
+    rush_prev = copy.deepcopy(base_state)
+    rush_prev["scan_time_cst"] = "2026-12-19 21:15:00 CST"  # 周六 21:15，距周末 22:36 停售还有 81 分钟（不应提前发周末终审！）
+    rush_prev["matches"]["20261217-301"].update({
+        "cutoff_cst": "12-19 22:36",
+        "jclq_spread": -7.5, "rfsf_away_sp": 1.81, "rfsf_home_sp": 1.60,
+        "ext_fair_spread": -4.6, "best_unslashed_rfsf_edge": 2.9,
+        "core_injuries": {"客:Stephen Curry": "GTD(若休-2.6分)", "客:Role A": "GTD(若休-0.0分)"},
+    })
+    rush_curr = copy.deepcopy(rush_prev)
+    rush_curr["scan_time_cst"] = "2026-12-19 21:18:00 CST"
+    rush_curr["matches"]["20261217-301"]["rfsf_away_sp"] = 1.70  # 体彩先砍水不调盘！
+    rush_curr["matches"]["20261217-301"]["core_injuries"]["客:Stephen Curry"] = "PROBABLE"
+    ch_rush, tag_rush = diff_monitor_states(rush_prev, rush_curr)
+    assert tag_rush == "🔥体彩砍水抢盘警报", f"应触发砍水抢盘警报且周六21:18不误发终审: {tag_rush} / {ch_rush}"
+    assert any("体彩砍水即将缩盘" in c for c in ch_rush)
+    assert any("Stephen Curry" in c and "PROBABLE" in c for c in ch_rush)
+
+    # 周六 22:15（距 22:36 停售剩 21 分钟）=> 必须精准触发周末黄金窗口终审！
+    sat_golden = copy.deepcopy(rush_curr)
+    sat_golden["scan_time_cst"] = "2026-12-19 22:15:00 CST"
+    ch_sat, tag_sat = diff_monitor_states(rush_curr, sat_golden)
+    assert tag_sat == "停售前终审定稿" and any("21 分钟" in c for c in ch_sat), f"周末动态黄金终审异常: {tag_sat} / {ch_sat}"
+
+    # 跨日新盘上架（matches mk 完全不重叠）=> 绝不误报“撤单预警”，应报“新盘上架初扫”
+    prev_with_bet = copy.deepcopy(base_state)
+    prev_with_bet["strict"]["signature"] = "PARLAY_2X1:OLD"
+    next_day_state = copy.deepcopy(base_state)
+    next_day_state["matches"] = {"20261218-309": copy.deepcopy(base_state["matches"]["20261217-301"])}
+    ch_newday, tag_newday = diff_monitor_states(prev_with_bet, next_day_state)
+    assert tag_newday == "新盘上架初扫" and not any("撤单" in c for c in ch_newday)
+
+    # 500.com 备用源离线 HTML 解析单测
+    sample_500_html = """
+    <table>
+      <tr class="bet-tb-tr" data-id="101" data-isend="0" data-matchnum="周五309" data-processdate="2026-12-18"
+          data-simpleleague="美职篮" data-awaysxname="勇士" data-homesxname="猛龙"
+          data-rangfen="-1.5" data-yszf="223.5" data-buyendtime="2026-12-18 22:00:00"
+          data-subactive="dxfdg:0,rfsfdg:1,sfcdg:1,sfdg:0">
+        <td class="td-endtime"><span>12-19 08:00</span></td>
+        <td>
+          <p class="betbtn" data-type="sf" data-value="2" data-sp="1.75"></p>
+          <p class="betbtn" data-type="sf" data-value="1" data-sp="1.65"></p>
+          <p class="betbtn" data-type="rfsf" data-value="2" data-sp="1.70"></p>
+          <p class="betbtn" data-type="rfsf" data-value="1" data-sp="1.70"></p>
+          <p class="betbtn" data-type="dxf" data-value="1" data-sp="1.66"></p>
+          <p class="betbtn" data-type="dxf" data-value="2" data-sp="1.74"></p>
+        </td>
+      </tr>
+      <tr class="bet-more-wrap hide"><td>
+        <p class="sbetbtn" data-type="sfc" data-value="11" data-sp="4.45"></p>
+        <p class="sbetbtn" data-type="sfc" data-value="01" data-sp="5.20"></p>
+      </td></tr>
+    </table>
+    """
+    _, aliases_cfg = _load_configs()
+    r500 = fetch_500_jclq_live(aliases_cfg, html_text=sample_500_html)
+    assert len(r500) == 1 and r500[0]["mk"] == "20261218-309" and r500[0]["away_abbr"] == "GS" and r500[0]["home_abbr"] == "TOR"
+    assert r500[0]["spread_home"] == -1.5 and r500[0]["total_line"] == 223.5 and "RFSF" in r500[0]["single_allowed_markets"]
+    assert r500[0]["sfc_sp_map"]["客胜1-5"] == 4.45 and r500[0]["cutoff_cst"].endswith("21:36")
+
+    print("V3.4 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (SHORT_COMMENT + STAR_SORT + 500_FAILOVER + RUSH_ALERT + DYNAMIC_WEEKEND_CUTOFF): PASS!")
 
 
 if __name__ == "__main__":

@@ -62,6 +62,7 @@ OOS_CSV = ROOT_DIR / "reports" / "oos_predictions.csv"
 REPORTS_DIR = ROOT_DIR / "reports"
 
 CPBAO_URL = "https://www.cpbao.com/jclq/scheme!editNew.action?playType=HT"
+WUBAI_JCLQ_URL = "https://trade.500.com/jclq/index.php?playid=313&g=2"
 ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 CST = timezone(timedelta(hours=8))
 
@@ -213,6 +214,204 @@ def fetch_cpbao_jclq_live(
             }
         )
     return rows
+
+
+_SFC_500_CODE_MAP: Dict[str, str] = {
+    "11": "客胜1-5",
+    "12": "客胜6-10",
+    "13": "客胜11-15",
+    "14": "客胜16-20",
+    "15": "客胜21-25",
+    "16": "客胜26+",
+    "01": "主胜1-5",
+    "02": "主胜6-10",
+    "03": "主胜11-15",
+    "04": "主胜16-20",
+    "05": "主胜21-25",
+    "06": "主胜26+",
+}
+
+
+def fetch_500_jclq_live(
+    aliases: dict,
+    include_ended: bool = False,
+    html_text: Optional[str] = None,
+) -> List[dict]:
+    """备用热备源：解析 500彩票网竞彩篮球混合过关页（同时内置四大玩法与官方单关权限 data-subactive）。"""
+    if html_text is None:
+        resp = requests.get(
+            WUBAI_JCLQ_URL,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
+            timeout=20,
+        )
+        resp.raise_for_status()
+        html_text = resp.content.decode("gb18030", errors="replace")
+
+    soup = BeautifulSoup(html_text, "html.parser")
+    league_map = aliases.get("league_cn_map", {})
+    cn_to_nba = _build_cn_to_nba_abbr(aliases)
+    now_cst = datetime.now(CST)
+    rows: List[dict] = []
+
+    for tr in soup.find_all("tr", class_="bet-tb-tr"):
+        is_ended = str(tr.get("data-isend", "0")).strip() == "1"
+        if is_ended and not include_ended:
+            continue
+
+        row_id = str(tr.get("data-id", "")).strip()
+        code = str(tr.get("data-matchnum", "")).strip()
+        proc_date = str(tr.get("data-processdate", "")).replace("-", "").strip()
+        num_m = re.search(r"(\d+)$", code)
+        mk = f"{proc_date}-{num_m.group(1)}" if (proc_date and num_m) else code
+
+        league_cn = str(tr.get("data-simpleleague", "")).strip()
+        league = league_map.get(league_cn, league_cn)
+        away_cn = str(tr.get("data-awaysxname", "")).strip()
+        home_cn = str(tr.get("data-homesxname", "")).strip()
+
+        rq_raw = _parse_float(tr.get("data-rangfen"))
+        dxf_line = _parse_float(tr.get("data-yszf"))
+
+        buy_end = str(tr.get("data-buyendtime", "")).strip()
+        # 转换为与 cpbao 一致的 MM-DD HH:MM 格式（实体店停售比互联网展示时间早约 24 分钟：22:00->21:36, 23:00->22:36）
+        cutoff_str = buy_end[5:16] if len(buy_end) >= 16 else buy_end
+        if cutoff_str.endswith("22:00"):
+            cutoff_str = cutoff_str[:-5] + "21:36"
+
+        tip_el = tr.select_one("td.td-endtime span")
+        tip_raw = tip_el.get_text(strip=True) if tip_el else ""
+        tip_m = re.search(r"(\d{2}-\d{2}\s+\d{2}:\d{2})", tip_raw)
+        tip_str = tip_m.group(1) if tip_m else tip_raw
+
+        hours_to_tip = 6.0
+        tip_dt_utc: Optional[pd.Timestamp] = None
+        if tip_m:
+            try:
+                mm, dd = map(int, tip_str.split()[0].split("-"))
+                hh, mi = map(int, tip_str.split()[1].split(":"))
+                yr = now_cst.year
+                if now_cst.month == 12 and mm == 1:
+                    yr += 1
+                tip_dt_cst = datetime(yr, mm, dd, hh, mi, tzinfo=CST)
+                hours_to_tip = max(0.0, (tip_dt_cst - now_cst).total_seconds() / 3600.0)
+                tip_dt_utc = pd.Timestamp(tip_dt_cst.astimezone(timezone.utc))
+            except Exception:
+                pass
+
+        sf_away = sf_home = rfsf_away = rfsf_home = dxf_over = dxf_under = None
+        for p in tr.find_all("p", class_="betbtn"):
+            dtype = str(p.get("data-type", "")).strip().lower()
+            dval = str(p.get("data-value", "")).strip()
+            sp_v = _parse_sp_token(str(p.get("data-sp", "")).strip())
+            if dtype == "sf":
+                if dval == "2":
+                    sf_away = sp_v
+                elif dval == "1":
+                    sf_home = sp_v
+            elif dtype == "rfsf":
+                if dval == "2":
+                    rfsf_away = sp_v
+                elif dval == "1":
+                    rfsf_home = sp_v
+            elif dtype == "dxf":
+                if dval == "1":
+                    dxf_over = sp_v
+                elif dval == "2":
+                    dxf_under = sp_v
+
+        sfc_map: Dict[str, float] = {}
+        nxt_tr = tr.find_next_sibling("tr")
+        if nxt_tr and "bet-more-wrap" in (nxt_tr.get("class") or []):
+            for sp_el in nxt_tr.find_all("p", attrs={"data-type": "sfc"}):
+                b_code = str(sp_el.get("data-value", "")).strip()
+                b_name = _SFC_500_CODE_MAP.get(b_code)
+                sp_v = _parse_sp_token(str(sp_el.get("data-sp", "")).strip())
+                if b_name and sp_v is not None:
+                    sfc_map[b_name] = sp_v
+
+        subactive = str(tr.get("data-subactive", "")).lower()
+        single_mkts = {"SFC"}
+        if "sfdg:1" in subactive:
+            single_mkts.add("SF")
+        if "rfsfdg:1" in subactive:
+            single_mkts.add("RFSF")
+        if "dxfdg:1" in subactive:
+            single_mkts.add("DXF")
+
+        rows.append(
+            {
+                "row_id": row_id,
+                "mk": mk,
+                "code": code,
+                "league": league,
+                "league_cn": league_cn,
+                "away_cn": away_cn,
+                "home_cn": home_cn,
+                "away_abbr": cn_to_nba.get(away_cn) if league == "NBA" else None,
+                "home_abbr": cn_to_nba.get(home_cn) if league == "NBA" else None,
+                "tip_cst": tip_str,
+                "tip_utc": tip_dt_utc,
+                "cutoff_cst": cutoff_str,
+                "hours_to_tip": round(hours_to_tip, 2),
+                "ended": is_ended,
+                "spread_home": rq_raw,
+                "total_line": dxf_line,
+                "sf_away_sp": sf_away,
+                "sf_home_sp": sf_home,
+                "rfsf_away_sp": rfsf_away,
+                "rfsf_home_sp": rfsf_home,
+                "dxf_over_sp": dxf_over,
+                "dxf_under_sp": dxf_under,
+                "sfc_sp_map": sfc_map,
+                "single_allowed_markets": sorted(single_mkts),
+                "source_site": "500.com",
+            }
+        )
+    return rows
+
+
+def fetch_jclq_live_dual_source(
+    aliases: dict,
+    include_ended: bool = True,
+    slate_html_path: Optional[str] = None,
+    single_html_dir: Optional[str] = None,
+) -> Tuple[List[dict], Optional[Dict[str, set]], str]:
+    """双源互备抓取竞彩在售全玩法盘口与官方单关白名单（主源 cpbao.com，热备 500.com，杜绝单点静默失联）。
+
+    返回 `(all_rows, single_whitelist_map, source_label)`。
+    """
+    cpbao_err = None
+    try:
+        rows = fetch_cpbao_jclq_live(aliases, include_ended=include_ended, slate_html_path=slate_html_path)
+        on_sale = [r for r in rows if not r.get("ended")]
+        if rows and (slate_html_path is not None or len(on_sale) > 0):
+            single_wl = None
+            if single_html_dir:
+                sdir = Path(single_html_dir)
+                smap = {
+                    m: str(sdir / f"cpbao_single_{m}.html")
+                    for m in ("SF", "RFSF", "DXF")
+                    if (sdir / f"cpbao_single_{m}.html").exists()
+                }
+                if smap:
+                    single_wl = parse_cpbao_single_whitelist(smap)
+                    for r in rows:
+                        r["single_allowed_markets"] = sorted(single_wl.get(r["mk"], {"SFC"}))
+            return rows, single_wl, "cpbao.com"
+        cpbao_err = f"cpbao 返回在售 0 场 (总行数={len(rows)})"
+    except Exception as exc:
+        cpbao_err = str(exc)
+
+    # 主源异常或无在售数据时，自动无缝切换至 500.com 热备源（单页自带四大玩法 + 官方单关白名单）
+    try:
+        rows_500 = fetch_500_jclq_live(aliases, include_ended=include_ended)
+        if rows_500:
+            single_wl_500 = {r["mk"]: set(r.get("single_allowed_markets", ["SFC"])) for r in rows_500}
+            return rows_500, single_wl_500, f"500.com(热备接管·主源:{cpbao_err})"
+    except Exception as exc_500:
+        raise RuntimeError(f"竞彩双源抓取均失败！主源 cpbao: {cpbao_err} | 热备 500.com: {exc_500}") from exc_500
+
+    return [], None, f"空盘期(主源:{cpbao_err})"
 
 
 def fetch_espn_live_nba(aliases: dict, days_ahead: int = 2) -> Dict[Tuple[str, str], dict]:
@@ -513,22 +712,19 @@ def run_live_scan(
         f"总分 w_model={calibrator.w_model_total:.3f} (bias={calibrator.bias_total:+.2f})"
     )
 
-    print("[live_predict] 正在解析 cpbao 竞彩篮球实时在售全玩法盘口与官方单关白名单...")
-    all_cpbao_rows = fetch_cpbao_jclq_live(aliases_cfg, include_ended=True, slate_html_path=slate_html_path)
+    print("[live_predict] 正在解析竞彩篮球实时在售全玩法盘口与官方单关白名单（cpbao + 500.com 双源热备）...")
+    all_cpbao_rows, single_whitelist, src_label = fetch_jclq_live_dual_source(
+        aliases_cfg,
+        include_ended=True,
+        slate_html_path=slate_html_path,
+        single_html_dir=single_html_dir,
+    )
     jclq_rows = [r for r in all_cpbao_rows if not r["ended"]]
-    print(f"[live_predict] 当日在售场次：{len(jclq_rows)} 场（页面总计 {len(all_cpbao_rows)} 场，已同步归档至真竞彩历史库）")
+    print(f"[live_predict] 数据源：{src_label} | 当日在售场次：{len(jclq_rows)} 场（页面总计 {len(all_cpbao_rows)} 场，已同步归档至真竞彩历史库）")
 
-    single_whitelist = None
-    if single_html_dir:
-        sdir = Path(single_html_dir)
-        smap = {
-            m: str(sdir / f"cpbao_single_{m}.html")
-            for m in ("SF", "RFSF", "DXF")
-            if (sdir / f"cpbao_single_{m}.html").exists()
-        }
-        if smap:
-            single_whitelist = parse_cpbao_single_whitelist(smap)
-            for r in all_cpbao_rows:
+    if single_whitelist is not None:
+        for r in all_cpbao_rows:
+            if "single_allowed_markets" not in r:
                 r["single_allowed_markets"] = sorted(single_whitelist.get(r["mk"], {"SFC"}))
 
     archive_jclq_rows_to_history(all_cpbao_rows, snapshot_tag="live_scan")
@@ -575,7 +771,9 @@ def run_live_scan(
             data_verified=False,
         )
 
-        if single_whitelist is not None:
+        if "single_allowed_markets" in r and r["single_allowed_markets"]:
+            ctx.single_allowed_markets = set(r["single_allowed_markets"])
+        elif single_whitelist is not None:
             ctx.single_allowed_markets = set(single_whitelist.get(r["mk"], {"SFC"}))
 
         if lg == "NBA" and r["away_abbr"] and r["home_abbr"]:
@@ -622,15 +820,7 @@ def run_live_scan(
             ctx.home_gtd_exposure_pts = h_inj.gtd_exposure_pts
             ctx.away_gtd_exposure_pts = a_inj.gtd_exposure_pts
 
-            inj_parts = []
-            if a_inj.fresh_outs or a_inj.gtd_core_players:
-                inj_parts.append(f"客Δ{a_inj.delta_team_margin_pts:+.1f}({','.join((a_inj.fresh_outs + a_inj.gtd_core_players)[:2])})")
-            elif a_inj.old_injuries_priced_in:
-                inj_parts.append(f"客老伤已消化({len(a_inj.old_injuries_priced_in)}人)")
-            if h_inj.fresh_outs or h_inj.gtd_core_players:
-                inj_parts.append(f"主Δ{h_inj.delta_team_margin_pts:+.1f}({','.join((h_inj.fresh_outs + h_inj.gtd_core_players)[:2])})")
-            elif h_inj.old_injuries_priced_in:
-                inj_parts.append(f"主老伤已消化({len(h_inj.old_injuries_priced_in)}人)")
+            inj_parts = [s for s in (a_inj.format_side_summary("客", 3), h_inj.format_side_summary("主", 3)) if s]
             ctx.injury_summary = " / ".join(inj_parts) if inj_parts else "无核心新伤"
 
             ctx.lg_team_ppg = round(float(feat_row["lg_team_ppg_pit"].iloc[0]), 2)

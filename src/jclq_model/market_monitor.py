@@ -331,6 +331,34 @@ def record_and_compute_intraday_steam(
     return {"late_sp_steam": late_sp_steam, "late_tot_steam": late_tot_steam}
 
 
+def prune_intraday_snapshots(keep_days: int = 14, now_utc: Optional[datetime] = None) -> int:
+    """自动滚动修剪超过 `keep_days` 天的分时流水快照，防止 Git 仓库历史与文件体积无限膨胀。"""
+    if not INTRADAY_JSONL.exists():
+        return 0
+    cutoff_ts = (now_utc or datetime.now(timezone.utc)).timestamp() - keep_days * 86400.0
+    kept: List[str] = []
+    removed = 0
+    try:
+        with INTRADAY_JSONL.open("r", encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+                try:
+                    rec = json.loads(s)
+                    if float(rec.get("ts", 0.0)) >= cutoff_ts:
+                        kept.append(s)
+                    else:
+                        removed += 1
+                except Exception:
+                    removed += 1
+        if removed > 0:
+            INTRADAY_JSONL.write_text(("\n".join(kept) + "\n") if kept else "", encoding="utf-8")
+    except Exception:
+        return 0
+    return removed
+
+
 def parse_cpbao_single_whitelist(
     single_html_paths: Optional[Dict[str, str]] = None,
 ) -> Optional[Dict[str, Set[str]]]:
