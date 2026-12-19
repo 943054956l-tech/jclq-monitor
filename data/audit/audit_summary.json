@@ -1,15 +1,15 @@
 {
-  "audited_utc": "2026-12-18T12:58:38.686299+00:00",
-  "raw_rows": 4343,
-  "clean_rows": 4342,
+  "audited_utc": "2026-12-19T03:18:41.592786+00:00",
+  "raw_rows": 4349,
+  "clean_rows": 4348,
   "pass_rate_pct": 99.98,
   "dup_event_ids": 0,
   "box_score_identity_pass_pct": 99.977,
   "spread_ml_sign_match_pct": 100.0,
-  "sign_checked_n": 1286,
+  "sign_checked_n": 1291,
   "odds_anomalies_nulled": 1,
   "date_min": "2023-10-24",
-  "date_max": "2026-12-17",
+  "date_max": "2026-12-18",
   "drop_reasons": [
     "Box Score 得分恒等式不闭合剔除: 1 场"
   ],
@@ -67,21 +67,21 @@
     },
     {
       "season_end_year": 2027,
-      "n_games": 399,
-      "n_reg": 399,
+      "n_games": 405,
+      "n_reg": 405,
       "n_po": 0,
-      "ot_rate": 0.0401,
-      "mean_total": 225.31,
-      "std_total": 18.94,
-      "mean_margin": 1.42,
-      "std_margin": 15.48,
-      "home_win_rate": 0.5088,
-      "dk_open_total_n": 399,
-      "dk_close_total_n": 399,
-      "dk_open_spread_n": 399,
-      "dk_close_spread_n": 399,
-      "dk_close_ml_n": 399
+      "ot_rate": 0.0395,
+      "mean_total": 225.35,
+      "std_total": 19.01,
+      "mean_margin": 1.5,
+      "std_margin": 15.4,
+      "home_win_rate": 0.5136,
+      "dk_open_total_n": 405,
+      "dk_close_total_n": 405,
+      "dk_open_spread_n": 405,
+      "dk_close_spread_n": 405,
+      "dk_close_ml_n": 405
     }
   ],
-  "master_csv_sha256": "a394d4c10a03b7a26737532bc3b57c3555317c683a02c96b58f5f044f3b2aefd"
+  "master_csv_sha256": "f1d03ee9ec747b4fd6c096cbf5dd4394b146f4fafcdf17530f36a9b73825a852"
 }

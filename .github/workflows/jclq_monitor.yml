@@ -1,7 +1,20 @@
 name: JCLQ V3.3 Cloud Odds & Injury Monitor
 
 on:
-  # 定时自动任务已按用户要求关闭（仅保留手动 workflow_dispatch 按需触发）
+  schedule:
+    # 全部采用冷门错峰分钟，避开 GitHub Actions 整点/:15/:30 全球排队高峰！
+    # 北京时间 (CST = UTC+8)：
+    - cron: '23 4 * * *'     # 12:23 午盘上架初扫 + 昨日推荐自动开奖结算早报
+    - cron: '17 7 * * *'     # 15:17 午后巡检（捕捉背靠背场次美盘首次开盘落位）
+    - cron: '23 9 * * *'     # 17:23 傍晚巡检
+    - cron: '19 11 * * *'    # 19:19 美东早间伤停初扫
+    - cron: '13 12 * * *'    # 20:13 美东投篮训练更新巡检
+    - cron: '43 12 * * 1-5'  # 20:43 工作日临停售黄金冲刺守护（每3分钟重扫至21:31）
+    - cron: '17 13 * * 1-5'  # 21:17 工作日双保险兜底
+    - cron: '11 13 * * 6,0'  # 21:11 周六/周日临停售75分钟高频冲刺守护（每3分钟重扫至22:31）
+    - cron: '53 13 * * 6,0'  # 21:53 周六/周日第二梯队接力冲刺
+    - cron: '21 14 * * 6,0'  # 22:21 周六/周日停售前终审兜底
+
   workflow_dispatch:
     inputs:
       test_email:
@@ -30,7 +43,7 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 95
     steps:
       - name: Checkout repository (full history for conflict-free rebase)
         uses: actions/checkout@v4
@@ -65,17 +78,17 @@ jobs:
             HOUR_MIN=$(date +%H%M)
             DOW=$(date +%u)
             AUTO_SPRINT="false"
-            # 周一~周五 20:35-21:25 或 周六~周日 21:35-22:45 定时触发时，自动开启单容器 3 分钟高频冲刺守护！
+            # 周一~周五 20:35-21:28 或 周六~周日 20:55-22:35 定时触发时，自动开启单容器 3 分钟高频冲刺守护！
             if [ "${{ github.event_name }}" = "schedule" ]; then
-              if [ "$DOW" -le 5 ] && [ "$HOUR_MIN" -ge 2035 ] && [ "$HOUR_MIN" -le 2125 ]; then
+              if [ "$DOW" -le 5 ] && [ "$HOUR_MIN" -ge 2035 ] && [ "$HOUR_MIN" -le 2128 ]; then
                 AUTO_SPRINT="true"
-              elif [ "$DOW" -ge 6 ] && [ "$HOUR_MIN" -ge 2135 ] && [ "$HOUR_MIN" -le 2245 ]; then
+              elif [ "$DOW" -ge 6 ] && [ "$HOUR_MIN" -ge 2055 ] && [ "$HOUR_MIN" -le 2235 ]; then
                 AUTO_SPRINT="true"
               fi
             fi
             if [ "${{ inputs.sprint_mode }}" = "true" ] || [ "$AUTO_SPRINT" = "true" ]; then
               echo "⚡ 开启停售前每 3 分钟高频冲刺雷达守护模式..."
-              EXTRA_ARGS="$EXTRA_ARGS --sprint-until-cutoff --sprint-interval-sec 180 --max-sprint-minutes 48"
+              EXTRA_ARGS="$EXTRA_ARGS --sprint-until-cutoff --sprint-interval-sec 180 --max-sprint-minutes 80"
             fi
           fi
           uv run python -u -m jclq_model.cloud_monitor $EXTRA_ARGS

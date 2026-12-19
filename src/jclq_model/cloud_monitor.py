@@ -288,6 +288,163 @@ def _build_yesterday_settlement_note(prev: Optional[dict], master_csv: Path = MA
     return f"🏆 【上一期云端主推自动开奖战报 · {badge}】" + " ｜ ".join(leg_results)
 
 
+def _compute_player_injury_diffs(pm: dict, cm: dict) -> List[str]:
+    """提取两轮快照间 NBA 全量核心轮换伤停逐人变更列表。"""
+    if cm.get("league") != "NBA":
+        return []
+    c_map = cm.get("core_injuries")
+    p_map = pm.get("core_injuries")
+    if isinstance(c_map, dict) and isinstance(p_map, dict):
+        all_p_keys = list(dict.fromkeys(list(c_map.keys()) + list(p_map.keys())))
+        p_diffs: List[str] = []
+        for pk in all_p_keys:
+            old_st = p_map.get(pk)
+            new_st = c_map.get(pk)
+            if old_st == new_st:
+                continue
+            if old_st and new_st and old_st.startswith("OLD_OUT") and new_st.startswith("OLD_OUT"):
+                continue
+            if old_st is None and new_st and new_st.startswith("OLD_OUT"):
+                continue
+            p_diffs.append(f"{pk}: {old_st or '正常出战'} → {new_st or '移出伤病名单(出战)'}")
+        return p_diffs
+    if cm.get("injury_summary") != pm.get("injury_summary"):
+        return [f"由「{pm.get('injury_summary') or '无'}」变为「{cm.get('injury_summary') or '无'}」"]
+    return []
+
+
+def _explain_jclq_spread_or_water_reason(
+    pm: dict,
+    cm: dict,
+    p_diffs: List[str],
+    *,
+    is_water_only: bool = False,
+) -> str:
+    """定量归因竞彩让分调盘或调水的微观市场原因（区分伤停驱动、体彩被动补洞、国内散户买歪彩池、海内外共振）。"""
+    jc_now = cm.get("jclq_spread")
+    jc_prev = pm.get("jclq_spread")
+    ext_now = cm.get("ext_fair_spread")
+    ext_prev = pm.get("ext_fair_spread")
+    desp = (ext_now - ext_prev) if (ext_now is not None and ext_prev is not None) else 0.0
+
+    if p_diffs:
+        return f"【原因剖析：伤停联动】同期核心伤停变化（{p_diffs[0]}），体彩风控跟随最新出勤预期调整盘赔"
+
+    if jc_now is not None and ext_now is not None:
+        curr_gap = jc_now - ext_now
+        prev_gap = (jc_prev - ext_prev) if (jc_prev is not None and ext_prev is not None) else curr_gap
+        if not is_water_only:
+            if abs(curr_gap) < abs(prev_gap) - 0.35:
+                return (
+                    f"【原因剖析：体彩被动追赶美盘补洞】此前竞彩较美盘偏离 {abs(prev_gap):.1f} 分，"
+                    f"体彩向6庄美盘({ext_now:+.1f})收拢以消除错价敞口（剩余线差 {abs(curr_gap):.1f} 分）"
+                )
+            if abs(curr_gap) > abs(prev_gap) + 0.45 and abs(desp) < 0.55:
+                return (
+                    f"【原因剖析：国内散户人气买歪封闭彩池】美盘6庄稳定在 {ext_now:+.1f} 未跟进，"
+                    f"属国内资金单边追捧热门方迫使体彩平衡彩池，反而砸出 {abs(curr_gap):.1f} 分反向错价"
+                )
+            if abs(desp) >= 0.55 and (jc_now - (jc_prev or jc_now)) * desp > 0:
+                return f"【原因剖析：海内外资金同向共振】美盘共识同步移至 {ext_now:+.1f}，机构与彩池资金一致倾斜"
+        else:
+            if abs(curr_gap) >= 1.2:
+                return (
+                    f"【原因剖析：体彩砍水试探防线】美盘现为 {ext_now:+.1f}（与竞彩差 {abs(curr_gap):.1f} 分），"
+                    f"体彩先调水位控制赔付成本，若差价继续扩大极易触发调盘"
+                )
+            return f"【原因剖析：封闭奖池注额平衡】美盘({ext_now:+.1f})与竞彩基本贴合，属体彩常规平衡双边投注量微调水位"
+
+    return "【原因剖析：体彩封闭奖池常规平衡双边注额波动】"
+
+
+def _explain_jclq_total_reason(pm: dict, cm: dict, p_diffs: List[str], *, is_water_only: bool = False) -> str:
+    """定量归因竞彩大小分调线或调水原因。"""
+    jc_now = cm.get("jclq_total")
+    jc_prev = pm.get("jclq_total")
+    ext_now = cm.get("ext_fair_total")
+    ext_prev = pm.get("ext_fair_total")
+    detot = (ext_now - ext_prev) if (ext_now is not None and ext_prev is not None) else 0.0
+
+    if p_diffs:
+        return f"【原因剖析：伤停影响攻防节奏】同期核心伤停变动（{p_diffs[0]}），触发总分预期重估"
+    if jc_now is not None and ext_now is not None:
+        curr_gap = ext_now - jc_now
+        prev_gap = (ext_prev - jc_prev) if (ext_prev is not None and jc_prev is not None) else curr_gap
+        if not is_water_only:
+            if abs(curr_gap) < abs(prev_gap) - 0.35:
+                return f"【原因剖析：体彩跟进美盘补洞】向美盘总分共识({ext_now:.1f})靠拢修正滞后（剩余差 {abs(curr_gap):.1f} 分）"
+            if abs(curr_gap) > abs(prev_gap) + 0.45 and abs(detot) < 0.65:
+                return f"【原因剖析：国内彩池单边追大/追小买偏】美盘稳定在 {ext_now:.1f} 未动，国内注额失衡把竞彩买出 {abs(curr_gap):.1f} 分错价"
+        return f"【原因剖析：对标美盘({ext_now:.1f})与彩池注额分布做赔付平衡（现差 {abs(curr_gap):.1f} 分）】"
+    return "【原因剖析：体彩常规平衡大小分双边注额】"
+
+
+def _explain_us_move_reason(pm: dict, cm: dict, p_diffs: List[str], *, is_total: bool = False) -> str:
+    """定量归因美国 6 大庄家共识急动或首次开盘的原因（结合实时伤停、B2B 背靠背疲劳、庄家离散度与竞彩滞后）。"""
+    b2b = str(cm.get("b2b_tag") or "")
+    n_bk = cm.get("ext_n_books") or 1
+    std_bk = cm.get("ext_book_std") or 0.0
+
+    if p_diffs:
+        return f"【原因剖析：美盘响应球星伤停突变】受 {p_diffs[0]} 直接催化，{n_bk}家美盘迅速重定价"
+
+    if not is_total:
+        desp = (cm.get("ext_fair_spread") or 0.0) - (pm.get("ext_fair_spread") or 0.0)
+        gap = abs((cm.get("jclq_spread") or 0.0) - (cm.get("ext_fair_spread") or 0.0)) if cm.get("jclq_spread") is not None else 0.0
+        if ("客B2B" in b2b and desp < -0.5) or ("主B2B" in b2b and desp > 0.5):
+            return (
+                f"【原因剖析：背靠背({b2b})体能折损/潜在轮休风声发酵】{n_bk}家美盘集体向以逸待劳方倾斜"
+                f"（跨庄分歧仅 {std_bk:.2f}），当前竞彩滞后 {gap:.1f} 分"
+            )
+        return (
+            f"【原因剖析：美盘机构聪明钱一致调价】{n_bk}家持牌庄同向移盘（跨庄标准差 {std_bk:.2f}，暂未见公开新伤停，"
+            f"多为美东机构大单或首发风声驱动），与竞彩形成 {gap:.1f} 分差"
+        )
+
+    gap_t = abs((cm.get("ext_fair_total") or 0.0) - (cm.get("jclq_total") or 0.0)) if cm.get("jclq_total") is not None else 0.0
+    b2b_note = f"（叠加{b2b}赛程节奏预期）" if b2b else ""
+    return f"【原因剖析：美盘多庄同步修正节奏/效率预期{b2b_note}】现与竞彩总分相差 {gap_t:.1f} 分"
+
+
+def summarize_match_market_diagnosis(m: dict) -> str:
+    """为邮件全景表生成每场 NBA 比赛当前的『盘口走势与原因诊断』一句话摘要。"""
+    b2b = str(m.get("b2b_tag") or "")
+    prefix = f"[{b2b}] " if b2b else ""
+    jc_sp = m.get("jclq_spread")
+    jc_open = m.get("open_jclq_spread")
+    ext_sp = m.get("ext_fair_spread")
+    ext_move = m.get("ext_spread_move")
+
+    if ext_sp is None:
+        return f"{prefix}美盘暂未挂牌（背靠背球队刚完赛待提交伤病名单，紧盯下午美盘首开线与竞彩 {jc_sp} 的裂口）"
+
+    parts: List[str] = []
+    if jc_open is not None and jc_sp is not None and abs(jc_sp - jc_open) >= 0.5:
+        parts.append(f"竞彩初{jc_open:+.1f}→现{jc_sp:+.1f}")
+    if ext_move is not None and abs(ext_move) >= 0.5:
+        parts.append(f"美盘较初盘动{ext_move:+.1f}")
+
+    if jc_sp is not None:
+        gap = jc_sp - ext_sp
+        if abs(gap) >= 1.8:
+            side_fav = "主队受让/浅让偏优" if gap > 0 else "客队受让/浅让偏优"
+            if jc_open is not None and abs(jc_sp - jc_open) >= 1.5 and (ext_move is None or abs(ext_move) < 0.8):
+                reason = f"国内彩池追热买歪盘口，较美盘倒挂/滞后 {abs(gap):.1f} 分({side_fav})"
+            else:
+                reason = f"美盘先行变盘体彩滞后 {abs(gap):.1f} 分({side_fav})"
+        elif abs(gap) >= 0.8:
+            low_water = min(m.get("rfsf_away_sp") or 1.70, m.get("rfsf_home_sp") or 1.70)
+            if low_water <= 1.66:
+                reason = f"差 {abs(gap):.1f} 分，但体彩已压低水({low_water:.2f})提前设防"
+            else:
+                reason = f"温和错价 {abs(gap):.1f} 分，观察晚间美盘是否继续推大"
+        else:
+            reason = "竞彩与6大美盘定价高度贴合(0错价)"
+        parts.append(reason)
+
+    return prefix + (" ｜ ".join(parts) if parts else "盘口平稳")
+
+
 def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], str]:
     """对比前后两次盯盘快照，返回 `(异动描述列表, 邮件标题标签)`。"""
     changes: List[str] = []
@@ -334,8 +491,15 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
         if not pm:
             continue
         label = f"{cm['code']} {cm['matchup']}"
+        # 保留当日首次观测到的竞彩早盘基准线，用于全天累计归因
+        if cm.get("open_jclq_spread") is None:
+            cm["open_jclq_spread"] = pm.get("open_jclq_spread", pm.get("jclq_spread"))
+        if cm.get("open_jclq_total") is None:
+            cm["open_jclq_total"] = pm.get("open_jclq_total", pm.get("jclq_total"))
 
-        # 2A. 竞彩让分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + “先砍水即将缩盘”黄金抢盘检测
+        p_diffs = _compute_player_injury_diffs(pm, cm)
+
+        # 2A. 竞彩让分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + “先砍水即将缩盘”黄金抢盘检测（附原因剖析）
         sp_line_unchanged = (
             cm.get("jclq_spread") is not None
             and pm.get("jclq_spread") is not None
@@ -344,7 +508,10 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
         if cm.get("jclq_spread") is not None and pm.get("jclq_spread") is not None:
             dsp = cm["jclq_spread"] - pm["jclq_spread"]
             if abs(dsp) >= 0.95:
-                changes.append(f"🚨 [竞彩调让分] {label}：主让从 {pm['jclq_spread']:+.1f} 调整为 {cm['jclq_spread']:+.1f} ({dsp:+.1f}分)")
+                why_sp = _explain_jclq_spread_or_water_reason(pm, cm, p_diffs, is_water_only=False)
+                changes.append(
+                    f"🚨 [竞彩调让分] {label}：主让从 {pm['jclq_spread']:+.1f} 调整为 {cm['jclq_spread']:+.1f} ({dsp:+.1f}分) ｜ {why_sp}"
+                )
 
         for k_sp, s_name, is_home_side in [
             ("rfsf_away_sp", "让分客SP", False),
@@ -360,12 +527,13 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
                     rush_lock_triggered = True
                     changes.append(
                         f"🔥 [体彩砍水即将缩盘·抢盘倒计时] {label}：{s_name}从 {pm[k_sp]:.2f} 猛砍至 {cm[k_sp]:.2f} "
-                        f"且盘口暂未动（外围仍领先 {side_edge:+.1f} 分，极可能 15-30 分钟内缩盘）！"
+                        f"且盘口暂未动（外围仍领先 {side_edge:+.1f} 分） ｜ 【原因剖析】美盘大幅领先迫使体彩先砍水控赔，极可能 15-30 分钟内正式缩盘！"
                     )
                 else:
-                    changes.append(f"💧 [竞彩让分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f}")
+                    why_w = _explain_jclq_spread_or_water_reason(pm, cm, p_diffs, is_water_only=True)
+                    changes.append(f"💧 [竞彩让分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f} ｜ {why_w}")
 
-        # 2B. 竞彩大小分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + 大小分砍水抢盘检测
+        # 2B. 竞彩大小分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + 大小分砍水抢盘检测（附原因剖析）
         tot_line_unchanged = (
             cm.get("jclq_total") is not None
             and pm.get("jclq_total") is not None
@@ -374,7 +542,10 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
         if cm.get("jclq_total") is not None and pm.get("jclq_total") is not None:
             dtot = cm["jclq_total"] - pm["jclq_total"]
             if abs(dtot) >= 0.95:
-                changes.append(f"🚨 [竞彩调总分] {label}：总分线从 {pm['jclq_total']:.1f} 调整为 {cm['jclq_total']:.1f} ({dtot:+.1f}分)")
+                why_tot = _explain_jclq_total_reason(pm, cm, p_diffs, is_water_only=False)
+                changes.append(
+                    f"🚨 [竞彩调总分] {label}：总分线从 {pm['jclq_total']:.1f} 调整为 {cm['jclq_total']:.1f} ({dtot:+.1f}分) ｜ {why_tot}"
+                )
 
         for k_sp, s_name, is_over in [
             ("dxf_over_sp", "大分SP", True),
@@ -390,25 +561,42 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
                     rush_lock_triggered = True
                     changes.append(
                         f"🔥 [体彩总分砍水即将调线·抢盘警报] {label}：{s_name}从 {pm[k_sp]:.2f} 猛砍至 {cm[k_sp]:.2f} "
-                        f"且总分线 {cm['jclq_total']:.1f} 暂未动（外围差 {side_edge:+.1f} 分）！"
+                        f"且总分线 {cm['jclq_total']:.1f} 暂未动（外围差 {side_edge:+.1f} 分） ｜ 【原因剖析】体彩已启动砍水防线，即将跟随美盘调高/调低总分线！"
                     )
                 else:
-                    changes.append(f"💧 [竞彩总分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f}")
+                    why_tw = _explain_jclq_total_reason(pm, cm, p_diffs, is_water_only=True)
+                    changes.append(f"💧 [竞彩总分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f} ｜ {why_tw}")
 
-        # 2C. 外围多庄共识急动 >= 1.0 分（让分）或 >= 1.5 分（总分）
-        if cm.get("ext_fair_spread") is not None and pm.get("ext_fair_spread") is not None:
+        # 2C. 美盘首次挂牌开盘（针对背靠背延迟开盘场次）或外围多庄共识急动（附原因剖析）
+        if pm.get("ext_fair_spread") is None and cm.get("ext_fair_spread") is not None:
+            jc_s = cm.get("jclq_spread")
+            gap_open = (jc_s - cm["ext_fair_spread"]) if jc_s is not None else 0.0
+            b2b_s = f"（涉{cm.get('b2b_tag')}赛程与最新伤停定价）" if cm.get("b2b_tag") else ""
+            gap_verdict = (
+                f"一开盘即与竞彩({jc_s:+.1f})产生 {abs(gap_open):.1f} 分显著裂口！"
+                if abs(gap_open) >= 1.5
+                else f"与竞彩早盘({jc_s})基本吻合（差 {abs(gap_open):.1f} 分）"
+            )
+            changes.append(
+                f"🆕 [美盘正式开盘落位] {label}：{cm.get('ext_n_books', 1)}家美盘首次挂出主让 {cm['ext_fair_spread']:+.1f} / "
+                f"总分 {cm.get('ext_fair_total') or '-'} ｜ 【原因剖析】背靠背/早盘待定场次正式定价落位{b2b_s}，{gap_verdict}"
+            )
+        elif cm.get("ext_fair_spread") is not None and pm.get("ext_fair_spread") is not None:
             desp = cm["ext_fair_spread"] - pm["ext_fair_spread"]
             if abs(desp) >= 0.95:
+                why_us = _explain_us_move_reason(pm, cm, p_diffs, is_total=False)
                 changes.append(
                     f"📈 [美盘让分异动] {label}：外围多庄公允让分从 {pm['ext_fair_spread']:+.1f} 移至 {cm['ext_fair_spread']:+.1f} "
-                    f"({desp:+.1f}分，当前竞彩 {cm['jclq_spread']})"
+                    f"({desp:+.1f}分，当前竞彩 {cm['jclq_spread']}) ｜ {why_us}"
                 )
+
         if cm.get("ext_fair_total") is not None and pm.get("ext_fair_total") is not None:
             detot = cm["ext_fair_total"] - pm["ext_fair_total"]
             if abs(detot) >= 1.45:
+                why_ust = _explain_us_move_reason(pm, cm, p_diffs, is_total=True)
                 changes.append(
                     f"📈 [美盘总分异动] {label}：外围公允总分从 {pm['ext_fair_total']:.1f} 移至 {cm['ext_fair_total']:.1f} "
-                    f"({detot:+.1f}分，当前竞彩 {cm['jclq_total']})"
+                    f"({detot:+.1f}分，当前竞彩 {cm['jclq_total']}) ｜ {why_ust}"
                 )
 
         # 2D. 未砍水正向让分错价 (>=1.8分) 与 未砍水大小分错价 (>=2.2分) 突破预警
@@ -421,30 +609,14 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
                 f"💎 [新总分错价浮现] {label}：未砍水大小分正向滞后突破 {cm['best_unslashed_dxf_edge']:+.1f} 分！"
             )
 
-        # 2E. NBA 全量核心轮换伤停逐人比对（零截断，库里/东契奇状态微变必捕获；兼容旧格式字符串回退）
-        if cm["league"] == "NBA":
-            c_map = cm.get("core_injuries")
-            p_map = pm.get("core_injuries")
-            if isinstance(c_map, dict) and isinstance(p_map, dict):
-                all_p_keys = list(dict.fromkeys(list(c_map.keys()) + list(p_map.keys())))
-                p_diffs: List[str] = []
-                for pk in all_p_keys:
-                    old_st = p_map.get(pk)
-                    new_st = c_map.get(pk)
-                    if old_st == new_st:
-                        continue
-                    # 忽略长期存量老伤连休场次自然 +1 的静态变化
-                    if old_st and new_st and old_st.startswith("OLD_OUT") and new_st.startswith("OLD_OUT"):
-                        continue
-                    if old_st is None and new_st and new_st.startswith("OLD_OUT"):
-                        continue
-                    p_diffs.append(f"{pk}: {old_st or '正常出战'} → {new_st or '移出伤病名单(出战)'}")
-                if p_diffs:
-                    changes.append(f"🏥 [球星伤停突变] {label}：{'；'.join(p_diffs)}")
-            elif cm.get("injury_summary") != pm.get("injury_summary"):
-                changes.append(
-                    f"🏥 [伤停状态变更] {label}：由「{pm.get('injury_summary') or '无'}」变为「{cm.get('injury_summary') or '无'}」"
-                )
+        # 2E. NBA 全量核心轮换伤停逐人比对
+        if cm["league"] == "NBA" and p_diffs:
+            if isinstance(cm.get("core_injuries"), dict) and isinstance(pm.get("core_injuries"), dict):
+                changes.append(f"🏥 [球星伤停突变] {label}：{'；'.join(p_diffs)}")
+            else:
+                changes.append(f"🏥 [伤停状态变更] {label}：{p_diffs[0]}")
+
+        cm["market_diagnosis"] = summarize_match_market_diagnosis(cm)
 
     # 3. 动态识别工作日 (21:36) 与周末 (22:36/23:00) 真实停售时间，在停售前 4-38 分钟黄金窗口每日必发 1 封终审定稿
     scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
@@ -572,6 +744,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         tot_s = f"{m['jclq_total']:.1f} ({m['dxf_over_sp'] or '-'}/{m['dxf_under_sp'] or '-'})" if m["jclq_total"] is not None else "-"
         ext_s = f"让 {m['ext_fair_spread']:+.1f} / 总 {m['ext_fair_total']:.1f} ({m['ext_n_books']}庄)" if (m["ext_fair_spread"] is not None and m["ext_fair_total"] is not None) else "暂缺"
         bl_s = f"{m['blind_margin']:+.1f} / {m['blind_total']:.1f}" if m["blind_margin"] is not None else "-"
+        diag_s = m.get("market_diagnosis") or summarize_match_market_diagnosis(m)
         rows_tr.append(
             f"<tr>"
             f"<td style='padding:6px;border:1px solid #e5e7eb;white-space:nowrap;'><b>{html.escape(m['code'])}</b><br>{html.escape(m['matchup'])}</td>"
@@ -579,6 +752,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(tot_s)}</td>"
             f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(ext_s)}</td>"
             f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(bl_s)}</td>"
+            f"<td style='padding:6px;border:1px solid #e5e7eb;font-size:12px;color:#1e3a8a;'>{html.escape(diag_s)}</td>"
             f"<td style='padding:6px;border:1px solid #e5e7eb;font-size:12px;color:#4b5563;'>{html.escape(m.get('injury_summary') or '-')}</td>"
             f"</tr>"
         )
@@ -586,7 +760,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     nba_table = ""
     if rows_tr:
         nba_table = f"""
-        <h4 style="margin:16px 0 8px 0;color:#111827;">📊 在售 NBA 盘口 vs 多源美盘共识 vs 88维伤停盲测一览</h4>
+        <h4 style="margin:16px 0 8px 0;color:#111827;">📊 在售 NBA 盘口 vs 多源美盘 vs 盘口变化原因诊断 & 全量伤停一览</h4>
         <table style="border-collapse:collapse;width:100%;font-size:13px;">
           <thead>
             <tr style="background:#f3f4f6;text-align:left;">
@@ -595,6 +769,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
               <th style="padding:6px;border:1px solid #e5e7eb;">竞彩总分(大/小)</th>
               <th style="padding:6px;border:1px solid #e5e7eb;">多源美盘共识</th>
               <th style="padding:6px;border:1px solid #e5e7eb;">盲测(净/总)</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">盘口走势与原因剖析</th>
               <th style="padding:6px;border:1px solid #e5e7eb;">全量球星伤停净值(按战力倒序)</th>
             </tr>
           </thead>
@@ -754,6 +929,7 @@ def _execute_single_scan_with_models(
             ctx.single_allowed_markets = set(single_whitelist.get(r["mk"], {"SFC"}))
 
         core_inj_dict: Dict[str, str] = {}
+        b2b_tag = ""
         if lg == "NBA" and r["away_abbr"] and r["home_abbr"]:
             a_abbr, h_abbr = r["away_abbr"], r["home_abbr"]
             espn_info = espn_live.get((a_abbr, h_abbr))
@@ -775,6 +951,14 @@ def _execute_single_scan_with_models(
                 dk_open_home_ml_dec=espn_info["open_h_ml"] if espn_info else None,
                 dk_open_away_ml_dec=espn_info["open_a_ml"] if espn_info else None,
             )
+            a_b2b = float(feat_row["away_b2b"].iloc[0]) >= 0.5
+            h_b2b = float(feat_row["home_b2b"].iloc[0]) >= 0.5
+            if a_b2b and h_b2b:
+                b2b_tag = "双B2B"
+            elif a_b2b:
+                b2b_tag = "客B2B"
+            elif h_b2b:
+                b2b_tag = "主B2B"
             pred_b = suite.predict(feat_row).iloc[0]
             a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []))
             h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []))
@@ -863,12 +1047,16 @@ def _execute_single_scan_with_models(
                 best_unslashed_dxf = round(-et, 2)
 
         mk_key = str(r.get("mk") or ctx.code)
-        matches_state[mk_key] = {
+        prev_mk_obj = ((prev_state or {}).get("matches") or {}).get(mk_key, {})
+        m_obj = {
             "mk": mk_key,
             "code": ctx.code,
             "league": ctx.league,
             "matchup": f"{ctx.away_team}@{ctx.home_team}",
             "cutoff_cst": ctx.cutoff_cst,
+            "b2b_tag": b2b_tag,
+            "open_jclq_spread": prev_mk_obj.get("open_jclq_spread", ctx.spread_home),
+            "open_jclq_total": prev_mk_obj.get("open_jclq_total", ctx.total_line),
             "jclq_spread": ctx.spread_home,
             "rfsf_away_sp": ctx.rfsf_away_sp,
             "rfsf_home_sp": ctx.rfsf_home_sp,
@@ -876,8 +1064,11 @@ def _execute_single_scan_with_models(
             "dxf_over_sp": ctx.dxf_over_sp,
             "dxf_under_sp": ctx.dxf_under_sp,
             "ext_fair_spread": ctx.ext_fair_spread_home,
+            "ext_spread_move": ctx.ext_spread_move,
             "ext_fair_total": ctx.ext_fair_total,
+            "ext_total_move": ctx.ext_total_move,
             "ext_n_books": ctx.ext_n_books,
+            "ext_book_std": ctx.ext_book_std,
             "blind_margin": ctx.mu_margin_blind,
             "blind_total": ctx.mu_total_blind,
             "best_unslashed_rfsf_edge": best_unslashed_rfsf,
@@ -885,6 +1076,8 @@ def _execute_single_scan_with_models(
             "injury_summary": ctx.injury_summary,
             "core_injuries": core_inj_dict,
         }
+        m_obj["market_diagnosis"] = summarize_match_market_diagnosis(m_obj)
+        matches_state[mk_key] = m_obj
 
     n_nba_on_sale = sum(1 for c in contexts if c.league == "NBA")
     use_nba_only = n_nba_on_sale >= 4

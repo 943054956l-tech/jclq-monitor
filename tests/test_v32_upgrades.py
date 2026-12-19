@@ -282,7 +282,36 @@ def run_v32_tests() -> None:
     assert r500[0]["spread_home"] == -1.5 and r500[0]["total_line"] == 223.5 and "RFSF" in r500[0]["single_allowed_markets"]
     assert r500[0]["sfc_sp_map"]["客胜1-5"] == 4.45 and r500[0]["cutoff_cst"].endswith("21:36")
 
-    print("V3.4 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (SHORT_COMMENT + STAR_SORT + 500_FAILOVER + RUSH_ALERT + DYNAMIC_WEEKEND_CUTOFF): PASS!")
+    # 7. V3.5 专项测试：盘口异动微观原因自动归因（散户买歪封闭彩池 vs 背靠背延迟开盘落位 vs B2B美盘变盘）
+    cause_prev = copy.deepcopy(base_state)
+    cause_prev["scan_time_cst"] = "2026-12-19 14:00:00 CST"
+    cause_prev["matches"]["20261217-301"].update({
+        "code": "周六311", "matchup": "湖人@掘金", "cutoff_cst": "12-19 22:36",
+        "b2b_tag": "客B2B", "open_jclq_spread": -1.5, "jclq_spread": -1.5,
+        "rfsf_away_sp": 1.75, "rfsf_home_sp": 1.65,
+        "ext_fair_spread": None, "ext_fair_total": None,
+        "core_injuries": {"客:Luka Doncic": "GTD(若休-4.2分)"},
+    })
+    # Case 7A: 背靠背场次下午美盘首次挂牌开出掘金 -5.5（比竞彩 -1.5 深 4.0 分）
+    cause_open = copy.deepcopy(cause_prev)
+    cause_open["scan_time_cst"] = "2026-12-19 15:20:00 CST"
+    cause_open["matches"]["20261217-301"]["ext_fair_spread"] = -5.5
+    cause_open["matches"]["20261217-301"]["ext_fair_total"] = 229.5
+    ch_op, _ = diff_monitor_states(cause_prev, cause_open)
+    assert any("美盘正式开盘落位" in c and "原因剖析" in c and "4.0 分显著裂口" in c for c in ch_op), f"美盘首开归因异常: {ch_op}"
+
+    # Case 7B: 美盘稳定不动 (-1.0)，国内散户买歪竞彩从 -1.5 翻为 +2.5（复刻周五309勇士@猛龙！）
+    pub_prev = copy.deepcopy(cause_open)
+    pub_prev["matches"]["20261217-301"].update({"jclq_spread": -1.5, "ext_fair_spread": -1.0})
+    pub_curr = copy.deepcopy(pub_prev)
+    pub_curr["scan_time_cst"] = "2026-12-19 19:20:00 CST"
+    pub_curr["matches"]["20261217-301"]["jclq_spread"] = 2.5
+    ch_pub, _ = diff_monitor_states(pub_prev, pub_curr)
+    assert any("国内散户人气买歪封闭彩池" in c for c in ch_pub), f"散户买歪盘口归因异常: {ch_pub}"
+    _, _, html_v35 = _build_email_html(pub_curr, ch_pub, "盘口与伤停异动")
+    assert "盘口走势与原因剖析" in html_v35
+
+    print("V3.5 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (CAUSE_ATTRIBUTION + SHORT_COMMENT + 500_FAILOVER + RUSH_ALERT): PASS!")
 
 
 if __name__ == "__main__":
