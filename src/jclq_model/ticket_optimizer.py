@@ -1022,9 +1022,59 @@ def build_buy_trigger_watchlist(
 
     ranked_seeds = sorted(best_seed_per_market.values(), key=lambda x: x[0])
     sniper_watchlist = [it for _, it in ranked_seeds[:max_watch_items]]
+
+    # V3.7 新增：当处于【一缺一】（已有 1 条未开单关的达标铁腿）时，自动筛选『我方 GTD 零下行敞口优先』的最稳先手抢盘第二腿配对建议
+    rush_pair_suggestions: List[dict] = []
+    if len(ready_single_legs) == 1 and not ready_single_legs[0]["single_allowed"]:
+        r0 = ready_single_legs[0]
+        partner_pool: List[Tuple[Tuple[int, float, int, float], dict]] = []
+        for _, cand in ranked_seeds:
+            if cand["code"] == r0["code"] or cand.get("status") == "WAIT_US_OPEN":
+                continue
+            comb_odds = round(float(r0["sp"]) * float(cand["sp"]), 4)
+            if comb_odds < min_odds - 1e-9 or comb_odds > 4.50:
+                continue
+            c_part = ctx_by_code.get(cand["code"])
+            my_gtd = 0.0
+            if c_part is not None and cand["market"] == "RFSF":
+                my_gtd = c_part.home_gtd_exposure_pts if cand["pick_code"] == "RFSF_HOME" else c_part.away_gtd_exposure_pts
+            has_gtd_risk = 1 if my_gtd >= 0.8 else 0
+            p_key = (
+                has_gtd_risk,
+                float(cand["shortfall_pts"]),
+                0 if cand["market"] == "RFSF" else 1,
+                round(my_gtd, 2),
+            )
+            partner_pool.append(
+                (
+                    p_key,
+                    {
+                        "leg1_code": r0["code"],
+                        "leg1_matchup": r0["matchup"],
+                        "leg1_label": f"{r0['market']} {r0['pick_label']} @{r0['sp']:.2f}",
+                        "leg1_edge_pts": r0["ext_edge_pts"],
+                        "leg1_button": r0["button_guide"],
+                        "leg2_code": cand["code"],
+                        "leg2_matchup": cand["matchup"],
+                        "leg2_label": f"{cand['market']} {cand['pick_label']} @{cand['sp']:.2f}",
+                        "leg2_edge_pts": cand["current_edge_pts"],
+                        "leg2_shortfall_pts": cand["shortfall_pts"],
+                        "leg2_my_gtd_pts": round(my_gtd, 2),
+                        "leg2_button": cand["button_guide"],
+                        "combined_odds": comb_odds,
+                        "payout_50": round(50.0 * comb_odds, 2),
+                        "payout_100": round(100.0 * comb_odds, 2),
+                    },
+                )
+            )
+        partner_pool.sort(key=lambda x: x[0])
+        if partner_pool:
+            rush_pair_suggestions.append(partner_pool[0][1])
+
     return {
         "ready_single_legs": ready_single_legs,
         "sniper_watchlist": sniper_watchlist,
+        "rush_pair_suggestions": rush_pair_suggestions,
     }
 
 
@@ -1236,7 +1286,8 @@ def optimize_tickets_over_min_odds(
             and lg.sp <= max_single_odds
             and lg.edge_tag not in ("DIVERGE", "UNVERIFIED", "FLAT_SP_TRAP", "FALLING_KNIFE")
             and (
-                (lg.market == "RFSF" and (lg.ext_edge_pts or 0.0) >= 0.8 and lg.sp >= 1.69)
+                is_v31_qualified_leg(lg)
+                or (lg.market == "RFSF" and (lg.ext_edge_pts or 0.0) >= 0.8 and lg.sp >= 1.69)
                 or (lg.market == "DXF" and (lg.ext_edge_pts or 0.0) >= 1.3 and lg.sp >= 1.69)
                 or (lg.market == "SF" and lg.ev >= -0.04 and lg.model_prob >= 0.45)
             )

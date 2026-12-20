@@ -468,8 +468,15 @@ def diff_monitor_states(prev: Optional[dict], curr: dict, *, buy_only: bool = Fa
                 yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
                 if yest_note:
                     changes.append(yest_note)
-                changes.append(f"🎯 【正式买点成型】新一轮开盘即出现 V3.6 严格达标主推票：{curr['strict']['summary']}")
+                changes.append(f"🎯 【正式买点成型】新一轮开盘即出现 V3.7 严格达标主推票：{curr['strict']['summary']}")
                 return changes, "🎯正式买点触发"
+            if curr_ready:
+                r0 = curr_ready[0]
+                changes.append(
+                    f"🟢 【一缺一铁腿就位·可先手抢盘】{r0['code']} {r0['matchup']} {r0['market']} {r0['pick_label']} "
+                    f"@{r0['sp']:.2f} 已100%突破硬门槛（外围优势 {r0.get('ext_edge_pts') or 0.0:+.1f} 分），谨防体彩补洞调盘！"
+                )
+                return changes, "🟢一缺一抢盘预警"
             return [], ""
         yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
         if yest_note:
@@ -534,7 +541,28 @@ def diff_monitor_states(prev: Optional[dict], curr: dict, *, buy_only: bool = Fa
         else:
             is_golden_window = (scan_dt.hour == 21 and 0 <= scan_dt.minute <= 33)
 
-        # 极简买点静默模式：只有『正式买点成型/切换/撤单』或『停售前黄金窗口仍有正式买点终审确认』才发信，其余 100% 静默！
+        # V3.7 买点静默模式：『正式买点成型/切换/撤单』、『新增一缺一100%达标铁腿抢盘/失效』或『停售前仍有正式买点终审』发信，其余 100% 静默！
+        prev_wl_bo = prev.get("buy_watchlist") or {}
+        prev_ready_bo = {r["key"]: r for r in (prev_wl_bo.get("ready_single_legs") or []) if isinstance(r, dict) and "key" in r}
+        curr_ready_bo = {r["key"]: r for r in curr_ready if isinstance(r, dict) and "key" in r}
+        ready_added = False
+        ready_dropped = False
+        if curr_sig == "PASS":
+            for rk, r_item in curr_ready_bo.items():
+                if rk not in prev_ready_bo:
+                    ready_added = True
+                    changes.append(
+                        f"🟢 【一缺一铁腿就位·可先手抢盘】{r_item['code']} {r_item['matchup']} {r_item['market']} {r_item['pick_label']} "
+                        f"@{r_item['sp']:.2f} 已100%突破硬门槛（外围优势 {r_item.get('ext_edge_pts') or 0.0:+.1f} 分），随时可能被体彩补洞调盘！"
+                    )
+            if prev_sig == "PASS":
+                for rk, r_old in prev_ready_bo.items():
+                    if rk not in curr_ready_bo:
+                        ready_dropped = True
+                        changes.append(
+                            f"⚠️ 【一缺一铁腿补洞失效】原已就位铁腿 {r_old['code']} {r_old['matchup']} {r_old['pick_label']} 已被体彩调盘或美盘收拢，请勿再追打！"
+                        )
+
         if is_golden_window and not already_sent_final and curr_sig != "PASS":
             rem_txt = f"{int(round(mins_to_cutoff))} 分钟" if mins_to_cutoff is not None else "不足 30 分钟"
             changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前最终买点确认】距停售仅剩约 {rem_txt}，买点依然有效可出票！")
@@ -546,6 +574,10 @@ def diff_monitor_states(prev: Optional[dict], curr: dict, *, buy_only: bool = Fa
             return changes, "🚨紧急撤单预警"
         if prev_sig != curr_sig:
             return changes, "🎯正式买点触发"
+        if ready_added:
+            return changes, "🟢一缺一抢盘预警"
+        if ready_dropped:
+            return changes, "⚠️一缺一补洞提醒"
         return [], ""
 
     # 1B. V3.6 买点沙盘状态跃迁：『一缺一』新铁腿就位 & 准买点闯入 <=0.5 分临门一脚狙击区
@@ -788,6 +820,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     wl = curr.get("buy_watchlist") or {}
     ready_legs = wl.get("ready_single_legs") or []
     sniper_list = wl.get("sniper_watchlist") or []
+    rush_pairs = wl.get("rush_pair_suggestions") or []
 
     # 邮件标题彻底摒弃负 EV 应急备选误导，直击当前买点进度！
     if strict["signature"] != "PASS":
@@ -827,6 +860,13 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             txt_lines.append(
                 f"    - {r['code']} {r['matchup']} → {r['market']} {r['pick_label']} @{r['sp']:.2f} "
                 f"(外围优 {r.get('ext_edge_pts') or 0.0:+.1f}分 / 胜率 {r['model_prob']*100:.1f}%) ｜ {r['status_note']}"
+            )
+        if rush_pairs and strict["signature"] == "PASS":
+            rp = rush_pairs[0]
+            txt_lines.append(
+                f"    ⚡ [防补洞先手抢盘最优配对(零我方GTD敞口优先)]：{rp['leg1_code']} {rp['leg1_label']} × "
+                f"{rp['leg2_code']} {rp['leg2_label']} = {rp['combined_odds']:.2f}倍 "
+                f"(50元奖金={rp['payout_50']:.2f}元 / 100元奖金={rp['payout_100']:.2f}元)"
             )
     if sniper_list:
         txt_lines.append("  [🎯 重点盯防可能买点 & 白纸黑字触发价格线]")
@@ -890,10 +930,23 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             f"</li>"
             for r in ready_legs
         )
+        rush_pair_box = ""
+        if rush_pairs:
+            rp = rush_pairs[0]
+            gtd_tag = "零我方GTD下行风险 ✅" if rp["leg2_my_gtd_pts"] < 0.5 else f"我方GTD敞口 {rp['leg2_my_gtd_pts']:.1f}分"
+            rush_pair_box = (
+                f"<div style='margin-top:8px;background:#fff7ed;padding:9px 12px;border:1px dashed #ea580c;border-radius:4px;font-size:13px;color:#9a3412;'>"
+                f"<b>⚡ 防体彩补洞·先手抢盘最优配对建议（{gtd_tag} · {rp['combined_odds']:.2f} 倍）：</b><br>"
+                f"• 第一腿（已达标）：{html.escape(rp['leg1_button'])}<br>"
+                f"• 第二腿（最稳准买点，仅差 {rp['leg2_shortfall_pts']:.1f} 分）：{html.escape(rp['leg2_button'])}<br>"
+                f"• <b>奖金防呆校验码：投 50元(25倍) = <code>{rp['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{rp['payout_100']:.2f} 元</code></b>"
+                f"</div>"
+            )
         ready_html = f"""
         <div style="background:#ecfdf5;border:1px solid #6ee7b7;border-left:5px solid #10b981;padding:10px 14px;margin:12px 0;border-radius:6px;">
-          <b style="color:#065f46;font-size:14px;">🟢 已100%达标就位单腿（【一缺一】待配对铁腿）：</b>
+          <b style="color:#065f46;font-size:14px;">🟢 已100%达标就位单腿（【一缺一】铁腿，谨防体彩随时调盘补洞）：</b>
           <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#1f2937;">{r_items_html}</ul>
+          {rush_pair_box}
         </div>
         """
 
@@ -1429,8 +1482,10 @@ def run_cloud_monitor_cycle(
     max_sprint_minutes: int = 48,
     git_checkpoint: bool = False,
     buy_only: bool = False,
+    watch_minutes: int = 0,
+    watch_interval_sec: int = 600,
 ) -> dict:
-    """执行单次云端盯盘或临停售前 3 分钟级单容器高频冲刺守护循环（彻底免疫 GitHub Actions 排队延迟）。"""
+    """执行单次云端盯盘、全天 10 分钟驻留守护循环（绕开 GitHub 高频 cron 限流）或停售前 3 分钟冲刺守护。"""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     now_cst = datetime.now(CST)
     now_cst_str = now_cst.strftime("%Y-%m-%d %H:%M:%S CST")
@@ -1472,6 +1527,7 @@ def run_cloud_monitor_cycle(
     _ = _build_nba_team_fundamentals(MASTER_CSV)
 
     start_mono = time.monotonic()
+    last_ckpt_mono = start_mono
     round_idx = 0
     last_summary: dict = {}
 
@@ -1497,32 +1553,47 @@ def run_cloud_monitor_cycle(
         if curr_state:
             prev_state = curr_state
 
-        if not sprint_until_cutoff:
+        now_mono = time.monotonic()
+        if last_summary.get("email_sent"):
+            last_ckpt_mono = now_mono
+        elif git_checkpoint and (now_mono - last_ckpt_mono >= 3600.0):
+            # 长驻守护期间每满 60 分钟做一次静默状态落盘心跳，确保接力容器无缝衔接
+            _git_checkpoint_state("hourly_heartbeat")
+            last_ckpt_mono = now_mono
+
+        is_watch_daemon = watch_minutes > 0
+        if not sprint_until_cutoff and not is_watch_daemon:
             break
 
         now_loop = datetime.now(CST)
         mins_left = compute_minutes_to_today_cutoff((prev_state or {}).get("matches", {}), now_loop)
-        elapsed_min = (time.monotonic() - start_mono) / 60.0
+        elapsed_min = (now_mono - start_mono) / 60.0
+        limit_minutes = float(watch_minutes if is_watch_daemon else max_sprint_minutes)
 
         if (prev_state or {}).get("n_on_sale", 0) == 0:
-            print("[cloud_monitor] 冲刺守护：当前无在售场次，提前结束冲刺。")
+            print("[cloud_monitor] 驻留守护：当前无在售场次，正常收工。")
             break
-        if mins_left is not None and mins_left <= 5.0:
-            print(f"[cloud_monitor] 冲刺守护：距今日主档停售仅剩 {mins_left:.1f} 分钟 (<=5.0m)，完成全部临盘巡检安全收工！")
+        if mins_left is not None and 0.0 <= mins_left <= 4.0:
+            print(f"[cloud_monitor] 驻留守护：距今日主档停售仅剩 {mins_left:.1f} 分钟 (<=4.0m)，完成全部临盘巡检安全收工！")
             break
-        if mins_left is not None and mins_left > 120.0:
+        if not is_watch_daemon and mins_left is not None and mins_left > 120.0:
             print(f"[cloud_monitor] 冲刺守护：距今日主档停售尚有 {mins_left:.1f} 分钟 (>120m)，执行单次巡检即退出。")
             break
-        if elapsed_min + (sprint_interval_sec / 60.0) > max_sprint_minutes:
-            print(f"[cloud_monitor] 冲刺守护：已满最大冲刺时长 {max_sprint_minutes} 分钟，正常退出保存状态。")
+
+        # 距停售 <= 50 分钟时自动无缝切换为每 3 分钟高频冲刺，平时按每 10 分钟 (watch_interval_sec=600s) 精准巡检！
+        in_final_sprint = (mins_left is not None and 4.0 < mins_left <= 50.0) or (sprint_until_cutoff and not is_watch_daemon)
+        target_interval = int(sprint_interval_sec if in_final_sprint else watch_interval_sec)
+
+        if elapsed_min + (target_interval / 60.0) > limit_minutes + 0.5:
+            print(f"[cloud_monitor] 驻留守护：已满本班接力时长 {limit_minutes:.0f} 分钟（共巡检 {round_idx} 轮），正常退出交棒下一班。")
             break
 
-        sleep_sec = max(15, int(sprint_interval_sec))
-        if mins_left is not None:
-            # 确保不会睡过停售前 5 分钟的最后冲线点
-            max_sleep_to_last_call = max(15, int((mins_left - 5.0) * 60.0))
+        sleep_sec = max(15, target_interval)
+        if mins_left is not None and mins_left > 4.0:
+            max_sleep_to_last_call = max(15, int((mins_left - 4.0) * 60.0))
             sleep_sec = min(sleep_sec, max_sleep_to_last_call)
-        print(f"[cloud_monitor] ⚡ 临盘冲刺守护中（第 {round_idx} 轮完成，距停售 {mins_left} 分钟），{sleep_sec} 秒后进行下一轮秒级重扫...")
+        mode_lbl = "⚡临盘3分钟冲刺" if in_final_sprint else "🛡️全天10分钟驻留"
+        print(f"[cloud_monitor] {mode_lbl}（第 {round_idx} 轮完成，距停售 {mins_left} 分钟），{sleep_sec} 秒后进行下一轮秒级重扫...")
         time.sleep(sleep_sec)
 
     return last_summary
@@ -1539,7 +1610,9 @@ def main() -> None:
     parser.add_argument("--sprint-interval-sec", type=int, default=180, help="冲刺模式重扫间隔秒数（默认 180 秒 = 3 分钟）")
     parser.add_argument("--max-sprint-minutes", type=int, default=48, help="冲刺模式单次最大守护分钟数（默认 48 分钟）")
     parser.add_argument("--git-checkpoint", action="store_true", help="冲刺守护中每次发信后立即向 Git 提交持久化状态防丢失")
-    parser.add_argument("--buy-only", action="store_true", help="极简买点静默模式：有正式买点(或撤单/切换)才发邮件，无买点100%%保持静默")
+    parser.add_argument("--buy-only", action="store_true", help="极简买点静默模式：有正式买点/一缺一铁腿/撤单才发邮件，无买点100%%保持静默")
+    parser.add_argument("--watch-minutes", type=int, default=0, help="单容器长驻守护时长（分钟），容器内默认每10分钟巡检并在停售前50分钟自动加密至3分钟")
+    parser.add_argument("--watch-interval-sec", type=int, default=600, help="长驻守护常规重扫间隔秒数（默认 600 秒 = 10 分钟）")
     args = parser.parse_args()
     run_cloud_monitor_cycle(
         min_odds=args.min_odds,
@@ -1552,6 +1625,8 @@ def main() -> None:
         max_sprint_minutes=args.max_sprint_minutes,
         git_checkpoint=args.git_checkpoint,
         buy_only=args.buy_only,
+        watch_minutes=args.watch_minutes,
+        watch_interval_sec=args.watch_interval_sec,
     )
 
 

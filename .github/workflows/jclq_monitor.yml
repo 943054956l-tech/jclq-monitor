@@ -1,11 +1,14 @@
-name: JCLQ V3.6 Cloud Buy-Trigger Sniper Monitor
+name: JCLQ V3.7 Cloud Buy-Trigger Persistent Daemon Monitor
 
 on:
   schedule:
-    # 全天 24 小时每 10 分钟巡检一次（采用 03/13/23/33/43/53 冷门错峰分钟，避开整点/:15/:30 全球排队高峰）
-    # 说明：公开仓库免费运行且受 V3.6 降噪引擎保护，无高价值买点异动时静默存档绝不刷屏邮件；
-    # 进入临停售黄金窗口后自动无缝升级为每 3 分钟高频冲刺守护！
-    - cron: '3,13,23,33,43,53 * * * *'
+    # V3.7 反限流接力架构：每日仅用 4 次低频错峰 cron（彻底杜绝 GitHub 对高频 */10 cron 的静默丢弃），
+    # 每次拉起单容器在内部由 Python 零延迟每 10 分钟重扫一次，停售前 50 分钟自动无缝加密至每 3 分钟一次！
+    # 北京时间 (CST = UTC+8)：
+    - cron: '17 3 * * *'     # 11:17 早班接力（驻留 200 分钟，每10分钟一扫至 14:37）
+    - cron: '47 6 * * *'     # 14:47 午班接力（驻留 200 分钟，每10分钟一扫至 18:07）
+    - cron: '17 10 * * *'    # 18:17 晚班接力（驻留 165 分钟，每10分钟一扫至 21:02，工作日末段自动切3分钟冲刺）
+    - cron: '7 13 * * *'     # 21:07 决胜冲刺班（驻留至当日 21:36/22:36 停售前 4 分钟自动收工）
   workflow_dispatch:
     inputs:
       test_email:
@@ -14,15 +17,15 @@ on:
         default: false
         type: boolean
       force_notify:
-        description: '即使盘口无变化也强制发送当前完整盯盘邮件'
-        required: false
-        default: true
-        type: boolean
-      sprint_mode:
-        description: '开启停售前每 3 分钟高频冲刺守护循环（定时任务在临盘窗口会自动开启）'
+        description: '首轮即使无买点也强制发送一封完整沙盘邮件'
         required: false
         default: false
         type: boolean
+      watch_minutes:
+        description: '容器内持续驻留盯盘分钟数（填 0 为单次即退；填 180 为持续驻留3小时每10分钟一扫）'
+        required: false
+        default: '180'
+        type: string
 
 permissions:
   contents: write
@@ -34,7 +37,7 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 95
+    timeout-minutes: 235
     steps:
       - name: Checkout repository (full history for conflict-free rebase)
         uses: actions/checkout@v4
@@ -49,7 +52,7 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen || uv sync
 
-      - name: Run JCLQ V3.6 Cloud Monitor (Buy-Trigger Sniper + Zero Minor-League Spam + Dual-Source)
+      - name: Run JCLQ V3.7 Persistent 10-Min / 3-Min Cloud Daemon
         env:
           PYTHONPATH: ${{ github.workspace }}/src
           TZ: Asia/Shanghai
@@ -59,27 +62,31 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
         run: |
-          EXTRA_ARGS="--buy-only"
+          EXTRA_ARGS="--buy-only --git-checkpoint"
           if [ "${{ inputs.test_email }}" = "true" ]; then
             EXTRA_ARGS="--test-email"
           else
             if [ "${{ inputs.force_notify }}" = "true" ]; then
               EXTRA_ARGS="$EXTRA_ARGS --force-notify"
             fi
-            HOUR_MIN=$(date +%H%M)
-            DOW=$(date +%u)
-            AUTO_SPRINT="false"
-            # 周一~周五 20:35-21:28 或 周六~周日 20:55-22:35 定时触发时，自动开启单容器 3 分钟高频冲刺守护！
             if [ "${{ github.event_name }}" = "schedule" ]; then
-              if [ "$DOW" -le 5 ] && [ "$HOUR_MIN" -ge 2035 ] && [ "$HOUR_MIN" -le 2128 ]; then
-                AUTO_SPRINT="true"
-              elif [ "$DOW" -ge 6 ] && [ "$HOUR_MIN" -ge 2055 ] && [ "$HOUR_MIN" -le 2235 ]; then
-                AUTO_SPRINT="true"
+              HOUR_MIN=$(date +%H%M)
+              if [ "$HOUR_MIN" -ge 2030 ]; then
+                WATCH_MIN=125
+              elif [ "$HOUR_MIN" -ge 1800 ]; then
+                WATCH_MIN=165
+              else
+                WATCH_MIN=200
               fi
-            fi
-            if [ "${{ inputs.sprint_mode }}" = "true" ] || [ "$AUTO_SPRINT" = "true" ]; then
-              echo "⚡ 开启停售前每 3 分钟高频冲刺雷达守护模式（发信即刻 Git 状态落盘）..."
-              EXTRA_ARGS="$EXTRA_ARGS --sprint-until-cutoff --sprint-interval-sec 180 --max-sprint-minutes 80 --git-checkpoint"
+              echo "🛡️ 定时接力班次启动：容器内驻留守护 ${WATCH_MIN} 分钟（常规10分钟/次，停售前50分钟自动切3分钟/次）..."
+              EXTRA_ARGS="$EXTRA_ARGS --watch-minutes ${WATCH_MIN} --watch-interval-sec 600 --sprint-interval-sec 180"
+            else
+              WM="${{ inputs.watch_minutes }}"
+              WM="${WM:-0}"
+              if [ "$WM" -gt 0 ] 2>/dev/null; then
+                echo "🛡️ 手动启动容器内驻留守护 ${WM} 分钟（常规10分钟/次，停售前50分钟自动切3分钟/次）..."
+                EXTRA_ARGS="$EXTRA_ARGS --watch-minutes ${WM} --watch-interval-sec 600 --sprint-interval-sec 180"
+              fi
             fi
           fi
           uv run python -u -m jclq_model.cloud_monitor $EXTRA_ARGS

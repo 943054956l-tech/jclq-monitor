@@ -458,9 +458,17 @@ def run_v32_tests() -> None:
     next_day_bet["strict"]["summary"] = "新盘即达标2串1"
     ch_bo_new_bet, tag_bo_new_bet = diff_monitor_states(prev_with_bet, next_day_bet, buy_only=True)
     assert tag_bo_new_bet == "🎯正式买点触发" and len(ch_bo_new_bet) == 1
-    # (3) 美盘异动+伤停+准买点+一缺一，但仍无正式可打票买点 => 100% 静默
+    # (3) 美盘异动+伤停+仅准买点(无一缺一、无正式买点) => 100% 静默；而一旦出现新『一缺一』100%达标铁腿 => 立即发信抢盘预警！
+    only_near_curr = copy.deepcopy(noisy_prev)
+    only_near_curr["buy_watchlist"] = {"ready_single_legs": [], "sniper_watchlist": wl["sniper_watchlist"], "rush_pair_suggestions": []}
+    ch_bo_near, tag_bo_near = diff_monitor_states(noisy_prev, only_near_curr, buy_only=True)
+    assert ch_bo_near == [] and tag_bo_near == "", f"buy_only 仅准买点无一缺一时应静默: {tag_bo_near} / {ch_bo_near}"
+
     ch_bo_radar, tag_bo_radar = diff_monitor_states(noisy_prev, radar_curr, buy_only=True)
-    assert ch_bo_radar == [] and tag_bo_radar == "", f"buy_only 仅准买点无正式买点时应静默: {tag_bo_radar} / {ch_bo_radar}"
+    assert tag_bo_radar == "🟢一缺一抢盘预警" and any("一缺一铁腿就位" in c for c in ch_bo_radar), f"buy_only 新出现一缺一达标铁腿必须发信: {tag_bo_radar} / {ch_bo_radar}"
+    _, txt_rush, html_rush = _build_email_html(radar_curr, ch_bo_radar, tag_bo_radar)
+    assert "防体彩补洞" in html_rush and "50元(25倍)" in html_rush and "防补洞先手抢盘最优配对" in txt_rush
+
     ch_bo_inj, tag_bo_inj = diff_monitor_states(base_state, moved_state, buy_only=True)
     assert ch_bo_inj == [] and tag_bo_inj == "", f"buy_only 仅盘口/伤停变动无买点时应静默: {tag_bo_inj} / {ch_bo_inj}"
     # (4) 停售前黄金窗口若仍 PASS => 静默
