@@ -100,6 +100,7 @@ class MatchMarketContext:
     home_gtd_exposure_pts: float = 0.0
     away_gtd_exposure_pts: float = 0.0
     injury_summary: str = ""
+    b2b_tag: str = ""
 
 
 @dataclass
@@ -193,6 +194,17 @@ def _classify_edge_and_vetoes_total(
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
         elif fav_ext >= 1.5 and fav_blind >= -0.5:
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
+        elif (
+            ctx.league == "NBA"
+            and ctx.ext_n_books >= 4
+            and ctx.ext_book_std <= 0.35
+            and fav_ext >= 3.3
+            and fav_blind >= -2.0
+        ):
+            edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
+            warns.append(
+                f"多庄强共识({ctx.ext_n_books}庄std={ctx.ext_book_std:.2f})彩池失衡通道(盲测微偏{fav_blind:+.1f}分，启用+1.0分高安全垫)"
+            )
         elif abs(fav_ext) <= 0.5:
             edge_tag = "FLAT_LINE"
         elif fav_ext <= -1.0:
@@ -320,6 +332,17 @@ def _classify_edge_and_vetoes_spread(
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
         elif fav_ext >= 1.5 and fav_blind >= -0.5:
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
+        elif (
+            ctx.league == "NBA"
+            and ctx.ext_n_books >= 4
+            and ctx.ext_book_std <= 0.35
+            and fav_ext >= 2.8
+            and fav_blind >= -1.5
+        ):
+            edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
+            warns.append(
+                f"多庄强共识({ctx.ext_n_books}庄std={ctx.ext_book_std:.2f})彩池失衡通道(盲测微偏{fav_blind:+.1f}分，启用+1.0分高安全垫)"
+            )
         elif abs(fav_ext) <= 0.5:
             edge_tag = "FLAT_LINE"
         elif fav_ext <= -1.0:
@@ -562,11 +585,48 @@ def _resonance_bonus(leg: CandidateLeg) -> float:
     return base
 
 
-def is_v31_qualified_leg(leg: CandidateLeg) -> bool:
-    """V3.1 硬准入门禁：严卡滞后分差门槛，宁可空仓绝不放行薄盘凑数腿。
+def _ceil_half_pt(val: float) -> float:
+    """向上取最近的竞彩标准半点盘口（x.5）。"""
+    return math.ceil(val - 0.5 - 1e-9) + 0.5
 
-    - NBA 让分胜负 (RFSF)：外围顺势/稳健滞后 >= 2.0 分 + 盲测不反向 + 零红队禁区；
-    - NBA 大小分 (DXF)：外围顺势/稳健滞后 >= 2.5 分 + 盲测不反向 + 零红队禁区；
+
+def _floor_half_pt(val: float) -> float:
+    """向下取最近的竞彩标准半点盘口（x.5）。"""
+    return math.floor(val - 0.5 + 1e-9) + 0.5
+
+
+def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
+    """计算 NBA 让分/大小分单腿准入所需的精确外围正向滞后分差门槛（V3.6 单一真值源）。
+
+    - 标准通道（盲测同向 `blind_edge_pts >= 0`）：
+      RFSF >= 2.0 分（分歧大 >= 2.5），DXF >= 2.5 分（分歧大 >= 3.0）；若体彩砍水 `SP < 1.69` 额外 +1.0 分。
+    - 极端多庄强共识彩池失衡通道（`ext_n_books >= 4` 且 `ext_book_std <= 0.35`，国内散户买歪封闭彩池或临盘机构重定价）：
+      当盲测仅轻微保守（RFSF `blind_edge_pts >= -1.5` / DXF `blind_edge_pts >= -2.0`，非强烈反向）时，
+      额外抬高 +1.0 分安全垫（未砍水 RFSF >= 3.0 分 / DXF >= 3.5 分）准予放行。
+    """
+    water_slash_add = 1.0 if leg.sp < 1.69 else 0.0
+    if leg.market == "RFSF":
+        base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add
+        if leg.blind_edge_pts is None or leg.blind_edge_pts >= 0.0:
+            return base_req
+        if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -1.5:
+            return base_req + 1.0
+        return None
+    if leg.market == "DXF":
+        base_req = (3.0 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.2) else 2.5) + water_slash_add
+        if leg.blind_edge_pts is None or leg.blind_edge_pts >= 0.0:
+            return base_req
+        if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -2.0:
+            return base_req + 1.0
+        return None
+    return None
+
+
+def is_v31_qualified_leg(leg: CandidateLeg) -> bool:
+    """V3.1/V3.6 硬准入门禁：严卡滞后分差门槛，宁可空仓绝不放行薄盘凑数腿。
+
+    - NBA 让分胜负 (RFSF)：外围顺势/稳健滞后 >= 2.0 分（砍水+1.0；盲测微偏<=1.5分且4+庄强共识须+1.0即>=3.0分）+ 零红队禁区；
+    - NBA 大小分 (DXF)：外围顺势/稳健滞后 >= 2.5 分（砍水+1.0；盲测微偏<=2.0分且4+庄强共识须+1.0即>=3.5分）+ 零红队禁区；
     - NBA 胜负 (SF)：正 EV >= 1.5% + 外围同向；
     - 非 NBA 联赛：须双源实盘滞后 >= 3.0 分（或 SF EV >= 3.0%）+ 盲测同向 >= 0.5 分。
     """
@@ -576,22 +636,12 @@ def is_v31_qualified_leg(leg: CandidateLeg) -> bool:
         return False
 
     if leg.league == "NBA":
-        # V3.2 真实竞彩微观结构实证修正：若体彩已采取“砍水不调盘”（SP <= 1.68，如 1.60/1.65），
-        # 水位本身已消化约 1.0-1.5 分线差，必须额外提高 +1.0 分滞后门槛才能覆盖 15% 抽水！
-        water_slash_add = 1.0 if leg.sp < 1.69 else 0.0
-        req_sp_edge = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add
-        req_tot_edge = (3.0 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.2) else 2.5) + water_slash_add
-        if leg.market == "RFSF":
+        if leg.market in ("RFSF", "DXF"):
+            req_edge = compute_nba_leg_required_edge(leg)
             return (
-                leg.ext_edge_pts is not None
-                and leg.ext_edge_pts >= req_sp_edge
-                and (leg.blind_edge_pts is None or leg.blind_edge_pts >= 0.0)
-            )
-        if leg.market == "DXF":
-            return (
-                leg.ext_edge_pts is not None
-                and leg.ext_edge_pts >= req_tot_edge
-                and (leg.blind_edge_pts is None or leg.blind_edge_pts >= 0.0)
+                req_edge is not None
+                and leg.ext_edge_pts is not None
+                and leg.ext_edge_pts >= req_edge - 1e-9
             )
         if leg.market == "SF":
             return leg.ev >= 0.015 and leg.model_prob >= 0.45
@@ -686,6 +736,296 @@ def _build_clv_redline(legs: List[CandidateLeg]) -> str:
         else:
             parts.append(f"{lg.code}{lg.pick_label}：核查临场核心伤停与主胜水位异动")
     return "；".join(parts)
+
+
+def build_buy_trigger_watchlist(
+    contexts: List[MatchMarketContext],
+    min_odds: float = 1.70,
+    nba_only: bool = False,
+    max_watch_items: int = 5,
+    precomputed_legs: Optional[List[CandidateLeg]] = None,
+) -> Dict[str, List[dict]]:
+    """V3.6 明确可能买点狙击沙盘生成器。
+
+    输出两部分结构化实战情报：
+    1. `ready_single_legs`：已100%通过全部硬门槛的单腿（若未开单关则标为【一缺一】就位铁腿，任何一条准买点冲线即可组 2串1）；
+    2. `sniper_watchlist`：按『距买点还差几分 (`shortfall_pts`)』升序排列的 Top N 重点盯防准买点种子，
+       白纸黑字给出精确触发价格公式（Trigger A 美盘到多少分 / Trigger B 竞彩调到多少分 / Trigger C 背靠背或球星 GTD 催化）。
+    """
+    active_contexts = [c for c in contexts if (not nba_only or c.league == "NBA")]
+    ctx_by_code: Dict[str, MatchMarketContext] = {c.code: c for c in active_contexts}
+    legs_pool = (
+        [lg for lg in precomputed_legs if lg.code in ctx_by_code]
+        if precomputed_legs is not None
+        else [lg for c in active_contexts for lg in evaluate_match_legs(c)]
+    )
+
+    ready_legs_objs = [
+        lg
+        for lg in legs_pool
+        if is_v31_qualified_leg(lg) and lg.model_prob >= 0.35 and lg.sp <= 3.20
+    ]
+    ready_legs_objs.sort(key=lambda g: (g.ev + _resonance_bonus(g)), reverse=True)
+
+    ready_single_legs: List[dict] = []
+    ready_code_markets: Set[Tuple[str, str]] = set()
+    for lg in ready_legs_objs:
+        ready_code_markets.add((lg.code, lg.market))
+        c_obj = ctx_by_code.get(lg.code)
+        req_e = compute_nba_leg_required_edge(lg) if lg.league == "NBA" else 3.0
+        ready_single_legs.append(
+            {
+                "key": f"{lg.code}:{lg.pick_code}",
+                "code": lg.code,
+                "league": lg.league,
+                "matchup": lg.matchup,
+                "b2b_tag": c_obj.b2b_tag if c_obj else "",
+                "market": lg.market,
+                "pick_code": lg.pick_code,
+                "pick_label": lg.pick_label,
+                "line": lg.line,
+                "sp": lg.sp,
+                "single_allowed": lg.single_allowed,
+                "ext_edge_pts": round(lg.ext_edge_pts, 2) if lg.ext_edge_pts is not None else None,
+                "req_edge_pts": round(req_e, 2) if req_e is not None else 2.0,
+                "blind_edge_pts": round(lg.blind_edge_pts, 2) if lg.blind_edge_pts is not None else None,
+                "model_prob": round(lg.model_prob, 4),
+                "ev": round(lg.ev, 4),
+                "button_guide": format_leg_button_instruction(lg),
+                "status_note": (
+                    "✅ 官方已开单关，可直出单关！"
+                    if (lg.single_allowed and lg.sp >= min_odds - 1e-9)
+                    else "🟢 单腿已100%达标就位（体彩未开该玩法单关，呈【一缺一】待配对状态，下方任一准买点冲线即可组2串1！）"
+                ),
+            }
+        )
+
+    hard_veto_keywords = (
+        "未核实权威基本面",
+        "逆势接飞刀",
+        "临盘逆向飞刀",
+        "临盘加速逆向砸盘飞刀",
+        "防线雪崩漏勺禁区",
+        "1-3分极浅盘禁区",
+        "13+分大深盘禁区",
+        "趋势与庄防双重背离",
+        "创造者全灭便秘禁区",
+    )
+
+    best_seed_per_market: Dict[Tuple[str, str], Tuple[Tuple[int, float, int, float], dict]] = {}
+    for lg in legs_pool:
+        if lg.market not in ("RFSF", "DXF") or lg.line is None:
+            continue
+        if (lg.code, lg.market) in ready_code_markets:
+            continue
+        c_obj = ctx_by_code.get(lg.code)
+        if c_obj is None or not c_obj.data_verified:
+            continue
+        if any(any(hk in vr for hk in hard_veto_keywords) for vr in lg.veto_reasons):
+            continue
+
+        min_req_override = 0.0
+        for vr in lg.veto_reasons:
+            if "双高罚球率买小禁区" in vr or "隔夜GTD盲窗高危禁区" in vr:
+                min_req_override = max(min_req_override, 3.0)
+
+        has_ext = (
+            (c_obj.ext_fair_spread_home is not None and math.isfinite(c_obj.ext_fair_spread_home))
+            if lg.market == "RFSF"
+            else (c_obj.ext_fair_total is not None and math.isfinite(c_obj.ext_fair_total))
+        )
+
+        if lg.league == "NBA":
+            water_slash_add = 1.0 if lg.sp < 1.69 else 0.0
+            std_add = (
+                0.5
+                if (
+                    (lg.market == "RFSF" and c_obj.ext_n_books >= 2 and c_obj.ext_book_std >= 1.1)
+                    or (lg.market == "DXF" and c_obj.ext_n_books >= 2 and c_obj.ext_book_std >= 1.2)
+                )
+                else 0.0
+            )
+            base_unslashed = (2.0 if lg.market == "RFSF" else 2.5) + std_add
+            if lg.blind_edge_pts is None or lg.blind_edge_pts >= 0.0:
+                blind_mode = "盲测同向"
+                req_edge = max(base_unslashed + water_slash_add, min_req_override)
+            elif (
+                (lg.market == "RFSF" and lg.blind_edge_pts >= -1.5)
+                or (lg.market == "DXF" and lg.blind_edge_pts >= -2.0)
+            ):
+                if has_ext and not (c_obj.ext_n_books >= 4 and c_obj.ext_book_std <= 0.35):
+                    continue
+                blind_mode = "多庄强共识通道"
+                req_edge = max(base_unslashed + 1.0 + water_slash_add, min_req_override)
+            else:
+                continue
+        else:
+            if lg.blind_edge_pts is not None and lg.blind_edge_pts < 0.5:
+                continue
+            blind_mode = "盲测同向"
+            base_unslashed = 3.0
+            req_edge = max(3.0, min_req_override)
+
+        catalysts: List[str] = []
+        if lg.pick_code == "RFSF_HOME" and "客B2B" in c_obj.b2b_tag:
+            catalysts.append("对手客场背靠背(客B2B)")
+        elif lg.pick_code == "RFSF_AWAY" and "主B2B" in c_obj.b2b_tag:
+            catalysts.append("对手主场背靠背(主B2B)")
+        elif c_obj.b2b_tag:
+            catalysts.append(f"赛程[{c_obj.b2b_tag}]")
+
+        if lg.market == "RFSF" and lg.opp_gtd_option_pts >= 1.2:
+            catalysts.append(f"对手核心挂GTD期权(+{lg.opp_gtd_option_pts:.1f}分，若官宣休战易直接冲线)")
+        if lg.sp < 1.69:
+            catalysts.append(f"体彩现压低水{lg.sp:.2f}(门槛+1分)；若升回1.70门槛立减1.0分")
+        if blind_mode == "多庄强共识通道" and lg.blind_edge_pts is not None:
+            catalysts.append(f"多庄强共识监控(盲测微偏{lg.blind_edge_pts:+.1f}分，已加+1分安全垫)")
+        elif lg.blind_edge_pts is not None and lg.blind_edge_pts >= 1.5:
+            catalysts.append(f"盲测基本面强支撑({lg.blind_edge_pts:+.1f}分)")
+
+        line_f = float(lg.line)
+        if has_ext and lg.ext_edge_pts is not None:
+            curr_edge = float(lg.ext_edge_pts)
+            shortfall = round(max(0.0, req_edge - curr_edge), 2)
+            # 过滤完全反向或差距过大(>2.8分)的无效死盘，只聚焦真正有希望冲线的准买点
+            if curr_edge < -0.6 or shortfall > 2.8:
+                continue
+            progress_pct = int(round(min(99.0, max(0.0, (curr_edge / max(req_edge, 0.1)) * 100.0))))
+
+            if lg.pick_code == "RFSF_HOME":
+                ext_now = float(c_obj.ext_fair_spread_home)
+                us_target = round(line_f - req_edge, 1)
+                cand_jc = _ceil_half_pt(ext_now + max(base_unslashed, min_req_override))
+                if c_obj.mu_margin_blind is not None and (c_obj.mu_margin_blind + cand_jc) < 0.0:
+                    cand_jc = _ceil_half_pt(ext_now + max(base_unslashed + 1.0, min_req_override))
+                curr_vs_ext = f"竞彩 {c_obj.home_team}{line_f:+.1f}@{lg.sp:.2f} vs 美盘 {c_obj.home_team}{ext_now:+.1f}"
+                if us_target < 0:
+                    trigger_us = f"美盘看好主队走强至 {c_obj.home_team}{us_target:+.1f} 及更深(主≤{us_target:+.1f})"
+                else:
+                    trigger_us = f"美盘看好主队走强至 {c_obj.home_team}{us_target:+.1f} 及更少受让(主≤{us_target:+.1f})"
+                if cand_jc < 0:
+                    trigger_jclq = f"竞彩主队让更少至 {c_obj.home_team}{cand_jc:+.1f} 及更浅(主≥{cand_jc:+.1f}, SP≥1.70)"
+                else:
+                    trigger_jclq = f"竞彩主队多受让至 {c_obj.home_team}{cand_jc:+.1f} 及更多(主≥{cand_jc:+.1f}, SP≥1.70)"
+            elif lg.pick_code == "RFSF_AWAY":
+                ext_now = float(c_obj.ext_fair_spread_home)
+                us_target = round(line_f + req_edge, 1)
+                cand_jc = _floor_half_pt(ext_now - max(base_unslashed, min_req_override))
+                if c_obj.mu_margin_blind is not None and -(c_obj.mu_margin_blind + cand_jc) < 0.0:
+                    cand_jc = _floor_half_pt(ext_now - max(base_unslashed + 1.0, min_req_override))
+                curr_vs_ext = f"竞彩 {c_obj.away_team}{-line_f:+.1f}(主{line_f:+.1f})@{lg.sp:.2f} vs 美盘 {c_obj.away_team}{-ext_now:+.1f}(主{ext_now:+.1f})"
+                if -us_target < 0:
+                    trigger_us = f"美盘看好客队走强至 {c_obj.away_team}{-us_target:+.1f}(主{us_target:+.1f}) 及更深"
+                else:
+                    trigger_us = f"美盘看好客队走强至 {c_obj.away_team}{-us_target:+.1f}(主{us_target:+.1f}) 及更少受让"
+                if -cand_jc < 0:
+                    trigger_jclq = f"竞彩客队让更少至 {c_obj.away_team}{-cand_jc:+.1f}(主{cand_jc:+.1f}) 及更浅(SP≥1.70)"
+                else:
+                    trigger_jclq = f"竞彩客队多受让至 {c_obj.away_team}{-cand_jc:+.1f}(主{cand_jc:+.1f}) 及更多(SP≥1.70)"
+            elif lg.pick_code == "DXF_OVER":
+                ext_now = float(c_obj.ext_fair_total)
+                us_target = round(line_f + req_edge, 1)
+                cand_jc = _floor_half_pt(ext_now - max(base_unslashed, min_req_override))
+                if c_obj.mu_total_blind is not None and (c_obj.mu_total_blind - cand_jc) < 0.0:
+                    cand_jc = _floor_half_pt(ext_now - max(base_unslashed + 1.0, min_req_override))
+                curr_vs_ext = f"竞彩大{line_f:.1f}@{lg.sp:.2f} vs 美盘{ext_now:.1f}"
+                trigger_us = f"美盘总分升至 ≥ {us_target:.1f}"
+                trigger_jclq = f"竞彩总分降至 ≤ {cand_jc:.1f}(SP≥1.70)"
+            else:  # DXF_UNDER
+                ext_now = float(c_obj.ext_fair_total)
+                us_target = round(line_f - req_edge, 1)
+                cand_jc = _ceil_half_pt(ext_now + max(base_unslashed, min_req_override))
+                if c_obj.mu_total_blind is not None and (cand_jc - c_obj.mu_total_blind) < 0.0:
+                    cand_jc = _ceil_half_pt(ext_now + max(base_unslashed + 1.0, min_req_override))
+                curr_vs_ext = f"竞彩小{line_f:.1f}@{lg.sp:.2f} vs 美盘{ext_now:.1f}"
+                trigger_us = f"美盘总分降至 ≤ {us_target:.1f}"
+                trigger_jclq = f"竞彩总分升至 ≥ {cand_jc:.1f}(SP≥1.70)"
+
+            item = {
+                "key": f"{lg.code}:{lg.pick_code}",
+                "status": "SNIPER_NEAR" if shortfall <= 0.5 else "WATCHING",
+                "code": lg.code,
+                "league": lg.league,
+                "matchup": lg.matchup,
+                "b2b_tag": c_obj.b2b_tag,
+                "market": lg.market,
+                "pick_code": lg.pick_code,
+                "pick_label": lg.pick_label,
+                "line": line_f,
+                "sp": lg.sp,
+                "curr_vs_ext": curr_vs_ext,
+                "current_edge_pts": round(curr_edge, 2),
+                "req_edge_pts": round(req_edge, 2),
+                "shortfall_pts": shortfall,
+                "progress_pct": progress_pct,
+                "us_target_line": us_target,
+                "jclq_target_line": cand_jc,
+                "trigger_us": trigger_us,
+                "trigger_jclq": trigger_jclq,
+                "trigger_formula": f"① {trigger_us}；或 ② {trigger_jclq}",
+                "catalyst_note": " ｜ ".join(catalysts) if catalysts else "紧盯晚间美盘主力资金流向与首发名单",
+                "button_guide": format_leg_button_instruction(lg),
+            }
+            sort_key = (0, shortfall, 0 if lg.market == "RFSF" else 1, -(lg.blind_edge_pts or 0.0))
+        else:
+            # 美盘尚未挂牌（典型如背靠背球队等待下午伤病报告）：若盲测模型已发现 >= 0.8 分先发优势，提前预埋开盘伏击线！
+            if lg.league != "NBA" or lg.blind_edge_pts is None or lg.blind_edge_pts < 0.8:
+                continue
+            if lg.pick_code == "RFSF_HOME":
+                us_target = round(line_f - req_edge, 1)
+                trigger_us = f"下午美盘首开 {c_obj.home_team}{us_target:+.1f} 及更优(主≤{us_target:+.1f})"
+                curr_vs_ext = f"竞彩早盘 {c_obj.home_team}{line_f:+.1f}@{lg.sp:.2f} vs 美盘待开"
+            elif lg.pick_code == "RFSF_AWAY":
+                us_target = round(line_f + req_edge, 1)
+                trigger_us = f"下午美盘首开 {c_obj.away_team}{-us_target:+.1f}(主{us_target:+.1f}) 及更优"
+                curr_vs_ext = f"竞彩早盘 {c_obj.away_team}{-line_f:+.1f}@{lg.sp:.2f} vs 美盘待开"
+            elif lg.pick_code == "DXF_OVER":
+                us_target = round(line_f + req_edge, 1)
+                trigger_us = f"下午美盘总分首开 ≥ {us_target:.1f}"
+                curr_vs_ext = f"竞彩早盘大{line_f:.1f}@{lg.sp:.2f} vs 美盘待开"
+            else:
+                us_target = round(line_f - req_edge, 1)
+                trigger_us = f"下午美盘总分首开 ≤ {us_target:.1f}"
+                curr_vs_ext = f"竞彩早盘小{line_f:.1f}@{lg.sp:.2f} vs 美盘待开"
+
+            item = {
+                "key": f"{lg.code}:{lg.pick_code}",
+                "status": "WAIT_US_OPEN",
+                "code": lg.code,
+                "league": lg.league,
+                "matchup": lg.matchup,
+                "b2b_tag": c_obj.b2b_tag,
+                "market": lg.market,
+                "pick_code": lg.pick_code,
+                "pick_label": lg.pick_label,
+                "line": line_f,
+                "sp": lg.sp,
+                "curr_vs_ext": curr_vs_ext,
+                "current_edge_pts": None,
+                "req_edge_pts": round(req_edge, 2),
+                "shortfall_pts": round(req_edge, 2),
+                "progress_pct": 0,
+                "us_target_line": us_target,
+                "jclq_target_line": None,
+                "trigger_us": trigger_us,
+                "trigger_jclq": "待美盘首开定锚",
+                "trigger_formula": f"⏳ 【待美盘首开伏击】盲测领先 {lg.blind_edge_pts:+.1f} 分，{trigger_us} 即刻触发买点！",
+                "catalyst_note": " ｜ ".join(catalysts) if catalysts else "背靠背球队待交伤病名单，紧盯下午美盘首开裂口",
+                "button_guide": format_leg_button_instruction(lg),
+            }
+            sort_key = (1, round(req_edge - min(lg.blind_edge_pts, req_edge), 2), 0 if lg.market == "RFSF" else 1, -lg.blind_edge_pts)
+
+        mk_pair = (lg.code, lg.market)
+        prev_best = best_seed_per_market.get(mk_pair)
+        if prev_best is None or sort_key < prev_best[0]:
+            best_seed_per_market[mk_pair] = (sort_key, item)
+
+    ranked_seeds = sorted(best_seed_per_market.values(), key=lambda x: x[0])
+    sniper_watchlist = [it for _, it in ranked_seeds[:max_watch_items]]
+    return {
+        "ready_single_legs": ready_single_legs,
+        "sniper_watchlist": sniper_watchlist,
+    }
 
 
 def optimize_tickets_over_min_odds(
@@ -994,12 +1334,21 @@ def optimize_tickets_over_min_odds(
                 f"严格执行空仓观望（0.00U），拒绝强行凑单送抽水！"
             )
 
+    buy_watchlist = build_buy_trigger_watchlist(
+        contexts=contexts,
+        min_odds=min_odds,
+        nba_only=nba_only,
+        max_watch_items=5,
+        precomputed_legs=all_legs,
+    )
+
     return {
-        "version": "3.3",
+        "version": "3.6",
         "min_odds": min_odds,
         "verdict": verdict,
         "pass_reason": pass_reason,
         "blocked_single_legs": blocked_by_no_single_rule,
+        "buy_watchlist": buy_watchlist,
         "all_legs": all_legs,
         "valid_legs": valid_legs,
         "qualified_legs": qualified_legs,

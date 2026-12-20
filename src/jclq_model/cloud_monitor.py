@@ -1,18 +1,11 @@
-"""竞彩篮球（JCLQ V3.4）云端自动盯盘、双源热备、全维异动比对、临盘3分钟高频冲刺雷达与 SMTP 邮件告警引擎。
+"""竞彩篮球（JCLQ V3.6）云端自动盯盘、明确可能买点狙击沙盘、零小联赛噪音过滤、双源热备与临盘3分钟冲刺雷达。
 
 专为 GitHub Actions 定时任务与本地无人值守盯盘设计：
 1. 双源互备实时抓取竞彩全玩法盘口 + 官方单关白名单（主源 cpbao.com，热备 500.com，双源皆挂时主动发异常告警邮件，绝不静默失联）；
 2. 聚合 6 大持牌美盘去水共识 + ESPN 30 队实时伤停（含正文 shortComment 真实伤情校正与全量核心球员逐人状态比对，库里/东契奇零截断遗漏）；
-3. 与上一次持久化状态（`data/monitor_state/last_monitor_state.json`）做逐场精细比对，仅在发生**高价值异动**时发信（零垃圾邮件骚扰）：
-   - 🎯 推荐状态变化（新出现达标正 EV 主推票 / 推荐组合切换）；
-   - 🚨 紧急撤单避险预警（同档期已推达标票因临场伤停或逆向跳水退回 PASS 空仓，邮件标题置顶标红）；
-   - 🔥 体彩砍水即将缩盘·黄金抢盘警报（外围仍领先 >= 1.5 分时，体彩单边猛砍水位 >= 0.05 且尚未调盘）；
-   - 🚨 竞彩调盘或调水异动（让分/大小分盘口变动 >= 1.0 分，或让分/大小分 SP 水位跳动 >= 0.05）；
-   - 📈 外围多庄共识急动或突破准入线（美盘让分变动 >= 1.0 分 / 总分 >= 1.5 分，或未砍水让分滞后 >= 1.8 分 / 总分滞后 >= 2.2 分）；
-   - 🏥 在售 NBA 全量核心轮换伤停状态逐人突变（新增 Out / GTD 升级 Probable / 降级 Out 等）；
-   - ⏰ 动态识别工作日(21:36)与周末(22:36/23:00)真实停售时间，在距停售前 6-38 分钟黄金窗口每日必发 1 封终审定稿邮件；
-   - 🏆 每日新盘上架首扫时，自动核对昨日云端主推票终场比分与红黑战报；
-4. 支持 `--sprint-until-cutoff` 临盘高频冲刺守护模式：模型仅在启动时拟合 1 次，随后在单容器内每 3 分钟秒级重扫盘口与伤停直至停售前 5 分钟，彻底绕开 GitHub Actions 排队延迟！
+3. V3.6【明确可能买点狙击沙盘】：每封邮件直观展示『🟢 已达标就位单腿（一缺一待配对）』与『🎯 Top 5 重点盯防准买点种子 + 距买点还差几分 + 白纸黑字美盘/竞彩精确触发价格线 + 背靠背/GTD 催化因子』；
+4. V3.6【高信噪比降噪引擎】：当在售 NBA >= 4 场时 100% 物理静音非 NBA 小联赛盘水波动，并彻底过滤 0 错价死盘的 0.05 常规调水噪音与深度负 EV (-15%) 强买备选误导框，仅在正式买点成型、一缺一铁腿就位、准买点进入 <=0.5 分临门一脚区、体彩砍水即将缩盘、NBA 核心伤停突变或主盘显著移盘时精准告警；
+5. 支持 `--sprint-until-cutoff` 临盘每 3 分钟高频冲刺 + `--git-checkpoint` 发信即时 Git 状态落盘（中途取消任务零状态丢失）。
 """
 
 from __future__ import annotations
@@ -24,6 +17,7 @@ import os
 import re
 import smtplib
 import ssl
+import subprocess
 import time
 from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
@@ -446,7 +440,7 @@ def summarize_match_market_diagnosis(m: dict) -> str:
 
 
 def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], str]:
-    """对比前后两次盯盘快照，返回 `(异动描述列表, 邮件标题标签)`。"""
+    """对比前后两次盯盘快照，返回 `(高价值买点异动列表, 邮件标题标签)`（V3.6 零小联赛噪音 & 准买点靶心追踪版）。"""
     changes: List[str] = []
     if curr.get("n_on_sale", 0) == 0:
         return [], ""
@@ -455,15 +449,39 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
     curr_m = curr.get("matches", {})
     is_new_slate_day = bool(prev_m) and (len(set(curr_m.keys()) & set(prev_m.keys())) == 0)
 
+    n_nba_curr = sum(1 for m in curr_m.values() if m.get("league") == "NBA")
+    use_nba_only = bool(curr.get("nba_only", n_nba_curr >= 4))
+    curr_wl = curr.get("buy_watchlist") or {}
+    curr_ready = curr_wl.get("ready_single_legs") or []
+    curr_sniper = curr_wl.get("sniper_watchlist") or []
+
     # 首次建档或跨日全新档期上架（避免把昨日已完赛方案误报成“撤单预警”！）
     if not prev or prev.get("n_on_sale", 0) == 0 or is_new_slate_day:
         yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
         if yest_note:
             changes.append(yest_note)
-        n_nba = sum(1 for m in curr_m.values() if m["league"] == "NBA")
-        changes.append(f"🆕 新一轮竞彩篮球开盘上架：当前在售 {curr['n_on_sale']} 场（其中 NBA {n_nba} 场）")
+        changes.append(f"🆕 新一轮竞彩篮球开盘上架：当前在售 {curr['n_on_sale']} 场（其中 NBA {n_nba_curr} 场）")
         if curr["strict"]["signature"] != "PASS":
-            changes.append(f"🎯 首扫即发现 V3.4 严格达标主推票：{curr['strict']['summary']}")
+            changes.append(f"🎯 首扫即发现 V3.6 严格达标主推票：{curr['strict']['summary']}")
+        else:
+            if curr_ready:
+                r0 = curr_ready[0]
+                changes.append(
+                    f"🟢 首扫已就位 {len(curr_ready)} 条【一缺一】达标铁腿：{r0['code']} {r0['matchup']} "
+                    f"{r0['market']} {r0['pick_label']} @{r0['sp']:.2f}（静候第2腿冲线即可配对 2串1）"
+                )
+            if curr_sniper:
+                s0 = curr_sniper[0]
+                if s0.get("status") != "WAIT_US_OPEN":
+                    changes.append(
+                        f"🎯 今日头号准买点靶心：{s0['code']} {s0['matchup']} {s0['pick_label']} @{s0['sp']:.2f} "
+                        f"（距买点还差 {s0['shortfall_pts']:.1f} 分 ｜ 触发条件：{s0['trigger_formula']}）"
+                    )
+                else:
+                    changes.append(
+                        f"⏳ 今日头号待开盘伏击靶心：{s0['code']} {s0['matchup']} {s0['pick_label']} @{s0['sp']:.2f} "
+                        f"（{s0['trigger_formula']}）"
+                    )
         curr["last_final_digest_date"] = ""
         return changes, "新盘上架初扫"
 
@@ -473,33 +491,77 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
     urgent_withdraw = False
     if prev_sig != curr_sig:
         if prev_sig == "PASS" and curr_sig != "PASS":
-            changes.append(f"🎯 【重磅】新出现 V3.4 严格达标推荐票：{curr['strict']['summary']}")
+            changes.append(f"🎯 【重磅买点成型】新出现 V3.6 严格达标推荐票：{curr['strict']['summary']}")
         elif prev_sig != "PASS" and curr_sig == "PASS":
             urgent_withdraw = True
             changes.append("🚨 【紧急撤单/避险预警】原严格达标票因临场伤停突变或盘口逆向跳水已跌破准入红线，当前退回 PASS 空仓（尚未打票请勿出票）！")
         else:
             changes.append(f"🔄 【主推切换】严格主推组合已更新为：{curr['strict']['summary']}")
 
-    # 2. 逐场检查竞彩调盘/砍水抢盘倒计时、美盘急拉/急砸、让分与大小分错价、全量球星伤停逐人突变
-    new_codes = [m["code"] for mk, m in curr_m.items() if mk not in prev_m]
+    # 1B. V3.6 买点沙盘状态跃迁：『一缺一』新铁腿就位 & 准买点闯入 <=0.5 分临门一脚狙击区
+    prev_wl = prev.get("buy_watchlist") or {}
+    prev_ready_map = {r["key"]: r for r in (prev_wl.get("ready_single_legs") or []) if isinstance(r, dict) and "key" in r}
+    curr_ready_map = {r["key"]: r for r in curr_ready if isinstance(r, dict) and "key" in r}
+    buy_radar_upgraded = False
+
+    if curr_sig == "PASS":
+        for rk, r_item in curr_ready_map.items():
+            if rk not in prev_ready_map:
+                buy_radar_upgraded = True
+                changes.append(
+                    f"🟢 [一缺一铁腿就位] {r_item['code']} {r_item['matchup']} {r_item['market']} {r_item['pick_label']} "
+                    f"@{r_item['sp']:.2f} 已100%达标（外围优势 {r_item.get('ext_edge_pts') or 0.0:+.1f} 分），静候第2条准买点冲线配对 2串1！"
+                )
+        if prev_sig == "PASS":
+            for rk, r_old in prev_ready_map.items():
+                if rk not in curr_ready_map:
+                    changes.append(
+                        f"⚠️ [一缺一单腿退坡] 原已就位单腿 {r_old['code']} {r_old['matchup']} {r_old['pick_label']} 因盘口收拢暂退回准买点观察区"
+                    )
+
+    prev_sniper_map = {s["key"]: s for s in (prev_wl.get("sniper_watchlist") or []) if isinstance(s, dict) and "key" in s}
+    for s_item in curr_sniper:
+        if not isinstance(s_item, dict):
+            continue
+        sf_now = s_item.get("shortfall_pts")
+        if s_item.get("status") == "SNIPER_NEAR" and sf_now is not None and sf_now <= 0.5:
+            p_s = prev_sniper_map.get(s_item["key"])
+            prev_sf = p_s.get("shortfall_pts") if (p_s and p_s.get("status") != "WAIT_US_OPEN") else 9.9
+            if prev_sf is None or prev_sf > 0.5:
+                buy_radar_upgraded = True
+                changes.append(
+                    f"🎯 [临门一脚准买点预警] {s_item['code']} {s_item['matchup']} {s_item['market']} {s_item['pick_label']} "
+                    f"@{s_item['sp']:.2f} 距正式买点仅差 {sf_now:.1f} 分（{s_item['curr_vs_ext']}）！冲线条件：{s_item['trigger_formula']}"
+                )
+
+    # 2. 逐场检查（当 NBA >= 4 场启用 nba_only 时，100% 物理屏蔽德篮/西篮/欧篮等非 NBA 小联赛异动垃圾邮件！）
+    new_codes = [
+        m["code"]
+        for mk, m in curr_m.items()
+        if mk not in prev_m and (not use_nba_only or m.get("league") == "NBA")
+    ]
     if new_codes:
-        changes.append(f"➕ 新增开售场次：{', '.join(new_codes)}")
+        changes.append(f"➕ 新增开售主力场次：{', '.join(new_codes)}")
 
     rush_lock_triggered = False
     for mk, cm in curr_m.items():
         pm = prev_m.get(mk)
         if not pm:
             continue
-        label = f"{cm['code']} {cm['matchup']}"
-        # 保留当日首次观测到的竞彩早盘基准线，用于全天累计归因
+        # 始终维护早盘基准线与市场诊断摘要
         if cm.get("open_jclq_spread") is None:
             cm["open_jclq_spread"] = pm.get("open_jclq_spread", pm.get("jclq_spread"))
         if cm.get("open_jclq_total") is None:
             cm["open_jclq_total"] = pm.get("open_jclq_total", pm.get("jclq_total"))
+        cm["market_diagnosis"] = summarize_match_market_diagnosis(cm)
 
+        if use_nba_only and cm.get("league") != "NBA":
+            continue
+
+        label = f"{cm['code']} {cm['matchup']}"
         p_diffs = _compute_player_injury_diffs(pm, cm)
 
-        # 2A. 竞彩让分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + “先砍水即将缩盘”黄金抢盘检测（附原因剖析）
+        # 2A. 竞彩让分调盘 >= 1.0 分 + “先砍水即将缩盘”抢盘警报 / “升水解锁低门槛”利好（彻底静音 0 错价常规 0.05 调水噪音！）
         sp_line_unchanged = (
             cm.get("jclq_spread") is not None
             and pm.get("jclq_spread") is not None
@@ -529,11 +591,14 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
                         f"🔥 [体彩砍水即将缩盘·抢盘倒计时] {label}：{s_name}从 {pm[k_sp]:.2f} 猛砍至 {cm[k_sp]:.2f} "
                         f"且盘口暂未动（外围仍领先 {side_edge:+.1f} 分） ｜ 【原因剖析】美盘大幅领先迫使体彩先砍水控赔，极可能 15-30 分钟内正式缩盘！"
                     )
-                else:
-                    why_w = _explain_jclq_spread_or_water_reason(pm, cm, p_diffs, is_water_only=True)
-                    changes.append(f"💧 [竞彩让分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f} ｜ {why_w}")
+                elif sp_line_unchanged and pm[k_sp] < 1.69 and cm[k_sp] >= 1.70 and side_edge >= 1.3:
+                    buy_radar_upgraded = True
+                    changes.append(
+                        f"🟢 [体彩升水解锁标准门槛] {label}：{s_name}从砍水防线 {pm[k_sp]:.2f} 回升至 {cm[k_sp]:.2f} "
+                        f"（当前外围优势 {side_edge:+.1f} 分，准入门槛立降 1.0 分至 2.0 分）！"
+                    )
 
-        # 2B. 竞彩大小分调盘 >= 1.0 分 或 水位跳动 >= 0.05 + 大小分砍水抢盘检测（附原因剖析）
+        # 2B. 竞彩大小分调线与砍水抢盘检测（静音无错价死盘的 0.05 水位微抖与 <1.5分 平盘微调）
         tot_line_unchanged = (
             cm.get("jclq_total") is not None
             and pm.get("jclq_total") is not None
@@ -541,7 +606,9 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
         )
         if cm.get("jclq_total") is not None and pm.get("jclq_total") is not None:
             dtot = cm["jclq_total"] - pm["jclq_total"]
-            if abs(dtot) >= 0.95:
+            curr_t_gap = abs((cm.get("ext_fair_total") or cm["jclq_total"]) - cm["jclq_total"])
+            prev_t_gap = abs((pm.get("ext_fair_total") or pm["jclq_total"]) - pm["jclq_total"])
+            if abs(dtot) >= 1.45 or (abs(dtot) >= 0.95 and (curr_t_gap >= 1.5 or prev_t_gap >= 1.5 or cm.get("ext_fair_total") is None)):
                 why_tot = _explain_jclq_total_reason(pm, cm, p_diffs, is_water_only=False)
                 changes.append(
                     f"🚨 [竞彩调总分] {label}：总分线从 {pm['jclq_total']:.1f} 调整为 {cm['jclq_total']:.1f} ({dtot:+.1f}分) ｜ {why_tot}"
@@ -563,24 +630,33 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
                         f"🔥 [体彩总分砍水即将调线·抢盘警报] {label}：{s_name}从 {pm[k_sp]:.2f} 猛砍至 {cm[k_sp]:.2f} "
                         f"且总分线 {cm['jclq_total']:.1f} 暂未动（外围差 {side_edge:+.1f} 分） ｜ 【原因剖析】体彩已启动砍水防线，即将跟随美盘调高/调低总分线！"
                     )
-                else:
-                    why_tw = _explain_jclq_total_reason(pm, cm, p_diffs, is_water_only=True)
-                    changes.append(f"💧 [竞彩总分调水] {label}：{s_name} 从 {pm[k_sp]:.2f} 变为 {cm[k_sp]:.2f} ｜ {why_tw}")
+                elif tot_line_unchanged and pm[k_sp] < 1.69 and cm[k_sp] >= 1.70 and side_edge >= 1.8:
+                    buy_radar_upgraded = True
+                    changes.append(
+                        f"🟢 [体彩总分升水解锁标准门槛] {label}：{s_name}从 {pm[k_sp]:.2f} 回升至 {cm[k_sp]:.2f} "
+                        f"（当前外围优势 {side_edge:+.1f} 分，总分准入门槛立降至 2.5 分）！"
+                    )
 
-        # 2C. 美盘首次挂牌开盘（针对背靠背延迟开盘场次）或外围多庄共识急动（附原因剖析）
+        # 2C. 美盘首次挂牌开盘（仅在开盘裂口 >= 1.5 分或总分裂口 >= 2.0 分时告警，0 裂口贴合开盘静默存档）或外围多庄共识急动
         if pm.get("ext_fair_spread") is None and cm.get("ext_fair_spread") is not None:
             jc_s = cm.get("jclq_spread")
             gap_open = (jc_s - cm["ext_fair_spread"]) if jc_s is not None else 0.0
-            b2b_s = f"（涉{cm.get('b2b_tag')}赛程与最新伤停定价）" if cm.get("b2b_tag") else ""
-            gap_verdict = (
-                f"一开盘即与竞彩({jc_s:+.1f})产生 {abs(gap_open):.1f} 分显著裂口！"
-                if abs(gap_open) >= 1.5
-                else f"与竞彩早盘({jc_s})基本吻合（差 {abs(gap_open):.1f} 分）"
+            tot_gap_open = (
+                abs((cm.get("ext_fair_total") or 0.0) - cm["jclq_total"])
+                if (cm.get("jclq_total") is not None and cm.get("ext_fair_total") is not None)
+                else 0.0
             )
-            changes.append(
-                f"🆕 [美盘正式开盘落位] {label}：{cm.get('ext_n_books', 1)}家美盘首次挂出主让 {cm['ext_fair_spread']:+.1f} / "
-                f"总分 {cm.get('ext_fair_total') or '-'} ｜ 【原因剖析】背靠背/早盘待定场次正式定价落位{b2b_s}，{gap_verdict}"
-            )
+            if abs(gap_open) >= 1.5 or tot_gap_open >= 2.0:
+                b2b_s = f"（涉{cm.get('b2b_tag')}赛程与最新伤停定价）" if cm.get("b2b_tag") else ""
+                gap_verdict = (
+                    f"一开盘即与竞彩({jc_s:+.1f})产生 {abs(gap_open):.1f} 分显著裂口！"
+                    if abs(gap_open) >= 1.5
+                    else f"总分首开与竞彩({cm.get('jclq_total')})产生 {tot_gap_open:.1f} 分显著裂口！"
+                )
+                changes.append(
+                    f"🆕 [美盘正式开盘落位] {label}：{cm.get('ext_n_books', 1)}家美盘首次挂出主让 {cm['ext_fair_spread']:+.1f} / "
+                    f"总分 {cm.get('ext_fair_total') or '-'} ｜ 【原因剖析】背靠背/早盘待定场次正式定价落位{b2b_s}，{gap_verdict}"
+                )
         elif cm.get("ext_fair_spread") is not None and pm.get("ext_fair_spread") is not None:
             desp = cm["ext_fair_spread"] - pm["ext_fair_spread"]
             if abs(desp) >= 0.95:
@@ -592,7 +668,9 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
 
         if cm.get("ext_fair_total") is not None and pm.get("ext_fair_total") is not None:
             detot = cm["ext_fair_total"] - pm["ext_fair_total"]
-            if abs(detot) >= 1.45:
+            curr_tg = abs(cm["ext_fair_total"] - (cm.get("jclq_total") or cm["ext_fair_total"]))
+            prev_tg = abs(pm["ext_fair_total"] - (pm.get("jclq_total") or pm["ext_fair_total"]))
+            if abs(detot) >= 1.95 or (abs(detot) >= 1.45 and (curr_tg >= 1.8 or prev_tg >= 1.8)):
                 why_ust = _explain_us_move_reason(pm, cm, p_diffs, is_total=True)
                 changes.append(
                     f"📈 [美盘总分异动] {label}：外围公允总分从 {pm['ext_fair_total']:.1f} 移至 {cm['ext_fair_total']:.1f} "
@@ -616,9 +694,7 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
             else:
                 changes.append(f"🏥 [伤停状态变更] {label}：{p_diffs[0]}")
 
-        cm["market_diagnosis"] = summarize_match_market_diagnosis(cm)
-
-    # 3. 动态识别工作日 (21:36) 与周末 (22:36/23:00) 真实停售时间，在停售前 4-38 分钟黄金窗口每日必发 1 封终审定稿
+    # 3. 动态识别工作日 (21:36) 与周末 (22:36/23:00) 真实停售时间，在停售前 3-38 分钟黄金窗口每日必发 1 封终审定稿
     scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
     today_tag = scan_dt.strftime("%Y-%m-%d")
     already_sent_final = (prev.get("last_final_digest_date") == today_tag)
@@ -627,7 +703,6 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
     if mins_to_cutoff is not None:
         is_golden_window = (3.0 <= mins_to_cutoff <= 38.0)
     else:
-        # 若测试桩未填完整日期格式，回退按星期判断（周一~周五 21:00-21:33，周六~周日 22:00-22:55）
         if scan_dt.weekday() in (5, 6):
             is_golden_window = (scan_dt.hour == 22 and 0 <= scan_dt.minute <= 55)
         else:
@@ -643,52 +718,89 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
     if urgent_withdraw:
         tag = "🚨紧急撤单预警"
     elif prev_sig != curr_sig:
-        tag = "🎯重磅推荐异动"
+        tag = "🎯正式买点触发"
     elif rush_lock_triggered:
         tag = "🔥体彩砍水抢盘警报"
+    elif buy_radar_upgraded:
+        tag = "🎯准买点狙击预警"
     elif changes:
-        tag = "盘口与伤停异动"
+        tag = "主力盘口与伤停异动"
     else:
         tag = ""
     return changes, tag
 
 
 def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, str, str]:
-    """构建手机端清晰易读的 HTML + 纯文本双格式盯盘邮件。"""
+    """构建手机端清晰易读的 HTML + 纯文本双格式盯盘邮件（V3.6 明确可能买点狙击沙盘版）。"""
     strict = curr["strict"]
     mb = curr["must_bet"]
     src_note = curr.get("jclq_source", "cpbao.com")
-    subject_verdict = (
-        f"主推 {strict['mode']} ({strict['effective_odds']:.2f}x)"
-        if strict["signature"] != "PASS"
-        else f"严格PASS | 应急备选 {mb['effective_odds']:.2f}x"
-        if mb["signature"] != "PASS"
-        else "全盘PASS观望"
-    )
+    wl = curr.get("buy_watchlist") or {}
+    ready_legs = wl.get("ready_single_legs") or []
+    sniper_list = wl.get("sniper_watchlist") or []
+
+    # 邮件标题彻底摒弃负 EV 应急备选误导，直击当前买点进度！
+    if strict["signature"] != "PASS":
+        subject_verdict = f"✅正式买点 {strict['mode']} ({strict['effective_odds']:.2f}x)"
+    elif ready_legs:
+        subject_verdict = f"严格PASS | 🟢已就位{len(ready_legs)}腿(一缺一)"
+    elif sniper_list and sniper_list[0].get("status") != "WAIT_US_OPEN":
+        subject_verdict = f"严格PASS | 🎯头号准买点差{sniper_list[0]['shortfall_pts']:.1f}分"
+    else:
+        subject_verdict = "严格PASS观望"
     subject = f"【竞彩篮球盯盘·{tag}】{subject_verdict} ({curr['scan_time_cst'][:16]})"
 
+    # 仅在 MustBet 组合综合期望接近保本（EV >= -4.5%）时才展示应急参考，彻底屏蔽 -15% 深度负 EV 垃圾单！
+    mb_ev = float(mb.get("ev", 0.0) or 0.0)
+    show_mb_box = (strict["signature"] == "PASS" and mb["signature"] != "PASS" and mb_ev >= -0.045)
+
     txt_lines = [
-        f"=== 竞彩篮球 V3.4 云端盯盘通知 ({curr['scan_time_cst']}) ===",
+        f"=== 竞彩篮球 V3.6 云端买点狙击雷达 ({curr['scan_time_cst']}) ===",
         f"当前在售：{curr['n_on_sale']} 场 | 竞彩数据源：{src_note}",
         "",
         "【一、本次触发异动明细】",
     ]
     for c in changes:
         txt_lines.append(f"  * {c}")
-    txt_lines.extend(["", "【二、V3.4 严格正 EV 决策】"])
+    txt_lines.extend(["", "【二、V3.6 严格正 EV 当前决策】"])
     if strict["signature"] != "PASS":
-        txt_lines.append(f"  ✅ 正式出单：{strict['tier']}级 ({strict['stake_units']:.2f}U) | 赔率 {strict['effective_odds']:.2f}x | {strict['summary']}")
+        txt_lines.append(f"  ✅ 正式买点已触发：{strict['tier']}级 ({strict['stake_units']:.2f}U) | 赔率 {strict['effective_odds']:.2f}x | {strict['summary']}")
         txt_lines.append(f"  {strict['punch_guide']}")
         txt_lines.append(f"  撤单红线：{strict['clv_redline']}")
     else:
-        txt_lines.append(f"  🛑 空仓观望 (0.00U)：{strict['summary']}")
-        if mb["signature"] != "PASS":
-            txt_lines.extend([
-                "",
-                "【三、若今日必买：MustBet 零红队轻仓应急最优单 (C级 0.25U)】",
-                f"  💡 备选方案：赔率 {mb['effective_odds']:.2f}x | {mb['summary']}",
-                f"  {mb['punch_guide']}",
-            ])
+        txt_lines.append(f"  🛑 当前暂未成单 (PASS · 0.00U)：{strict['summary']}")
+
+    txt_lines.extend(["", "【三、🎯 今日明确可能买点狙击沙盘（何时出手一目了然）】"])
+    if ready_legs:
+        txt_lines.append("  [🟢 已100%达标就位单腿（一缺一待配对）]")
+        for r in ready_legs:
+            txt_lines.append(
+                f"    - {r['code']} {r['matchup']} → {r['market']} {r['pick_label']} @{r['sp']:.2f} "
+                f"(外围优 {r.get('ext_edge_pts') or 0.0:+.1f}分 / 胜率 {r['model_prob']*100:.1f}%) ｜ {r['status_note']}"
+            )
+    if sniper_list:
+        txt_lines.append("  [🎯 重点盯防可能买点 & 白纸黑字触发价格线]")
+        for idx, s in enumerate(sniper_list, 1):
+            gap_str = (
+                f"距买点差 {s['shortfall_pts']:.1f} 分 (进度{s['progress_pct']}%)"
+                if s.get("status") != "WAIT_US_OPEN"
+                else "⏳ 待下午美盘首开定锚"
+            )
+            txt_lines.append(
+                f"    #{idx} {s['code']} {s['matchup']} → 【{s['market']} {s['pick_label']} @{s['sp']:.2f}】({s['curr_vs_ext']}) ｜ {gap_str}"
+            )
+            txt_lines.append(f"       👉 明确买点触发线：{s['trigger_formula']}")
+            txt_lines.append(f"       ⚡ 催化关注：{s['catalyst_note']}")
+    if not ready_legs and not sniper_list and strict["signature"] == "PASS":
+        txt_lines.append("  * 当前在售 NBA 场次竞彩与美盘高度贴合且无近距离准买点种子，建议安心空仓休息。")
+
+    if show_mb_box:
+        txt_lines.extend([
+            "",
+            f"【四、准保本零红队轻仓备选 (C级 0.25U · EV={mb_ev*100:+.1f}%)】",
+            f"  💡 备选方案：赔率 {mb['effective_odds']:.2f}x | {mb['summary']}",
+            f"  {mb['punch_guide']}",
+        ])
 
     chg_li = "".join(f"<li style='margin:6px 0;'>{html.escape(c)}</li>" for c in changes)
     if strict["signature"] != "PASS":
@@ -700,7 +812,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         )
         strict_box = f"""
         <div style="background:#ecfdf5;border-left:5px solid #059669;padding:12px 16px;margin:14px 0;border-radius:6px;">
-          <h3 style="margin:0 0 8px 0;color:#065f46;">✅ V3.4 严格正 EV 主推票（{strict['tier']} 级 · 建议 {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍）</h3>
+          <h3 style="margin:0 0 8px 0;color:#065f46;">✅ V3.6 正式买点已触发！（{strict['tier']} 级 · 建议 {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍）</h3>
           <ul style="margin:6px 0;padding-left:20px;">{legs_html}</ul>
           <p style="margin:8px 0;background:#fff7ed;padding:8px 10px;border:1px dashed #ea580c;border-radius:4px;color:#9a3412;font-size:14px;">
             {html.escape(strict['punch_guide'])}
@@ -709,31 +821,111 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         </div>
         """
     else:
-        mb_html = ""
-        if mb["signature"] != "PASS":
-            mb_legs = "".join(
-                f"<li><b>{html.escape(lg['code'])} {html.escape(lg['matchup'])}</b> → "
-                f"<b>{html.escape(lg['market'])} {html.escape(lg['pick_label'])} @ {lg['sp']:.2f}</b> "
-                f"(胜率 {lg['prob']*100:.1f}%, 外围差 {lg['ext_edge'] if lg['ext_edge'] is not None else '-'} 分)</li>"
-                for lg in mb["legs"]
-            )
-            mb_html = f"""
-            <div style="background:#eff6ff;border-left:5px solid #2563eb;padding:12px 16px;margin:14px 0;border-radius:6px;">
-              <h3 style="margin:0 0 8px 0;color:#1e40af;">💡 MustBet 零红队应急最优备选（C 级轻仓 0.25U · {mb['effective_odds']:.2f} 倍）</h3>
-              <p style="margin:4px 0;font-size:13px;color:#4b5563;">注：仅在你决定今日不出空仓时采用，已100%剔除全部红队禁区与体彩砍水陷阱：</p>
-              <ul style="margin:6px 0;padding-left:20px;">{mb_legs}</ul>
-              <p style="margin:8px 0;background:#fff7ed;padding:8px 10px;border:1px dashed #ea580c;border-radius:4px;color:#9a3412;font-size:14px;">
-                {html.escape(mb['punch_guide'])}
-              </p>
-            </div>
-            """
         strict_box = f"""
         <div style="background:#fef2f2;border-left:5px solid #dc2626;padding:12px 16px;margin:14px 0;border-radius:6px;">
-          <h3 style="margin:0 0 6px 0;color:#991b1b;">🛑 V3.4 严格模式决策：空仓观望（PASS · 0.00U）</h3>
+          <h3 style="margin:0 0 6px 0;color:#991b1b;">🛑 当前时刻决策：暂未成单，空仓等待下方买点触发（PASS · 0.00U）</h3>
           <p style="margin:0;font-size:13px;color:#374151;">{html.escape(strict['summary'])}</p>
         </div>
-        {mb_html}
         """
+
+    # 构建 V3.6 核心组件：🎯 今日明确可能买点狙击沙盘 HTML
+    ready_html = ""
+    if ready_legs and strict["signature"] == "PASS":
+        r_items_html = "".join(
+            f"<li style='margin:6px 0;'>"
+            f"<b>{html.escape(r['code'])} {html.escape(r['matchup'])}</b> → "
+            f"<span style='color:#047857;font-weight:bold;'>{html.escape(r['market'])} {html.escape(r['pick_label'])} @ {r['sp']:.2f}</span> "
+            f"（外围已领先 <b>{r.get('ext_edge_pts') or 0.0:+.1f} 分</b> ≥ 门槛 {r.get('req_edge_pts', 2.0):.1f} 分，单腿胜率 {r['model_prob']*100:.1f}%）"
+            f"<br><span style='font-size:12px;color:#065f46;'>{html.escape(r['status_note'])} ｜ 预备按键：{html.escape(r['button_guide'])}</span>"
+            f"</li>"
+            for r in ready_legs
+        )
+        ready_html = f"""
+        <div style="background:#ecfdf5;border:1px solid #6ee7b7;border-left:5px solid #10b981;padding:10px 14px;margin:12px 0;border-radius:6px;">
+          <b style="color:#065f46;font-size:14px;">🟢 已100%达标就位单腿（【一缺一】待配对铁腿）：</b>
+          <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#1f2937;">{r_items_html}</ul>
+        </div>
+        """
+
+    sniper_html = ""
+    if sniper_list:
+        s_rows = []
+        for s in sniper_list:
+            st = s.get("status")
+            if st == "SNIPER_NEAR":
+                badge = f"<span style='background:#dc2626;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:bold;'>🔥临门一脚 差{s['shortfall_pts']:.1f}分</span>"
+            elif st == "WAIT_US_OPEN":
+                badge = "<span style='background:#7c3aed;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;'>⏳待美盘首开伏击</span>"
+            else:
+                badge = f"<span style='background:#d97706;color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;'>差 {s['shortfall_pts']:.1f} 分 ({s['progress_pct']}%)</span>"
+
+            edge_info = (
+                f"{html.escape(s['curr_vs_ext'])}<br>"
+                f"<span style='color:#4b5563;font-size:11px;'>现优 {s['current_edge_pts']:+.1f} 分 / 准入门槛 {s['req_edge_pts']:.1f} 分</span>"
+                if s.get("current_edge_pts") is not None
+                else f"{html.escape(s['curr_vs_ext'])}<br><span style='color:#6d28d9;font-size:11px;'>准入门槛 {s['req_edge_pts']:.1f} 分</span>"
+            )
+            s_rows.append(
+                f"<tr>"
+                f"<td style='padding:7px;border:1px solid #fde68a;'>"
+                f"<b>{html.escape(s['code'])} {html.escape(s['matchup'])}</b><br>"
+                f"<span style='color:#b45309;font-weight:bold;'>{html.escape(s['market'])} {html.escape(s['pick_label'])} @ {s['sp']:.2f}</span>"
+                f"</td>"
+                f"<td style='padding:7px;border:1px solid #fde68a;font-size:12px;'>{edge_info}</td>"
+                f"<td style='padding:7px;border:1px solid #fde68a;white-space:nowrap;text-align:center;'>{badge}</td>"
+                f"<td style='padding:7px;border:1px solid #fde68a;font-size:12px;'>"
+                f"<b style='color:#991b1b;'>{html.escape(s['trigger_formula'])}</b><br>"
+                f"<span style='color:#4b5563;font-size:11px;'>⚡ 催化：{html.escape(s['catalyst_note'])}</span>"
+                f"</td>"
+                f"</tr>"
+            )
+        sniper_html = f"""
+        <div style="background:#fffbeb;border:1px solid #fcd34d;border-left:5px solid #f59e0b;padding:12px 14px;margin:14px 0;border-radius:6px;">
+          <h3 style="margin:0 0 6px 0;color:#92400e;font-size:15px;">🎯 今日明确可能买点狙击沙盘（满足触发条件云端将立即发信提醒出单）</h3>
+          <table style="border-collapse:collapse;width:100%;font-size:13px;background:#ffffff;">
+            <thead>
+              <tr style="background:#fef3c7;text-align:left;color:#78350f;">
+                <th style="padding:6px;border:1px solid #fde68a;">潜在买点方向</th>
+                <th style="padding:6px;border:1px solid #fde68a;">当前竞彩 vs 美盘</th>
+                <th style="padding:6px;border:1px solid #fde68a;text-align:center;">距买点差距</th>
+                <th style="padding:6px;border:1px solid #fde68a;">👉 白纸黑字买点触发红线 & 催化剂</th>
+              </tr>
+            </thead>
+            <tbody>{''.join(s_rows)}</tbody>
+          </table>
+        </div>
+        """
+    elif not ready_legs and strict["signature"] == "PASS":
+        sniper_html = """
+        <div style="background:#f9fafb;border:1px solid #e5e7eb;padding:10px 14px;margin:12px 0;border-radius:6px;font-size:13px;color:#4b5563;">
+          🎯 <b>买点狙击沙盘：</b>当前在售 NBA 各场竞彩与 6 大美盘高度贴合，暂无距离买点 2.8 分以内的潜在种子，建议耐心空仓观望。
+        </div>
+        """
+
+    mb_html = ""
+    if show_mb_box:
+        mb_legs = "".join(
+            f"<li><b>{html.escape(lg['code'])} {html.escape(lg['matchup'])}</b> → "
+            f"<b>{html.escape(lg['market'])} {html.escape(lg['pick_label'])} @ {lg['sp']:.2f}</b> "
+            f"(胜率 {lg['prob']*100:.1f}%, 外围差 {lg['ext_edge'] if lg['ext_edge'] is not None else '-'} 分)</li>"
+            for lg in mb["legs"]
+        )
+        mb_html = f"""
+        <div style="background:#eff6ff;border-left:5px solid #2563eb;padding:12px 16px;margin:14px 0;border-radius:6px;">
+          <h3 style="margin:0 0 8px 0;color:#1e40af;">💡 准保本零红队应急轻仓备选（C 级 0.25U · {mb['effective_odds']:.2f} 倍 · EV {mb_ev*100:+.1f}%）</h3>
+          <p style="margin:4px 0;font-size:13px;color:#4b5563;">注：仅在你决定今日必买小注看球时采用（综合期望接近保本且零红队禁区）：</p>
+          <ul style="margin:6px 0;padding-left:20px;">{mb_legs}</ul>
+          <p style="margin:8px 0;background:#fff7ed;padding:8px 10px;border:1px dashed #ea580c;border-radius:4px;color:#9a3412;font-size:14px;">
+            {html.escape(mb['punch_guide'])}
+          </p>
+        </div>
+        """
+    elif strict["signature"] == "PASS" and mb["signature"] != "PASS":
+        mb_html = (
+            f"<p style='margin:6px 0;font-size:12px;color:#6b7280;'>"
+            f"🛡️ 防误导保护：当前全盘强行凑单最高期望仅为 <b>EV {mb_ev*100:+.1f}%</b>（低于 -4.5% 警戒线），已自动屏蔽负 EV 应急买单框，严守资金回撤纪律。"
+            f"</p>"
+        )
 
     rows_tr = []
     for mk in sorted(curr["matches"].keys()):
@@ -778,16 +970,19 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         """
 
     html_body = f"""
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:860px;margin:0 auto;color:#1f2937;">
-      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V3.4 云端实时盯盘通知</h2>
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:880px;margin:0 auto;color:#1f2937;">
+      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V3.6 云端买点狙击盯盘通知</h2>
       <p style="margin:0 0 12px 0;font-size:12px;color:#6b7280;">扫描时间：{html.escape(curr['scan_time_cst'])} ｜ 当前在售：{curr['n_on_sale']} 场 ｜ 数据源：{html.escape(src_note)}</p>
       <div style="background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:6px;">
         <b style="color:#92400e;">🔔 本次触发提醒原因：</b>
         <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#78350f;">{chg_li}</ul>
       </div>
       {strict_box}
+      {ready_html}
+      {sniper_html}
+      {mb_html}
       {nba_table}
-      <p style="margin-top:16px;font-size:11px;color:#9ca3af;">由 GitHub Actions JCLQ-V3.4 自动盯盘引擎驱动（支持双源热备与临盘3分钟冲刺雷达）。</p>
+      <p style="margin-top:16px;font-size:11px;color:#9ca3af;">由 GitHub Actions JCLQ-V3.6 买点狙击盯盘引擎驱动（小联赛噪音物理隔离 + 明确买点触发沙盘 + 临盘3分钟冲刺雷达）。</p>
     </div>
     """
     return subject, "\n".join(txt_lines), html_body
@@ -831,6 +1026,57 @@ def send_monitor_email(subject: str, text_body: str, html_body: str) -> bool:
     return True
 
 
+def _git_checkpoint_state(commit_note: str) -> bool:
+    """在云端长时冲刺守护循环内发信后，立即将最新监控状态落盘提交至 GitHub，防止中途取消任务丢失记忆。"""
+    try:
+        cwd = str(ROOT_DIR)
+        subprocess.run(["git", "config", "user.name", "jclq-monitor-bot"], cwd=cwd, timeout=10, check=False, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "actions@users.noreply.github.com"], cwd=cwd, timeout=10, check=False, capture_output=True)
+        subprocess.run(["git", "add", "-u", "data/"], cwd=cwd, timeout=15, check=False, capture_output=True)
+        subprocess.run(
+            [
+                "git",
+                "add",
+                "data/monitor_state/",
+                "data/jclq_archive/jclq_historical_lines.csv",
+                "data/jclq_archive/intraday_snapshots.jsonl",
+            ],
+            cwd=cwd,
+            timeout=15,
+            check=False,
+            capture_output=True,
+        )
+        diff_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=cwd, timeout=10, check=False)
+        if diff_res.returncode == 0:
+            return False
+        msg = f"chore(monitor): V3.6 checkpoint ({commit_note}) [skip ci]"
+        subprocess.run(["git", "commit", "-m", msg], cwd=cwd, timeout=15, check=False, capture_output=True)
+        ref_name = os.environ.get("GITHUB_REF_NAME", "main").strip() or "main"
+        for _ in range(2):
+            pr = subprocess.run(
+                ["git", "pull", "--rebase", "--autostash", "-X", "theirs", "origin", ref_name],
+                cwd=cwd,
+                timeout=30,
+                check=False,
+                capture_output=True,
+            )
+            if pr.returncode == 0:
+                ps = subprocess.run(
+                    ["git", "push", "origin", f"HEAD:{ref_name}"],
+                    cwd=cwd,
+                    timeout=30,
+                    check=False,
+                    capture_output=True,
+                )
+                if ps.returncode == 0:
+                    print(f"[cloud_monitor] 💾 云端状态已即时提交落盘 ({commit_note})")
+                    return True
+            time.sleep(2)
+    except Exception as exc:
+        print(f"[cloud_monitor] Git 即时检查点落盘跳过 ({exc})")
+    return False
+
+
 def _execute_single_scan_with_models(
     *,
     min_odds: float,
@@ -846,6 +1092,7 @@ def _execute_single_scan_with_models(
     slate_html_path: Optional[str],
     single_html_dir: Optional[str],
     force_notify: bool,
+    git_checkpoint: bool = False,
 ) -> Tuple[dict, dict]:
     """复用已拟合模型单次秒级扫描全网盘口与伤停（耗时仅约 2.5 秒，支持 3 分钟高频冲刺循环）。"""
     now_cst = datetime.now(CST)
@@ -959,6 +1206,7 @@ def _execute_single_scan_with_models(
                 b2b_tag = "客B2B"
             elif h_b2b:
                 b2b_tag = "主B2B"
+            ctx.b2b_tag = b2b_tag
             pred_b = suite.predict(feat_row).iloc[0]
             a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []))
             h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []))
@@ -1090,6 +1338,8 @@ def _execute_single_scan_with_models(
         "last_data_refresh_et": today_et,
         "jclq_source": src_label,
         "n_on_sale": len(contexts),
+        "nba_only": use_nba_only,
+        "buy_watchlist": opt_strict.get("buy_watchlist", {"ready_single_legs": [], "sniper_watchlist": []}),
         "strict": _serialize_ticket(opt_strict["primary_recommendation"], str(opt_strict["verdict"]), str(opt_strict["pass_reason"])),
         "must_bet": _serialize_ticket(opt_must["primary_recommendation"], str(opt_must["verdict"]), str(opt_must["pass_reason"])),
         "matches": matches_state,
@@ -1097,20 +1347,22 @@ def _execute_single_scan_with_models(
 
     changes, tag = diff_monitor_states(prev_state, curr_state)
     if force_notify and not changes and len(contexts) > 0:
-        changes = ["🔔 手动触发完整盯盘快照推送"]
+        changes = ["🔔 手动触发完整买点狙击沙盘推送"]
         tag = "手动巡检"
 
     email_sent = False
     if changes:
-        print(f"[cloud_monitor] 检测到 {len(changes)} 项异动 ({tag}):")
+        print(f"[cloud_monitor] 检测到 {len(changes)} 项高价值异动 ({tag}):")
         for c in changes:
             print("  -", c)
         subj, txt_b, html_b = _build_email_html(curr_state, changes, tag)
         email_sent = send_monitor_email(subj, txt_b, html_b)
     else:
-        print(f"[cloud_monitor] [{now_cst_str}] 本轮扫描无显著异动（在售 {len(contexts)} 场 | 源={src_label}），无需发信。")
+        print(f"[cloud_monitor] [{now_cst_str}] 本轮扫描无高价值买点异动（在售 {len(contexts)} 场 | 源={src_label}），静默存档。")
 
     STATE_JSON.write_text(json.dumps(curr_state, ensure_ascii=False, indent=2), encoding="utf-8")
+    if git_checkpoint and email_sent:
+        _git_checkpoint_state(tag or "email_alert")
     return curr_state, {"n_on_sale": len(contexts), "changes": changes, "email_sent": email_sent, "state_path": str(STATE_JSON)}
 
 
@@ -1123,6 +1375,7 @@ def run_cloud_monitor_cycle(
     sprint_until_cutoff: bool = False,
     sprint_interval_sec: int = 180,
     max_sprint_minutes: int = 48,
+    git_checkpoint: bool = False,
 ) -> dict:
     """执行单次云端盯盘或临停售前 3 分钟级单容器高频冲刺守护循环（彻底免疫 GitHub Actions 排队延迟）。"""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
@@ -1185,6 +1438,7 @@ def run_cloud_monitor_cycle(
             slate_html_path=slate_html_path,
             single_html_dir=single_html_dir,
             force_notify=(force_notify and round_idx == 1),
+            git_checkpoint=git_checkpoint,
         )
         if curr_state:
             prev_state = curr_state
@@ -1221,7 +1475,7 @@ def run_cloud_monitor_cycle(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="竞彩篮球 V3.4 云端异动盯盘、双源热备与临盘高频冲刺雷达")
+    parser = argparse.ArgumentParser(description="竞彩篮球 V3.6 云端买点狙击盯盘、双源热备与临盘高频冲刺雷达")
     parser.add_argument("--min-odds", type=float, default=1.70)
     parser.add_argument("--slate-html", type=str, default=None)
     parser.add_argument("--single-dir", type=str, default=None)
@@ -1230,6 +1484,7 @@ def main() -> None:
     parser.add_argument("--sprint-until-cutoff", action="store_true", help="停售前单容器每3分钟秒级高频冲刺巡检模式")
     parser.add_argument("--sprint-interval-sec", type=int, default=180, help="冲刺模式重扫间隔秒数（默认 180 秒 = 3 分钟）")
     parser.add_argument("--max-sprint-minutes", type=int, default=48, help="冲刺模式单次最大守护分钟数（默认 48 分钟）")
+    parser.add_argument("--git-checkpoint", action="store_true", help="冲刺守护中每次发信后立即向 Git 提交持久化状态防丢失")
     args = parser.parse_args()
     run_cloud_monitor_cycle(
         min_odds=args.min_odds,
@@ -1240,6 +1495,7 @@ def main() -> None:
         sprint_until_cutoff=args.sprint_until_cutoff,
         sprint_interval_sec=args.sprint_interval_sec,
         max_sprint_minutes=args.max_sprint_minutes,
+        git_checkpoint=args.git_checkpoint,
     )
 
 

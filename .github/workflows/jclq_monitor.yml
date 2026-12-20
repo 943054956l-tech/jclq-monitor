@@ -1,4 +1,4 @@
-name: JCLQ V3.3 Cloud Odds & Injury Monitor
+name: JCLQ V3.6 Cloud Buy-Trigger Sniper Monitor
 
 on:
   # 云端定时盯盘已按用户要求暂停（仅保留手动 workflow_dispatch 按需触发）
@@ -45,7 +45,7 @@ jobs:
       - name: Sync dependencies
         run: uv sync --frozen || uv sync
 
-      - name: Run JCLQ V3.4 Cloud Monitor (Dual-Source + 3-Min Pre-Cutoff Sprint Radar)
+      - name: Run JCLQ V3.6 Cloud Monitor (Buy-Trigger Sniper + Zero Minor-League Spam + Dual-Source)
         env:
           PYTHONPATH: ${{ github.workspace }}/src
           TZ: Asia/Shanghai
@@ -74,8 +74,8 @@ jobs:
               fi
             fi
             if [ "${{ inputs.sprint_mode }}" = "true" ] || [ "$AUTO_SPRINT" = "true" ]; then
-              echo "⚡ 开启停售前每 3 分钟高频冲刺雷达守护模式..."
-              EXTRA_ARGS="$EXTRA_ARGS --sprint-until-cutoff --sprint-interval-sec 180 --max-sprint-minutes 80"
+              echo "⚡ 开启停售前每 3 分钟高频冲刺雷达守护模式（发信即刻 Git 状态落盘）..."
+              EXTRA_ARGS="$EXTRA_ARGS --sprint-until-cutoff --sprint-interval-sec 180 --max-sprint-minutes 80 --git-checkpoint"
             fi
           fi
           uv run python -u -m jclq_model.cloud_monitor $EXTRA_ARGS
@@ -88,7 +88,7 @@ jobs:
           git add -u
           git add data/monitor_state/ data/jclq_archive/jclq_historical_lines.csv data/jclq_archive/intraday_snapshots.jsonl || true
           if ! git diff --cached --quiet; then
-            git commit -m "chore(monitor): update JCLQ V3.4 snapshot & monitor state [skip ci]"
+            git commit -m "chore(monitor): update JCLQ V3.6 snapshot & monitor state [skip ci]"
             for attempt in 1 2 3; do
               git pull --rebase --autostash -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
               echo "Push attempt $attempt conflicted, retrying in 3s..."

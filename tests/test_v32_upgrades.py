@@ -16,6 +16,7 @@ from jclq_model.player_injury import (
 )
 from jclq_model.ticket_optimizer import (
     MatchMarketContext,
+    build_buy_trigger_watchlist,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
 )
@@ -311,7 +312,143 @@ def run_v32_tests() -> None:
     _, _, html_v35 = _build_email_html(pub_curr, ch_pub, "盘口与伤停异动")
     assert "盘口走势与原因剖析" in html_v35
 
-    print("V3.5 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (CAUSE_ATTRIBUTION + SHORT_COMMENT + 500_FAILOVER + RUSH_ALERT): PASS!")
+    # 8. V3.6 专项测试：买点狙击沙盘 + 多庄强共识彩池失衡通道 + 小联赛100%静音 + 0错价调水降噪 + 屏蔽深度负EV应急框
+    # 8A. 买点狙击沙盘（1条达标『一缺一』铁腿 + 1条差 0.4 分临门一脚种子 + 1条美盘待开伏击种子）
+    g_ready = MatchMarketContext(
+        code="周日301", league="NBA", away_team="灰熊", home_team="快船",
+        tip_cst="12-21 08:00", cutoff_cst="12-20 22:36",
+        spread_home=-2.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-5.2, ext_spread_move=-0.8,
+        ext_n_books=6, ext_book_std=0.20,
+        mu_margin_blind=5.0, mu_margin_cal=5.2, sigma_margin=13.5,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    g_near = MatchMarketContext(
+        code="周日302", league="NBA", away_team="太阳", home_team="湖人",
+        tip_cst="12-21 09:00", cutoff_cst="12-20 22:36",
+        spread_home=-4.5, rfsf_away_sp=1.72, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-6.1, ext_spread_move=-0.4,
+        ext_n_books=6, ext_book_std=0.25,
+        mu_margin_blind=5.8, mu_margin_cal=6.0, sigma_margin=13.5,
+        single_allowed_markets={"SFC"}, b2b_tag="客B2B", data_verified=True,
+    )
+    g_wait = MatchMarketContext(
+        code="周日303", league="NBA", away_team="掘金", home_team="开拓者",
+        tip_cst="12-21 10:00", cutoff_cst="12-20 22:36",
+        spread_home=2.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="", ext_fair_spread_home=None, ext_n_books=0,
+        mu_margin_blind=-0.8, mu_margin_cal=-0.8, sigma_margin=14.0,
+        single_allowed_markets={"SFC"}, b2b_tag="主B2B", data_verified=True,
+    )
+    res_v36_wl = optimize_tickets_over_min_odds([g_ready, g_near, g_wait], min_odds=1.70, nba_only=True)
+    assert res_v36_wl["version"] == "3.6"
+    assert res_v36_wl["verdict"] == "PASS_NO_BET"
+    wl = res_v36_wl["buy_watchlist"]
+    assert len(wl["ready_single_legs"]) == 1 and wl["ready_single_legs"][0]["code"] == "周日301"
+    sniper_map = {s["code"]: s for s in wl["sniper_watchlist"]}
+    assert "周日302" in sniper_map and sniper_map["周日302"]["status"] == "SNIPER_NEAR"
+    assert abs(sniper_map["周日302"]["shortfall_pts"] - 0.4) < 1e-6
+    assert "-6.5" in sniper_map["周日302"]["trigger_us"] and "湖人-6.5" in sniper_map["周日302"]["trigger_us"]
+    assert "-3.5" in sniper_map["周日302"]["trigger_jclq"] and "湖人-3.5" in sniper_map["周日302"]["trigger_jclq"]
+    assert "客B2B" in sniper_map["周日302"]["catalyst_note"]
+    assert "周日303" in sniper_map and sniper_map["周日303"]["status"] == "WAIT_US_OPEN"
+
+    # 8B. 多庄强共识彩池失衡通道：6家美盘强一致(std=0.20) + 错价>=3.0分 + 盲测仅微偏(-1.0分) => 允许准入！
+    g_pool_ok = MatchMarketContext(
+        code="周日304", league="NBA", away_team="热火", home_team="魔术",
+        tip_cst="12-21 08:30", cutoff_cst="12-20 22:36",
+        spread_home=-1.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-4.8, ext_spread_move=-0.3,
+        ext_n_books=6, ext_book_std=0.20,
+        mu_margin_blind=0.5, mu_margin_cal=4.2, sigma_margin=13.5,  # blind_edge_home = 0.5 + (-1.5) = -1.0 >= -1.5!
+        single_allowed_markets={"RFSF"}, data_verified=True,
+    )
+    res_pool_ok = optimize_tickets_over_min_odds([g_pool_ok], min_odds=1.70)
+    assert res_pool_ok["verdict"] == "BET_QUALIFIED", f"6庄强共识彩池失衡(3.3分,盲测仅-1.0)应放行: {res_pool_ok['pass_reason']}"
+    assert any("多庄强共识" in w for w in res_pool_ok["primary_recommendation"].warnings)
+
+    # 反例：若只有 2 家庄家或盲测反向 >= 2.0 分，则必须继续拦截！
+    g_pool_bad_books = MatchMarketContext(
+        code="周日305", league="NBA", away_team="热火", home_team="魔术",
+        tip_cst="12-21 08:30", cutoff_cst="12-20 22:36",
+        spread_home=-1.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(2家)", ext_fair_spread_home=-4.8, ext_spread_move=-0.3,
+        ext_n_books=2, ext_book_std=0.20,
+        mu_margin_blind=0.5, mu_margin_cal=4.2, sigma_margin=13.5,
+        single_allowed_markets={"RFSF"}, data_verified=True,
+    )
+    assert optimize_tickets_over_min_odds([g_pool_bad_books], min_odds=1.70)["verdict"] == "PASS_NO_BET"
+
+    g_pool_bad_blind = MatchMarketContext(
+        code="周日306", league="NBA", away_team="热火", home_team="魔术",
+        tip_cst="12-21 08:30", cutoff_cst="12-20 22:36",
+        spread_home=-1.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家)", ext_fair_spread_home=-4.8, ext_spread_move=-0.3,
+        ext_n_books=6, ext_book_std=0.20,
+        mu_margin_blind=-0.8, mu_margin_cal=3.8, sigma_margin=13.5,  # blind_edge_home = -2.3 < -1.5!
+        single_allowed_markets={"RFSF"}, data_verified=True,
+    )
+    assert optimize_tickets_over_min_odds([g_pool_bad_blind], min_odds=1.70)["verdict"] == "PASS_NO_BET"
+
+    # 8C. 云盯盘降噪测试：NBA>=4场时，德篮/西篮小联赛调盘调水 0 邮件 + 0错价NBA常规 0.05 水位抖动 0 邮件 + 新『一缺一』精准提醒
+    def _mk_nba(mk: str, code: str) -> dict:
+        return {
+            "mk": mk, "code": code, "league": "NBA", "matchup": "A@B", "cutoff_cst": "12-20 22:36",
+            "jclq_spread": -4.5, "rfsf_away_sp": 1.70, "rfsf_home_sp": 1.70,
+            "jclq_total": 225.5, "dxf_over_sp": 1.70, "dxf_under_sp": 1.70,
+            "ext_fair_spread": -4.5, "ext_fair_total": 225.5, "ext_n_books": 6,
+            "blind_margin": 4.5, "blind_total": 225.0,
+            "best_unslashed_rfsf_edge": 0.0, "best_unslashed_dxf_edge": 0.0,
+            "injury_summary": "无核心新伤", "core_injuries": {},
+        }
+
+    noisy_prev = {
+        "scan_time_cst": "2026-12-20 18:00:00 CST",
+        "n_on_sale": 5,
+        "nba_only": True,
+        "buy_watchlist": {"ready_single_legs": [], "sniper_watchlist": []},
+        "strict": {"signature": "PASS", "mode": "PASS", "effective_odds": 0.0, "ev": 0.0, "summary": "空仓", "punch_guide": "", "clv_redline": "", "legs": []},
+        "must_bet": {"signature": "PARLAY", "mode": "PARLAY_2X1", "effective_odds": 3.04, "ev": -0.157, "summary": "负EV凑单", "punch_guide": "BAD_PUNCH", "clv_redline": "", "legs": []},
+        "matches": {
+            "20261220-301": _mk_nba("20261220-301", "周日301"),
+            "20261220-302": _mk_nba("20261220-302", "周日302"),
+            "20261220-303": _mk_nba("20261220-303", "周日303"),
+            "20261220-304": _mk_nba("20261220-304", "周日304"),
+            "20261220-201": {
+                "mk": "20261220-201", "code": "周日201", "league": "BBL", "matchup": "德甲客@德甲主", "cutoff_cst": "12-20 22:36",
+                "jclq_spread": -3.5, "rfsf_away_sp": 1.70, "rfsf_home_sp": 1.70,
+                "jclq_total": 165.5, "dxf_over_sp": 1.70, "dxf_under_sp": 1.70,
+                "ext_fair_spread": None, "ext_fair_total": None, "ext_n_books": 0,
+                "blind_margin": None, "blind_total": None,
+                "best_unslashed_rfsf_edge": 0.0, "best_unslashed_dxf_edge": 0.0,
+                "injury_summary": "-", "core_injuries": {},
+            },
+        },
+    }
+    noisy_curr = copy.deepcopy(noisy_prev)
+    noisy_curr["scan_time_cst"] = "2026-12-20 18:03:00 CST"
+    # 小联赛暴动 + 0错价NBA常规 0.05 调水 + 平盘总分 1.0 分微抖 => 必须 0 邮件静音！
+    noisy_curr["matches"]["20261220-201"]["jclq_total"] = 169.5
+    noisy_curr["matches"]["20261220-201"]["rfsf_away_sp"] = 1.60
+    noisy_curr["matches"]["20261220-301"]["rfsf_away_sp"] = 1.65
+    noisy_curr["matches"]["20261220-301"]["rfsf_home_sp"] = 1.75
+    noisy_curr["matches"]["20261220-302"]["jclq_total"] = 226.5
+    ch_quiet, tag_quiet = diff_monitor_states(noisy_prev, noisy_curr)
+    assert ch_quiet == [] and tag_quiet == "", f"小联赛波动与0错价调水不应触发垃圾邮件: {tag_quiet} / {ch_quiet}"
+
+    # 8D. 新『一缺一』就位 + 邮件渲染：屏蔽 -15.7% 负 EV MustBet 框并显示 🎯 今日明确可能买点狙击沙盘
+    radar_curr = copy.deepcopy(noisy_prev)
+    radar_curr["scan_time_cst"] = "2026-12-20 18:10:00 CST"
+    radar_curr["buy_watchlist"] = wl
+    ch_radar, tag_radar = diff_monitor_states(noisy_prev, radar_curr)
+    assert tag_radar == "🎯准买点狙击预警", f"应触发准买点狙击预警: {tag_radar} / {ch_radar}"
+    assert any("一缺一铁腿就位" in c for c in ch_radar) and any("临门一脚准买点预警" in c for c in ch_radar)
+    subj_r, txt_r, html_r = _build_email_html(radar_curr, ch_radar, tag_radar)
+    assert "已就位1腿(一缺一)" in subj_r and "应急备选" not in subj_r
+    assert "今日明确可能买点狙击沙盘" in html_r and "BAD_PUNCH" not in html_r and "已自动屏蔽负 EV 应急买单框" in html_r
+    assert "已100%达标就位单腿" in txt_r and "湖人-6.5" in txt_r
+
+    print("V3.6 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (BUY_TRIGGER_SANDBOX + ZERO_SPAM + POOL_CONSENSUS + CAUSE_ATTRIBUTION): PASS!")
 
 
 if __name__ == "__main__":
