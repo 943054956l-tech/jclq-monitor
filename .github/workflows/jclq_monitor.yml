@@ -59,9 +59,9 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
         run: |
-          EXTRA_ARGS=""
+          EXTRA_ARGS="--buy-only"
           if [ "${{ inputs.test_email }}" = "true" ]; then
-            EXTRA_ARGS="$EXTRA_ARGS --test-email"
+            EXTRA_ARGS="--test-email"
           else
             if [ "${{ inputs.force_notify }}" = "true" ]; then
               EXTRA_ARGS="$EXTRA_ARGS --force-notify"

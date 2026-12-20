@@ -439,8 +439,13 @@ def summarize_match_market_diagnosis(m: dict) -> str:
     return prefix + (" ｜ ".join(parts) if parts else "盘口平稳")
 
 
-def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], str]:
-    """对比前后两次盯盘快照，返回 `(高价值买点异动列表, 邮件标题标签)`（V3.6 零小联赛噪音 & 准买点靶心追踪版）。"""
+def diff_monitor_states(prev: Optional[dict], curr: dict, *, buy_only: bool = False) -> Tuple[List[str], str]:
+    """对比前后两次盯盘快照，返回 `(高价值买点异动列表, 邮件标题标签)`。
+
+    - `buy_only=False`（默认）：V3.6 买点狙击沙盘模式（含准买点临门一脚/伤停突变/砍水抢盘/终审简报）；
+    - `buy_only=True`（极简静默模式）：**有正式可打票买点才发邮件，无买点 100% 保持静默**！
+      仅在 ① 正式买点新成型 ② 正式买点切换 ③ 已出买点退回 PASS 紧急撤单 ④ 停售前黄金窗口仍有正式买点终审确认 时触发发信。
+    """
     changes: List[str] = []
     if curr.get("n_on_sale", 0) == 0:
         return [], ""
@@ -457,6 +462,15 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
 
     # 首次建档或跨日全新档期上架（避免把昨日已完赛方案误报成“撤单预警”！）
     if not prev or prev.get("n_on_sale", 0) == 0 or is_new_slate_day:
+        curr["last_final_digest_date"] = ""
+        if buy_only:
+            if curr["strict"]["signature"] != "PASS":
+                yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
+                if yest_note:
+                    changes.append(yest_note)
+                changes.append(f"🎯 【正式买点成型】新一轮开盘即出现 V3.6 严格达标主推票：{curr['strict']['summary']}")
+                return changes, "🎯正式买点触发"
+            return [], ""
         yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
         if yest_note:
             changes.append(yest_note)
@@ -482,7 +496,6 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
                         f"⏳ 今日头号待开盘伏击靶心：{s0['code']} {s0['matchup']} {s0['pick_label']} @{s0['sp']:.2f} "
                         f"（{s0['trigger_formula']}）"
                     )
-        curr["last_final_digest_date"] = ""
         return changes, "新盘上架初扫"
 
     # 1. 核心推荐票状态变化（最高优先级）
@@ -497,6 +510,43 @@ def diff_monitor_states(prev: Optional[dict], curr: dict) -> Tuple[List[str], st
             changes.append("🚨 【紧急撤单/避险预警】原严格达标票因临场伤停突变或盘口逆向跳水已跌破准入红线，当前退回 PASS 空仓（尚未打票请勿出票）！")
         else:
             changes.append(f"🔄 【主推切换】严格主推组合已更新为：{curr['strict']['summary']}")
+
+    if buy_only:
+        # 仍保持早盘基准线与市场诊断摘要连续更新，供后续买点邮件与人工查询使用
+        for mk, cm in curr_m.items():
+            pm = prev_m.get(mk)
+            if not pm:
+                continue
+            if cm.get("open_jclq_spread") is None:
+                cm["open_jclq_spread"] = pm.get("open_jclq_spread", pm.get("jclq_spread"))
+            if cm.get("open_jclq_total") is None:
+                cm["open_jclq_total"] = pm.get("open_jclq_total", pm.get("jclq_total"))
+            cm["market_diagnosis"] = summarize_match_market_diagnosis(cm)
+
+        scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
+        today_tag = scan_dt.strftime("%Y-%m-%d")
+        already_sent_final = (prev.get("last_final_digest_date") == today_tag)
+        mins_to_cutoff = compute_minutes_to_today_cutoff(curr_m, scan_dt)
+        if mins_to_cutoff is not None:
+            is_golden_window = (3.0 <= mins_to_cutoff <= 38.0)
+        elif scan_dt.weekday() in (5, 6):
+            is_golden_window = (scan_dt.hour == 22 and 0 <= scan_dt.minute <= 55)
+        else:
+            is_golden_window = (scan_dt.hour == 21 and 0 <= scan_dt.minute <= 33)
+
+        # 极简买点静默模式：只有『正式买点成型/切换/撤单』或『停售前黄金窗口仍有正式买点终审确认』才发信，其余 100% 静默！
+        if is_golden_window and not already_sent_final and curr_sig != "PASS":
+            rem_txt = f"{int(round(mins_to_cutoff))} 分钟" if mins_to_cutoff is not None else "不足 30 分钟"
+            changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前最终买点确认】距停售仅剩约 {rem_txt}，买点依然有效可出票！")
+            curr["last_final_digest_date"] = today_tag
+            return changes, "停售前买点终审"
+
+        curr["last_final_digest_date"] = prev.get("last_final_digest_date", "")
+        if urgent_withdraw:
+            return changes, "🚨紧急撤单预警"
+        if prev_sig != curr_sig:
+            return changes, "🎯正式买点触发"
+        return [], ""
 
     # 1B. V3.6 买点沙盘状态跃迁：『一缺一』新铁腿就位 & 准买点闯入 <=0.5 分临门一脚狙击区
     prev_wl = prev.get("buy_watchlist") or {}
@@ -1093,6 +1143,7 @@ def _execute_single_scan_with_models(
     single_html_dir: Optional[str],
     force_notify: bool,
     git_checkpoint: bool = False,
+    buy_only: bool = False,
 ) -> Tuple[dict, dict]:
     """复用已拟合模型单次秒级扫描全网盘口与伤停（耗时仅约 2.5 秒，支持 3 分钟高频冲刺循环）。"""
     now_cst = datetime.now(CST)
@@ -1345,7 +1396,7 @@ def _execute_single_scan_with_models(
         "matches": matches_state,
     }
 
-    changes, tag = diff_monitor_states(prev_state, curr_state)
+    changes, tag = diff_monitor_states(prev_state, curr_state, buy_only=buy_only)
     if force_notify and not changes and len(contexts) > 0:
         changes = ["🔔 手动触发完整买点狙击沙盘推送"]
         tag = "手动巡检"
@@ -1358,7 +1409,8 @@ def _execute_single_scan_with_models(
         subj, txt_b, html_b = _build_email_html(curr_state, changes, tag)
         email_sent = send_monitor_email(subj, txt_b, html_b)
     else:
-        print(f"[cloud_monitor] [{now_cst_str}] 本轮扫描无高价值买点异动（在售 {len(contexts)} 场 | 源={src_label}），静默存档。")
+        mode_note = "纯买点静默模式·无买点" if buy_only else "无高价值买点异动"
+        print(f"[cloud_monitor] [{now_cst_str}] 本轮扫描{mode_note}（在售 {len(contexts)} 场 | 源={src_label}），保持静默。")
 
     STATE_JSON.write_text(json.dumps(curr_state, ensure_ascii=False, indent=2), encoding="utf-8")
     if git_checkpoint and email_sent:
@@ -1376,6 +1428,7 @@ def run_cloud_monitor_cycle(
     sprint_interval_sec: int = 180,
     max_sprint_minutes: int = 48,
     git_checkpoint: bool = False,
+    buy_only: bool = False,
 ) -> dict:
     """执行单次云端盯盘或临停售前 3 分钟级单容器高频冲刺守护循环（彻底免疫 GitHub Actions 排队延迟）。"""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
@@ -1439,6 +1492,7 @@ def run_cloud_monitor_cycle(
             single_html_dir=single_html_dir,
             force_notify=(force_notify and round_idx == 1),
             git_checkpoint=git_checkpoint,
+            buy_only=buy_only,
         )
         if curr_state:
             prev_state = curr_state
@@ -1485,6 +1539,7 @@ def main() -> None:
     parser.add_argument("--sprint-interval-sec", type=int, default=180, help="冲刺模式重扫间隔秒数（默认 180 秒 = 3 分钟）")
     parser.add_argument("--max-sprint-minutes", type=int, default=48, help="冲刺模式单次最大守护分钟数（默认 48 分钟）")
     parser.add_argument("--git-checkpoint", action="store_true", help="冲刺守护中每次发信后立即向 Git 提交持久化状态防丢失")
+    parser.add_argument("--buy-only", action="store_true", help="极简买点静默模式：有正式买点(或撤单/切换)才发邮件，无买点100%%保持静默")
     args = parser.parse_args()
     run_cloud_monitor_cycle(
         min_odds=args.min_odds,
@@ -1496,6 +1551,7 @@ def main() -> None:
         sprint_interval_sec=args.sprint_interval_sec,
         max_sprint_minutes=args.max_sprint_minutes,
         git_checkpoint=args.git_checkpoint,
+        buy_only=args.buy_only,
     )
 
 

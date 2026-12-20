@@ -448,7 +448,46 @@ def run_v32_tests() -> None:
     assert "今日明确可能买点狙击沙盘" in html_r and "BAD_PUNCH" not in html_r and "已自动屏蔽负 EV 应急买单框" in html_r
     assert "已100%达标就位单腿" in txt_r and "湖人-6.5" in txt_r
 
-    print("V3.6 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (BUY_TRIGGER_SANDBOX + ZERO_SPAM + POOL_CONSENSUS + CAUSE_ATTRIBUTION): PASS!")
+    # 8E. 纯买点静默模式 (buy_only=True)：无买点(含伤停/调盘/跨日首扫/临门一脚/停售前PASS) 100% 静默，有买点/切换/撤单立刻发信！
+    # (1) 跨日首扫无买点 => 静默
+    ch_bo_new, tag_bo_new = diff_monitor_states(prev_with_bet, next_day_state, buy_only=True)
+    assert ch_bo_new == [] and tag_bo_new == "", f"buy_only 跨日无买点应静默: {tag_bo_new} / {ch_bo_new}"
+    # (2) 跨日首扫直接带买点 => 立即发信
+    next_day_bet = copy.deepcopy(next_day_state)
+    next_day_bet["strict"]["signature"] = "PARLAY_2X1:BUY"
+    next_day_bet["strict"]["summary"] = "新盘即达标2串1"
+    ch_bo_new_bet, tag_bo_new_bet = diff_monitor_states(prev_with_bet, next_day_bet, buy_only=True)
+    assert tag_bo_new_bet == "🎯正式买点触发" and len(ch_bo_new_bet) == 1
+    # (3) 美盘异动+伤停+准买点+一缺一，但仍无正式可打票买点 => 100% 静默
+    ch_bo_radar, tag_bo_radar = diff_monitor_states(noisy_prev, radar_curr, buy_only=True)
+    assert ch_bo_radar == [] and tag_bo_radar == "", f"buy_only 仅准买点无正式买点时应静默: {tag_bo_radar} / {ch_bo_radar}"
+    ch_bo_inj, tag_bo_inj = diff_monitor_states(base_state, moved_state, buy_only=True)
+    assert ch_bo_inj == [] and tag_bo_inj == "", f"buy_only 仅盘口/伤停变动无买点时应静默: {tag_bo_inj} / {ch_bo_inj}"
+    # (4) 停售前黄金窗口若仍 PASS => 静默
+    sat_pass = copy.deepcopy(sat_golden)
+    sat_pass["strict"]["signature"] = "PASS"
+    ch_bo_cut_pass, _ = diff_monitor_states(rush_curr, sat_pass, buy_only=True)
+    assert ch_bo_cut_pass == [], f"buy_only 停售前仍无买点应静默: {ch_bo_cut_pass}"
+    # (5) 正式买点成型 => 立即发信！
+    bet_on = copy.deepcopy(noisy_prev)
+    bet_on["strict"]["signature"] = "PARLAY_2X1:323+315"
+    bet_on["strict"]["mode"] = "PARLAY_2X1"
+    bet_on["strict"]["effective_odds"] = 2.89
+    bet_on["strict"]["summary"] = "步行者-2.5 x 猛龙+8.5"
+    ch_bo_buy, tag_bo_buy = diff_monitor_states(noisy_prev, bet_on, buy_only=True)
+    assert tag_bo_buy == "🎯正式买点触发" and any("重磅买点成型" in c for c in ch_bo_buy)
+    # (6) 停售前黄金窗口买点仍有效 => 补发 1 封买点终审确认
+    bet_on_cut = copy.deepcopy(bet_on)
+    bet_on_cut["scan_time_cst"] = "2026-12-20 22:15:00 CST"
+    ch_bo_cut_bet, tag_bo_cut_bet = diff_monitor_states(bet_on, bet_on_cut, buy_only=True)
+    assert tag_bo_cut_bet == "停售前买点终审" and len(ch_bo_cut_bet) == 1
+    # (7) 已发出买点后盘口恶化退回 PASS => 紧急撤单预警必须发信！
+    bet_off = copy.deepcopy(bet_on)
+    bet_off["strict"]["signature"] = "PASS"
+    ch_bo_wd, tag_bo_wd = diff_monitor_states(bet_on, bet_off, buy_only=True)
+    assert tag_bo_wd == "🚨紧急撤单预警" and any("紧急撤单" in c for c in ch_bo_wd)
+
+    print("V3.6 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (BUY_TRIGGER_SANDBOX + BUY_ONLY_SILENT + ZERO_SPAM + POOL_CONSENSUS + CAUSE_ATTRIBUTION): PASS!")
 
 
 if __name__ == "__main__":
