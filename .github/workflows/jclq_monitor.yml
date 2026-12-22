@@ -100,7 +100,7 @@ jobs:
           git add -u
           git add data/monitor_state/ data/jclq_archive/jclq_historical_lines.csv data/jclq_archive/intraday_snapshots.jsonl || true
           if ! git diff --cached --quiet; then
-            git commit -m "chore(monitor): update JCLQ V3.6 snapshot & monitor state [skip ci]"
+            git commit -m "chore(monitor): update JCLQ V4.1 snapshot & monitor state"
             for attempt in 1 2 3; do
               git pull --rebase --autostash -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
               echo "Push attempt $attempt conflicted, retrying in 3s..."

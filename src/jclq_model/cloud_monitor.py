@@ -1260,7 +1260,7 @@ def _git_checkpoint_state(commit_note: str) -> bool:
         diff_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=cwd, timeout=10, check=False)
         if diff_res.returncode == 0:
             return False
-        msg = f"chore(monitor): V3.6 checkpoint ({commit_note}) [skip ci]"
+        msg = f"chore(monitor): V4.1 checkpoint ({commit_note})"
         subprocess.run(["git", "commit", "-m", msg], cwd=cwd, timeout=15, check=False, capture_output=True)
         ref_name = os.environ.get("GITHUB_REF_NAME", "main").strip() or "main"
         for _ in range(2):
