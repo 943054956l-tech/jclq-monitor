@@ -3,7 +3,7 @@ name: JCLQ 篮球数据巡检与发布
 on:
   schedule:
     # UTC。定时器只负责准备后续批次，单次迟到不影响当前批次内部交接。
-    - cron: '6 1,5,9,13,17,21 * * *'
+    - cron: '46 2,6,10 * * *'
   workflow_run:
     workflows: ['JCLQ 云端自检（不发信）']
     branches: [main]
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       relay:
-        description: '开启全天接力，首班发布一轮后交接。仅按常规规则通知'
+        description: '开启日间接力，首班发布一轮后交接。仅按常规规则通知'
         default: false
         type: boolean
       test_email:
@@ -53,54 +53,15 @@ jobs:
       max-parallel: 1
       matrix:
         batch: ${{ fromJSON((github.event_name != 'workflow_dispatch' || (inputs.relay && !inputs.test_email)) && '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]' || '[0]') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 295
-    env:
-      TZ: Asia/Shanghai
-      JCLQ_BATCH: ${{ matrix.batch }}
-      PYTHONPATH: ${{ github.workspace }}/src
-    steps:
-      # 不用排队时的 SHA，当班启动时读取上一班刚发布的去重记录。
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - uses: astral-sh/setup-uv@v4
-        with:
-          enable-cache: true
-
-      - name: Install locked dependencies
-        run: uv sync --frozen --python 3.12
-
-      - name: Scan and publish snapshots
-        id: scan
-        env:
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
-          TEST: ${{ inputs.test_email }}
-          FORCE: ${{ inputs.force_notify }}
-          MINUTES: ${{ inputs.watch_minutes }}
-        run: |
-          set -euo pipefail
-          args=(--buy-only --git-checkpoint)
-          if [[ "$TEST" == true ]]; then
-            args=(--test-email)
-          elif [[ "$JCLQ_BATCH" != 0 ]]; then
-            args+=(--scheduled)
-            if [[ "$JCLQ_BATCH" == 1 && "$GITHUB_EVENT_NAME" != schedule ]]; then
-              args+=(--handoff-after-scan)
-            fi
-          else
-            [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] && ((10#$MINUTES <= 265)) || exit 2
-            args+=(--watch-minutes "$MINUTES")
-            if [[ "$FORCE" == true ]]; then args+=(--force-notify); fi
-          fi
-          .venv/bin/python -u -m jclq_model.cloud_monitor "${args[@]}"
-
-      - name: Verify all snapshots reached main
-        if: ${{ !cancelled() && !inputs.test_email && steps.scan.outcome != 'skipped' }}
-        run: .venv/bin/python -m jclq_model.publish
+    uses: ./.github/workflows/scan_batch.yml
+    with:
+      batch: ${{ matrix.batch }}
+      test_email: ${{ inputs.test_email || false }}
+      force_notify: ${{ inputs.force_notify || false }}
+      watch_minutes: ${{ inputs.watch_minutes || '0' }}
+    secrets:
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}

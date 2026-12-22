@@ -14,6 +14,9 @@ if __name__ == "__main__":
     with patch.object(monitor, "send_monitor_email", return_value=False), \
             patch.object(monitor, "publish", side_effect=AssertionError("禁止发布")):
         result = monitor.run_cloud_monitor_cycle(buy_only=True)
+    if result.get("closed"):
+        print("::notice title=JCLQ scan::休息时段，跳过实盘抓取")
+        raise SystemExit(0)
     if result.get("error") or result.get("email_sent"):
         raise RuntimeError("自检未通过")
     report = json.loads((monitor.STATE_DIR / "scan_health.json").read_text(encoding="utf-8"))

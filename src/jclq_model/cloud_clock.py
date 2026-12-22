@@ -1,8 +1,18 @@
 """北京时间巡检时刻。外部调度只负责启动，迟到不回填虚假的扫描。"""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import json
 import os
+
+
+def hours(now: datetime) -> tuple[datetime, datetime]:
+    opening = now.replace(hour=11, minute=0, second=0, microsecond=0)
+    return opening, opening.replace(hour=23 if now.weekday() >= 5 else 22)
+
+
+def in_hours(now: datetime) -> bool:
+    opening, stop = hours(now)
+    return opening <= now < stop
 
 
 def window(now: datetime):
@@ -16,6 +26,11 @@ def final_due(now: datetime, previous: dict | None) -> bool:
 
 
 def next_scan(now: datetime, regular: int = 600, sprint: int = 180) -> datetime:
+    opening, stop = hours(now)
+    if now < opening:
+        return opening
+    if now >= stop:
+        return opening + timedelta(days=1)
     start, digest, close = window(now)
     anchor = now.replace(hour=0, minute=0, second=0, microsecond=0)
     step = max(15, regular)
@@ -23,13 +38,14 @@ def next_scan(now: datetime, regular: int = 600, sprint: int = 180) -> datetime:
         anchor, step = start, max(15, sprint)
     periods = (now - anchor) // timedelta(seconds=step)
     tick = anchor + timedelta(seconds=(periods + 1) * step)
-    return min(t for t in (start, digest, close, tick) if t > now)
+    due = min(t for t in (start, digest, close, tick) if t > now)
+    return due if due < stop else opening + timedelta(days=1)
 
 
 def shift_end(now: datetime) -> datetime:
-    """固定在 00:20、04:20、08:20、12:20、16:20、20:20 扫完交棒，避开临盘。"""
+    """白天在 12:20、16:20、20:20 交棒，晚班不得越过休息时间。"""
     boundary = now.replace(hour=now.hour // 4 * 4, minute=20, second=0, microsecond=0)
-    return boundary if now < boundary else boundary + timedelta(hours=4)
+    return min(boundary if now < boundary else boundary + timedelta(hours=4), hours(now)[1])
 
 
 def previous_scan(health: dict, now: datetime) -> datetime | None:
@@ -45,6 +61,8 @@ def previous_scan(health: dict, now: datetime) -> datetime | None:
 
 def resume_at(path: Path, now: datetime) -> datetime:
     """上班已成功完成本时段就等下一刻，超时或失败则立即实抓。"""
+    if not in_hours(now):
+        return next_scan(now)
     if not path.is_file():
         return now
     health = json.loads(path.read_text(encoding="utf-8"))
@@ -54,10 +72,16 @@ def resume_at(path: Path, now: datetime) -> datetime:
     return max(now, next_scan(last))
 
 
+def break_minutes(path: Path, now: datetime) -> int:
+    """使用仓库的等待计时器跨过夜间，预留至少 4 分钟供班次准备。"""
+    remaining = (resume_at(path, now) - now).total_seconds() / 60
+    return next((m for m in (780, 720, 180, 30) if remaining >= m + 4), 0)
+
+
 def next_wake(start: datetime, finished: datetime, regular: int, sprint: int, failed: bool) -> datetime:
     # 一次采集或发布跨过下一刻时，马上实抓一次。失败时仅在留有充足时间的情况下提前重试。
     due = next_scan(start, regular, sprint)
-    if failed and (due - finished).total_seconds() > 90:
+    if failed and due.date() == start.date() and (due - finished).total_seconds() > 90:
         return finished + timedelta(seconds=60)
     return max(finished, due)
 
@@ -154,3 +178,10 @@ def record_scan(path: Path, now: datetime, summary: dict):
     today["last"] = row
     save_json(path, today)
     return row
+
+
+if __name__ == "__main__":
+    # 只读仓库上次发布的时刻，等待阶段不连接任何行情、赛果或邮件服务。
+    now = datetime.now(timezone(timedelta(hours=8)))
+    path = Path("data/monitor_state/scan_health.json")
+    print(f"minutes={break_minutes(path, now)}")

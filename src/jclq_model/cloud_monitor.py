@@ -21,7 +21,7 @@ import pandas as pd
 import requests
 
 from jclq_model.cloud_clock import (
-    final_due, next_wake, record_scan, save_json, shift_end, resume_at, recent_moves, movement_report,
+    final_due, hours, in_hours, next_wake, record_scan, save_json, shift_end, resume_at, recent_moves, movement_report,
 )
 from jclq_model.official import confirm_markets, fetch_board, fetch_pending_finals
 from jclq_model.publish import publish
@@ -1567,6 +1567,17 @@ def run_cloud_monitor_cycle(
         )
         return {"test_email_sent": ok}
 
+    health_path = STATE_DIR / "scan_health.json"
+    if not slate_html_path:
+        first = resume_at(health_path, now_cst) if scheduled else now_cst
+        if scheduled and not in_hours(now_cst) and 0 < (first - now_cst).total_seconds() <= 35 * 60:
+            # GitHub 的等待计时器已完成，开盘前不拉取赛程、伤停或盘口。
+            print(f"[monitor] 等待北京时间 {first:%m-%d %H:%M} 开盘")
+            time.sleep(max(0, (first - datetime.now(CST)).total_seconds()))
+        if first.date() != now_cst.date() or not in_hours(datetime.now(CST)):
+            print("[monitor] 夜间休息，本班不取数、不发信、不写巡检记录")
+            return {"closed": True}
+
     prev_state: Optional[dict] = None
     if STATE_JSON.exists():
         try:
@@ -1591,10 +1602,11 @@ def run_cloud_monitor_cycle(
     player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
     _ = _build_nba_team_fundamentals(MASTER_CSV)
 
-    health_path = STATE_DIR / "scan_health.json"
     if scheduled:
         ready = datetime.now(CST)
         first = resume_at(health_path, ready)
+        if not in_hours(ready) or first.date() != ready.date():
+            return {"closed": True}
         print(f"[monitor] 接班准备完成，本班首轮 {first:%Y-%m-%d %H:%M:%S} 北京时间")
         time.sleep(max(0, (first - datetime.now(CST)).total_seconds()))
     round_idx = 0
@@ -1606,6 +1618,8 @@ def run_cloud_monitor_cycle(
     while True:
         round_idx += 1
         started = datetime.now(CST)
+        if not slate_html_path and not in_hours(started):
+            return last_summary or {"closed": True}
         try:
             curr_state, last_summary = _execute_single_scan_with_models(
                 min_odds=min_odds, leagues_cfg=leagues_cfg, aliases_cfg=aliases_cfg, suite=suite,
@@ -1641,7 +1655,7 @@ def run_cloud_monitor_cycle(
         # 同一时段最多加一次重试，长时间不可达时仍按原频率采集。
         wake = next_wake(started, now, interval, sprint_interval_sec, failed and not retrying)
         retrying = wake < next_wake(started, now, interval, sprint_interval_sec, False)
-        if wake > deadline:
+        if wake > deadline or (not slate_html_path and wake >= hours(started)[1]):
             break
         print(f"[monitor] 下一次巡检 {wake:%Y-%m-%d %H:%M:%S} 北京时间")
         time.sleep(max(0, (wake - datetime.now(CST)).total_seconds()))

@@ -12,6 +12,7 @@ from unittest.mock import patch
 from jclq_model import cloud_monitor as monitor
 from jclq_model.cloud_clock import (
     final_due, next_scan, shift_end, next_wake, resume_at, record_scan, recent_moves, movement_report,
+    break_minutes, in_hours, hours,
 )
 from jclq_model.publish import publish
 
@@ -54,17 +55,17 @@ class ScanClock(unittest.TestCase):
         self.assertFalse(final_due(at("22:36", sat), None))
 
     def test_scheduled(self):
-        self.assertEqual(shift_end(at("03:00")), at("04:20"))
+        self.assertFalse(in_hours(at("03:00")))
         self.assertEqual(shift_end(at("10:47")), at("12:20"))
         self.assertEqual(shift_end(at("20:19")), at("20:20"))
-        self.assertEqual(shift_end(at("20:20")), at("00:20", "2026-12-23"))
-        self.assertEqual(shift_end(at("21:36")), at("00:20", "2026-12-23"))
-        self.assertEqual(next_scan(at("22:40:01")), at("22:50"))
+        self.assertEqual(shift_end(at("20:20")), at("22:00"))
+        self.assertEqual(shift_end(at("21:36")), at("22:00"))
+        self.assertEqual(next_scan(at("22:40:01")), at("11:00", "2026-12-23"))
 
     def test_after_slow_scan_retry_without_drift(self):
         self.assertEqual(next_wake(at("21:07"), at("21:10:04"), 600, 180, False), at("21:10:04"))
         self.assertEqual(next_wake(at("21:10:04"), at("21:10:15"), 600, 180, False), at("21:13"))
-        self.assertEqual(next_wake(at("03:00"), at("03:00:25"), 600, 180, True), at("03:01:25"))
+        self.assertEqual(next_wake(at("13:00"), at("13:00:25"), 600, 180, True), at("13:01:25"))
         self.assertEqual(next_wake(at("20:49"), at("20:51:32"), 600, 180, True), at("20:52"))
 
     def test_matrix_handoff_waits_only_if_current(self):
@@ -82,16 +83,50 @@ class ScanClock(unittest.TestCase):
             self.assertEqual(resume_at(path, at("20:55:52")), at("20:55:52"))
 
     @patch("builtins.print")
-    def test_gap_across_midnight_is_not_backfilled(self, _output):
+    def test_overnight_rest_is_not_a_gap(self, _output):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "health.json"
-            record_scan(path, at("23:50"), {"n_on_sale": 2})
+            record_scan(path, at("21:50"), {"n_on_sale": 2})
             day = "2026-12-23"
-            self.assertEqual(resume_at(path, at("23:55")), at("00:00", day))
-            row = record_scan(path, at("00:21:12", day), {"n_on_sale": 2})
-            self.assertEqual(row["missed"], [day + "T00:00+08:00", day + "T00:10+08:00"])
+            self.assertEqual(resume_at(path, at("23:55")), at("11:00", day))
+            row = record_scan(path, at("11:21:12", day), {"n_on_sale": 2})
+            self.assertEqual(row["missed"], [day + "T11:00+08:00", day + "T11:10+08:00"])
             self.assertEqual(row["delay_seconds"], 72)
             self.assertEqual(len(json.loads(path.read_text())["scans"]), 1)
+
+    def test_weekday_weekend_exclusive_close_and_resume(self):
+        for date, tomorrow, end, delay in [("2026-12-25", "2026-12-26", 22, 780),
+                                           ("2026-12-26", "2026-12-27", 23, 720),
+                                           ("2026-12-27", "2026-12-28", 23, 720)]:
+            stop = at(f"{end}:00", date)
+            last = at(f"{end-1}:50", date)
+            first = at("11:00", tomorrow)
+            self.assertEqual(hours(last)[1], stop)
+            self.assertTrue(in_hours(last))
+            self.assertFalse(in_hours(stop))
+            self.assertFalse(in_hours(at("10:59:59", tomorrow)))
+            self.assertTrue(in_hours(first))
+            self.assertEqual(next_scan(last), first)
+            self.assertEqual(next_scan(stop), first)
+            self.assertEqual(next_wake(last, last, 600, 180, True), first)
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / "health.json"
+                record_scan(path, last, {"n_on_sale": 2})
+                self.assertEqual(break_minutes(path, at(f"{end-1}:51", date)), delay)
+                self.assertEqual(resume_at(path, at("10:59", tomorrow)), first)
+                self.assertNotIn("missed", record_scan(path, first, {"n_on_sale": 3}))
+
+    def test_closed_does_not_read_prices_or_refresh(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(monitor, "STATE_DIR", Path(d)), \
+                patch.object(monitor, "datetime") as clock, patch.object(monitor, "run_fetch") as fetch, \
+                patch.object(monitor, "_execute_single_scan_with_models") as scan, \
+                patch.object(monitor, "send_monitor_email") as mail, patch.object(monitor, "publish") as publish_state:
+            for moment in (at("22:00"), at("23:00", "2026-12-27"), at("03:00")):
+                clock.now.return_value = moment
+                self.assertTrue(monitor.run_cloud_monitor_cycle(scheduled=True, git_checkpoint=True)["closed"])
+            for service in (fetch, scan, mail, publish_state):
+                service.assert_not_called()
+            self.assertFalse(list(Path(d).iterdir()))
 
     def test_today_over_overnight(self):
         games = {"a": {"league": "NBL", "cutoff_cst": "12-22 21:36"},
