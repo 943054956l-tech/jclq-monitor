@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/*.yml'
       - 'src/jclq_model/*.py'
+      - 'src/jclq_model/*.mjs'
       - 'tests/*.py'
 
 permissions:

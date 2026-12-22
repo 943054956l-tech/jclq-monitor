@@ -52,6 +52,15 @@ class Coverage(TestCase):
         with self.assertRaises(ValueError):
             mm._html_500(response)
 
+    @patch.object(mm, "_odds_transport")
+    @patch.object(mm.requests, "Session")
+    def test_transport_only_for_connection_failure(self, session, transport):
+        session.return_value.get.side_effect = [reply(INDEX), mm.requests.ConnectionError()]
+        transport.return_value = reply("", 403)
+        with patch("builtins.print"):
+            self.assertFalse(mm.fetch_500_euro_asian_consensus({"周二302"}, polite_delay_sec=0))
+        transport.assert_called_once_with("https://odds.500.com/lq/rangfen.php?id=245488&r=1")
+
 
 if __name__ == "__main__":
     main()

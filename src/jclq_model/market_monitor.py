@@ -21,6 +21,9 @@ import json
 import math
 import re
 import time
+import os
+import subprocess
+from types import SimpleNamespace
 from collections import Counter
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timedelta, timezone
@@ -788,6 +791,23 @@ def _index_500(html, targets, meta):
     return {code: next(iter(ids)) for code, ids in candidates.items() if len(ids) == 1}
 
 
+def _odds_transport(url):
+    """仅在连接未建立时使用看板同款 fetch。限制目标主机和字段，不传入发信环境。"""
+    if not re.fullmatch(r"https://odds\.500\.com/lq/(rangfen|zongfen|ouzhi|shuju)\.php\?id=\d+&r=1", url):
+        raise ValueError("invalid odds URL")
+    client = Path(__file__).with_name("odds_fetch.mjs")
+    env = {k: os.environ[k] for k in ("PATH", "SystemRoot") if k in os.environ}
+    try:
+        result = subprocess.run(["node", str(client), url], capture_output=True, timeout=9, env=env)
+    except subprocess.TimeoutExpired as exc:
+        raise OSError("timeout") from exc
+    header, _, body = result.stdout.partition(b"\n")
+    if result.returncode:
+        raise ConnectionError("fetch failed")
+    meta = json.loads(header)
+    return SimpleNamespace(status_code=meta["status"], content=body, headers=meta["headers"])
+
+
 def fetch_500_euro_asian_consensus(
     target_codes: Set[str],
     fetch_fundamentals_meta: Optional[Dict[str, dict]] = None,
@@ -809,17 +829,31 @@ def fetch_500_euro_asian_consensus(
 
     issues = Counter()
     denied = set()
+    use_fetch = False
 
     def read(url, role):
+        nonlocal use_fetch
         domain = "odds" if url.startswith(WUBAI_LQ_ODDS_BASE) else "index"
         if domain in denied:
             return ""
         try:
-            resp = sess.get(url, timeout=(3, 5), allow_redirects=False)
+            if use_fetch and domain == "odds":
+                resp = _odds_transport(url)
+            else:
+                try:
+                    resp = sess.get(url, timeout=(3, 5), allow_redirects=False)
+                except requests.ConnectionError as err:
+                    if domain != "odds" or isinstance(err, (requests.exceptions.SSLError, requests.exceptions.ProxyError)):
+                        raise
+                    use_fetch = True
+                    issues["connection/fetch"] += 1
+                    resp = _odds_transport(url)
             if resp.status_code in (401, 403, 429, 567):
                 denied.add(domain)
             return _html_500(resp)
         except (ValueError, OSError, TypeError, OverflowError) as exc:
+            if use_fetch and isinstance(exc, OSError):
+                denied.add(domain)
             reason = str(exc) if re.fullmatch(r"HTTP_\d+|stale", str(exc)) else type(exc).__name__
             issues[f"{role}/{reason}"] += 1
             return ""
