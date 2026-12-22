@@ -20,7 +20,9 @@ import numpy as np
 import pandas as pd
 import requests
 
-from jclq_model.cloud_clock import final_due, next_scan, record_scan, save_json, scheduled_minutes, recent_moves, movement_report
+from jclq_model.cloud_clock import (
+    final_due, next_wake, record_scan, save_json, shift_end, resume_at, recent_moves, movement_report,
+)
 from jclq_model.official import confirm_markets, fetch_board, fetch_pending_finals
 from jclq_model.publish import publish
 from jclq_model.review_alerts import record_and_review
@@ -1544,6 +1546,8 @@ def run_cloud_monitor_cycle(
     buy_only: bool = False,
     watch_minutes: int = 0,
     watch_interval_sec: int = 600,
+    scheduled: bool = False,
+    handoff_after_scan: bool = False,
 ) -> dict:
     """执行单次云端盯盘、全天 10 分钟驻留守护循环（绕开 GitHub 高频 cron 限流）或停售前 3 分钟冲刺守护。"""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
@@ -1587,28 +1591,44 @@ def run_cloud_monitor_cycle(
     player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
     _ = _build_nba_team_fundamentals(MASTER_CSV)
 
-    start_mono = time.monotonic()
+    health_path = STATE_DIR / "scan_health.json"
+    if scheduled:
+        ready = datetime.now(CST)
+        first = resume_at(health_path, ready)
+        print(f"[monitor] 接班准备完成，本班首轮 {first:%Y-%m-%d %H:%M:%S} 北京时间")
+        time.sleep(max(0, (first - datetime.now(CST)).total_seconds()))
     round_idx = 0
     last_summary: dict = {}
     limit = watch_minutes if watch_minutes > 0 else max_sprint_minutes if sprint_until_cutoff else 0
-    deadline = start_mono + 60 * limit
+    initial = datetime.now(CST)
+    deadline = shift_end(initial) if scheduled else initial + timedelta(minutes=limit)
+    retrying = False
     while True:
         round_idx += 1
         started = datetime.now(CST)
-        curr_state, last_summary = _execute_single_scan_with_models(
-            min_odds=min_odds, leagues_cfg=leagues_cfg, aliases_cfg=aliases_cfg, suite=suite,
-            calibrator=calibrator, final_states=final_states, final_lg_state=final_lg_state,
-            player_profiles=player_profiles, today_et=today_et, prev_state=prev_state,
-            slate_html_path=slate_html_path, single_html_dir=single_html_dir,
-            force_notify=force_notify and round_idx == 1, buy_only=buy_only,
-        )
+        try:
+            curr_state, last_summary = _execute_single_scan_with_models(
+                min_odds=min_odds, leagues_cfg=leagues_cfg, aliases_cfg=aliases_cfg, suite=suite,
+                calibrator=calibrator, final_states=final_states, final_lg_state=final_lg_state,
+                player_profiles=player_profiles, today_et=today_et, prev_state=prev_state,
+                slate_html_path=slate_html_path, single_html_dir=single_html_dir,
+                force_notify=force_notify and round_idx == 1, buy_only=buy_only,
+            )
+        except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
+            if not scheduled:
+                raise
+            print(f"::warning::本轮采集或解析失败 {type(exc).__name__}，保留上次确认的状态")
+            curr_state = prev_state or {}
+            if STATE_JSON.is_file():
+                curr_state = json.loads(STATE_JSON.read_text(encoding="utf-8"))
+            last_summary = {"error": "scan", "n_on_sale": None}
         prev_state = curr_state
-        row = record_scan(STATE_DIR / "scan_health.json", started, last_summary)
+        row = record_scan(health_path, started, last_summary)
         print(f"[monitor] {row}")
         if git_checkpoint and not publish("alert" if last_summary.get("email_sent") else "scan"):
             # 不让下一班从未同步的旧基线继续发信。工作流退出步骤会再尝试一次。
             raise RuntimeError("本轮未能保存到远端")
-        if not limit:
+        if handoff_after_scan or (not scheduled and not limit):
             break
         now = datetime.now(CST)
         interval = watch_interval_sec
@@ -1617,12 +1637,14 @@ def run_cloud_monitor_cycle(
             if left is not None and not 0 < left <= 120:
                 break
             interval = sprint_interval_sec
-        wake = next_scan(now, interval, sprint_interval_sec)
-        wait = (wake - now).total_seconds()
-        if time.monotonic() + wait > deadline:
+        failed = bool(last_summary.get("error") or last_summary.get("mail_failed"))
+        # 同一时段最多加一次重试，长时间不可达时仍按原频率采集。
+        wake = next_wake(started, now, interval, sprint_interval_sec, failed and not retrying)
+        retrying = wake < next_wake(started, now, interval, sprint_interval_sec, False)
+        if wake > deadline:
             break
         print(f"[monitor] 下一次巡检 {wake:%Y-%m-%d %H:%M:%S} 北京时间")
-        time.sleep(wait)
+        time.sleep(max(0, (wake - datetime.now(CST)).total_seconds()))
 
     return last_summary
 
@@ -1642,9 +1664,8 @@ def main() -> None:
     parser.add_argument("--watch-minutes", type=int, default=0, help="单容器长驻守护时长（分钟），容器内默认每10分钟巡检并在停售前50分钟自动加密至3分钟")
     parser.add_argument("--watch-interval-sec", type=int, default=600, help="长驻守护常规重扫间隔秒数（默认 600 秒 = 10 分钟）")
     parser.add_argument("--scheduled", action="store_true", help="按北京时间选择自动班次时长")
+    parser.add_argument("--handoff-after-scan", action="store_true", help="发布一轮实测后立即交班")
     args = parser.parse_args()
-    if args.scheduled:
-        args.watch_minutes = scheduled_minutes(datetime.now(CST))
     if not 0 <= args.watch_minutes <= 265:
         parser.error("watch-minutes must be 0..265")
     result = run_cloud_monitor_cycle(
@@ -1660,6 +1681,8 @@ def main() -> None:
         buy_only=args.buy_only,
         watch_minutes=args.watch_minutes,
         watch_interval_sec=args.watch_interval_sec,
+        scheduled=args.scheduled,
+        handoff_after_scan=args.handoff_after_scan,
     )
     if result.get("error") or result.get("mail_failed") or result.get("test_email_sent") is False:
         raise SystemExit("最后一轮数据或邮件确认失败，请检查运行记录")

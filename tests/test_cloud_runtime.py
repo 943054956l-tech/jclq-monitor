@@ -10,7 +10,9 @@ from datetime import datetime
 from unittest.mock import patch
 
 from jclq_model import cloud_monitor as monitor
-from jclq_model.cloud_clock import final_due, next_scan, scheduled_minutes, record_scan, recent_moves, movement_report
+from jclq_model.cloud_clock import (
+    final_due, next_scan, shift_end, next_wake, resume_at, record_scan, recent_moves, movement_report,
+)
 from jclq_model.publish import publish
 
 
@@ -52,10 +54,44 @@ class ScanClock(unittest.TestCase):
         self.assertFalse(final_due(at("22:36", sat), None))
 
     def test_scheduled(self):
-        self.assertEqual(scheduled_minutes(at("03:00")), 0)
-        self.assertEqual(scheduled_minutes(at("10:47")), 265)
-        self.assertGreaterEqual(scheduled_minutes(at("20:25")), 71)
-        self.assertEqual(scheduled_minutes(at("21:36")), 0)
+        self.assertEqual(shift_end(at("03:00")), at("04:20"))
+        self.assertEqual(shift_end(at("10:47")), at("12:20"))
+        self.assertEqual(shift_end(at("20:19")), at("20:20"))
+        self.assertEqual(shift_end(at("20:20")), at("00:20", "2026-12-23"))
+        self.assertEqual(shift_end(at("21:36")), at("00:20", "2026-12-23"))
+        self.assertEqual(next_scan(at("22:40:01")), at("22:50"))
+
+    def test_after_slow_scan_retry_without_drift(self):
+        self.assertEqual(next_wake(at("21:07"), at("21:10:04"), 600, 180, False), at("21:10:04"))
+        self.assertEqual(next_wake(at("21:10:04"), at("21:10:15"), 600, 180, False), at("21:13"))
+        self.assertEqual(next_wake(at("03:00"), at("03:00:25"), 600, 180, True), at("03:01:25"))
+        self.assertEqual(next_wake(at("20:49"), at("20:51:32"), 600, 180, True), at("20:52"))
+
+    def test_matrix_handoff_waits_only_if_current(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {"GITHUB_RUN_ID": "12", "JCLQ_BATCH": "1"}):
+            path = Path(d) / "health.json"
+            record_scan(path, at("20:49"), {"n_on_sale": 7})
+            self.assertEqual(resume_at(path, at("20:50:34")), at("20:52"))
+            self.assertEqual(resume_at(path, at("20:52:38")), at("20:52:38"))
+            os.environ["JCLQ_BATCH"] = "2"
+            row = record_scan(path, at("20:52:38"), {"n_on_sale": 7})
+            self.assertEqual(row["handoff_from"]["batch"], "1")
+            self.assertEqual(row["delay_seconds"], 38)
+            self.assertNotIn("missed", row)
+            record_scan(path, at("20:55"), {"error": "source"})
+            self.assertEqual(resume_at(path, at("20:55:52")), at("20:55:52"))
+
+    @patch("builtins.print")
+    def test_gap_across_midnight_is_not_backfilled(self, _output):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "health.json"
+            record_scan(path, at("23:50"), {"n_on_sale": 2})
+            day = "2026-12-23"
+            self.assertEqual(resume_at(path, at("23:55")), at("00:00", day))
+            row = record_scan(path, at("00:21:12", day), {"n_on_sale": 2})
+            self.assertEqual(row["missed"], [day + "T00:00+08:00", day + "T00:10+08:00"])
+            self.assertEqual(row["delay_seconds"], 72)
+            self.assertEqual(len(json.loads(path.read_text())["scans"]), 1)
 
     def test_today_over_overnight(self):
         games = {"a": {"league": "NBL", "cutoff_cst": "12-22 21:36"},
@@ -115,7 +151,8 @@ class ScanClock(unittest.TestCase):
             record_scan(p, at("20:20"), {"error": "failure"})
             doc = json.loads(p.read_text())
             self.assertEqual([r["status"] for r in doc["scans"]], ["ok", "failed"])
-            record_scan(p, at("00:00", "2026-12-23"), {})
+            with patch("builtins.print"):
+                record_scan(p, at("00:00", "2026-12-23"), {})
             self.assertEqual(len(json.loads(p.read_text())["scans"]), 1)
 
     def test_empty_scan_with_models(self):

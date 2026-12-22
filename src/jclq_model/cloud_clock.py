@@ -26,14 +26,63 @@ def next_scan(now: datetime, regular: int = 600, sprint: int = 180) -> datetime:
     return min(t for t in (start, digest, close, tick) if t > now)
 
 
-def scheduled_minutes(now: datetime) -> int:
-    """定时巡检只在销售时段连续采样，夜间按 cron 单次发布快照。"""
-    _, _, close = window(now)
-    opening = now.replace(hour=10, minute=45, second=0, microsecond=0)
-    if not opening <= now < close:
-        return 0
-    remaining = int((close - now).total_seconds() / 60) + 1
-    return min(265, remaining)
+def shift_end(now: datetime) -> datetime:
+    """固定在 00:20、04:20、08:20、12:20、16:20、20:20 扫完交棒，避开临盘。"""
+    boundary = now.replace(hour=now.hour // 4 * 4, minute=20, second=0, microsecond=0)
+    return boundary if now < boundary else boundary + timedelta(hours=4)
+
+
+def previous_scan(health: dict, now: datetime) -> datetime | None:
+    try:
+        stamp = health["date_cst"] + "T" + health["last"]["time_cst"]
+        last = datetime.fromisoformat(stamp).replace(tzinfo=now.tzinfo)
+        if last <= now:
+            return last
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def resume_at(path: Path, now: datetime) -> datetime:
+    """上班已成功完成本时段就等下一刻，超时或失败则立即实抓。"""
+    if not path.is_file():
+        return now
+    health = json.loads(path.read_text(encoding="utf-8"))
+    last = previous_scan(health, now)
+    if not last or health["last"].get("status") != "ok" or health["last"].get("mail") == "failed":
+        return now
+    return max(now, next_scan(last))
+
+
+def next_wake(start: datetime, finished: datetime, regular: int, sprint: int, failed: bool) -> datetime:
+    # 一次采集或发布跨过下一刻时，马上实抓一次。失败时仅在留有充足时间的情况下提前重试。
+    due = next_scan(start, regular, sprint)
+    if failed and (due - finished).total_seconds() > 90:
+        return finished + timedelta(seconds=60)
+    return max(finished, due)
+
+
+def cadence(health: dict, now: datetime) -> dict:
+    last = previous_scan(health, now)
+    if last is None:
+        return {}
+    due = next_scan(last)
+    elapsed = max(0, int((now - last).total_seconds()))
+    if due > now:
+        return {"gap_seconds": elapsed}
+    # 只记未实际覆盖的整段。当前轮归入最近已到的时刻，另记启动延迟。
+    missed = []
+    while len(missed) < 200:
+        following = next_scan(due)
+        if following > now:
+            break
+        missed.append(due.isoformat(timespec="minutes"))
+        due = following
+    result = {"gap_seconds": elapsed, "delay_seconds": int((now - due).total_seconds())}
+    if missed:
+        result["missed"] = missed
+        result["truncated"] = len(missed) == 200
+    return result
 
 
 def save_json(path: Path, data: dict):
@@ -79,6 +128,8 @@ def movement_report(points, spread, total):
 def record_scan(path: Path, now: datetime, summary: dict):
     date = now.date().isoformat()
     today = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    previous = today.get("last", {})
+    timing = cadence(today, now)
     if today.get("date_cst") != date:
         today = {"date_cst": date, "scans": []}
     row = {
@@ -89,7 +140,16 @@ def record_scan(path: Path, now: datetime, summary: dict):
         "mail": "accepted" if summary.get("email_sent") else
                 "failed" if summary.get("mail_failed") else "silent",
         "run": os.getenv("GITHUB_RUN_ID", "local"),
+        "event": os.getenv("GITHUB_EVENT_NAME", "local"),
+        "attempt": os.getenv("GITHUB_RUN_ATTEMPT", "1"),
+        "batch": os.getenv("JCLQ_BATCH", "0"),
+        **timing,
     }
+    identity = ("run", "attempt", "batch")
+    if previous and any(previous.get(k) != row[k] for k in identity):
+        row["handoff_from"] = {k: previous.get(k) for k in (*identity, "time_cst")}
+    if timing.get("missed"):
+        print(f"::warning::发现 {len(timing['missed'])} 个未覆盖时刻，详见 scan_health.json")
     today["scans"].append(row)
     today["last"] = row
     save_json(path, today)

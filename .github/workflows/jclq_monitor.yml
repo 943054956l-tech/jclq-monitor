@@ -2,11 +2,18 @@ name: JCLQ 篮球数据巡检与发布
 
 on:
   schedule:
-    # UTC。11 点开盘前启动，当班中的定时请求只排队，不重复发送。
-    - cron: '7,17,27,37,47,57 0-2,15-23 * * *'
-    - cron: '17,47 3-14 * * *'
+    # UTC。定时器只负责准备后续批次，单次迟到不影响当前批次内部交接。
+    - cron: '6 1,5,9,13,17,21 * * *'
+  workflow_run:
+    workflows: ['JCLQ 云端自检（不发信）']
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
     inputs:
+      relay:
+        description: '开启全天接力，首班发布一轮后交接。仅按常规规则通知'
+        default: false
+        type: boolean
       test_email:
         description: 仅发一封测试邮件
         default: false
@@ -24,16 +31,33 @@ permissions:
   contents: write
 
 concurrency:
-  group: jclq-cloud-monitor
+  # 不让手动自检、失败自检或非主分支挤掉已排队的正式任务。
+  group: >-
+    ${{ github.ref == 'refs/heads/main' &&
+    (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+    github.event.workflow_run.head_repository.full_name == github.repository)) &&
+    'jclq-cloud-monitor' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   monitor:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    name: 巡检与发布 / 班次 ${{ matrix.batch }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        batch: ${{ fromJSON((github.event_name != 'workflow_dispatch' || (inputs.relay && !inputs.test_email)) && '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]' || '[0]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 295
     env:
       TZ: Asia/Shanghai
+      JCLQ_BATCH: ${{ matrix.batch }}
       PYTHONPATH: ${{ github.workspace }}/src
     steps:
       # 不用排队时的 SHA，当班启动时读取上一班刚发布的去重记录。
@@ -65,8 +89,11 @@ jobs:
           args=(--buy-only --git-checkpoint)
           if [[ "$TEST" == true ]]; then
             args=(--test-email)
-          elif [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+          elif [[ "$JCLQ_BATCH" != 0 ]]; then
             args+=(--scheduled)
+            if [[ "$JCLQ_BATCH" == 1 && "$GITHUB_EVENT_NAME" != schedule ]]; then
+              args+=(--handoff-after-scan)
+            fi
           else
             [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] && ((10#$MINUTES <= 265)) || exit 2
             args+=(--watch-minutes "$MINUTES")
