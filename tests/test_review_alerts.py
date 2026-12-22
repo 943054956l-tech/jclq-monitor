@@ -34,14 +34,14 @@ class ReviewTests(unittest.TestCase):
         self.row = "17,A,B,2026-12-23T00:00:00+00:00,100,104\n"
         self.second = "18,C,D,2026-12-23T01:30:00Z,115,102\n"
 
-    def run_review(self, sent=False):
-        return record_and_review(self.state, sent, self.root, self.master)
+    def run_review(self, sent=False, official=None):
+        return record_and_review(self.state, sent, self.root, self.master, official_results=official)
 
-    def next_day(self, games):
+    def next_day(self, games, official=None):
         self.state["scan_time_cst"] = "2026-12-23 14:00:00 CST"
         self.master.write_text("event_id,away_team,home_team,tipoff_utc,away_pts,home_pts\n" + games,
                                encoding="utf-8")
-        return self.run_review()
+        return self.run_review(official=official)
 
     def alerts(self):
         return json.loads(self.path.read_text(encoding="utf-8"))["alerts"]
@@ -88,6 +88,41 @@ class ReviewTests(unittest.TestCase):
         self.run_review(True)
         self.next_day(self.row)
         self.assertEqual(self.alerts()[1]["result"], "待核")
+
+    def test_official_non_nba_needs_exact_freeze(self):
+        self.state["matches"]["a"].update(league="EuroLeague", official_id="501", away_abbr=None, home_abbr=None)
+        self.state["strict"] = dict(signature="SINGLE", legs=[self.leg])
+        self.run_review(True)
+        self.state["matches"] = {}
+        self.state["scan_time_cst"] = "2026-12-23 14:30:00 CST"
+        game = dict(id="501", code="301", tipoff_utc="2026-12-23T08:00:00+08:00", away_pts=85, home_pts=92)
+        for change in (dict(id="502"), dict(code="302"), dict(tipoff_utc="2026-12-23T00:01:00Z")):
+            self.assertIsNone(self.run_review(official=[game | change]))
+        self.assertIn("85-92 黑", self.run_review(official=[game]))
+        leg = self.alerts()[0]["legs"][0]
+        self.assertEqual((leg["final_source"], leg["final_event_id"]), ("official", "501"))
+
+    def test_conflicting_official_blocks_nba_fallback(self):
+        self.state["matches"]["a"]["official_id"] = "501"
+        self.state["strict"] = dict(signature="SINGLE", legs=[self.leg])
+        self.run_review(True)
+        game = dict(id="501", code="301", tipoff_utc="2026-12-23T00:00:00Z", away_pts=98, home_pts=109)
+        for records in ([game, game | dict(home_pts=108)], [game | dict(id="other")],
+                        [game | dict(code="303")], [game | dict(tipoff_utc="")], [game | dict(away_pts=0)],
+                        [game | dict(away_pts=109)], [game | dict(home_pts=True)]):
+            self.assertIsNone(self.next_day(self.row, records))
+            self.assertEqual(self.alerts()[0]["result"], "待核")
+        self.assertIn("98-109 黑", self.next_day(self.row, [game, game]))
+
+    def test_b_pair_mixed_sources(self):
+        self.state["matches"]["a"]["official_id"] = "501"
+        self.state["matches"]["b"].update(league="NBL", official_id="502")
+        self.run_review(True)
+        game = dict(id="502", code="302", tipoff_utc="2026-12-23T01:30:00Z", away_pts=85, home_pts=92)
+        self.assertIn("B首选", self.next_day(self.row, [game]))
+        pair = self.alerts()[1]
+        self.assertEqual(pair["result"], "红")
+        self.assertEqual([leg["final_source"] for leg in pair["legs"]], ["nba_master", "official"])
 
 
 if __name__ == "__main__":

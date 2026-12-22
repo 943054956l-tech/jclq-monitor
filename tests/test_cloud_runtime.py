@@ -10,7 +10,7 @@ from datetime import datetime
 from unittest.mock import patch
 
 from jclq_model import cloud_monitor as monitor
-from jclq_model.cloud_clock import final_due, next_scan, scheduled_minutes, record_scan
+from jclq_model.cloud_clock import final_due, next_scan, scheduled_minutes, record_scan, recent_moves, movement_report
 from jclq_model.publish import publish
 
 
@@ -24,6 +24,20 @@ def state(t, key="A"):
 
 
 class ScanClock(unittest.TestCase):
+    def test_intraday_windows(self):
+        now = at("20:00")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "intraday.jsonl"
+            path.write_text("".join(json.dumps({"ts": now.timestamp() - age*60, "code": "A",
+                                                "ext_sp": line, "ext_tot": None}) + "\n"
+                                    for age, line in [(15, -3), (20, -8), (60, -1), (169, -2)]))
+            result = movement_report(recent_moves(path, now)["A"], -2, 195.5)
+            self.assertEqual(result["15"]["ext_sp"], 1)
+            self.assertEqual(result["15"]["ext_sp_per_hour"], 4)
+            self.assertEqual(result["60"]["ext_sp"], -1)
+            self.assertNotIn("180", result)
+            self.assertNotIn("ext_tot", result["15"])
+
     def test_alignment(self):
         for stamp, expected in [("13:40:29", "13:50"), ("20:42", "20:46"), ("20:46", "20:49"),
                                 ("21:07:55", "21:10"), ("21:10", "21:13"), ("21:34", "21:36"),

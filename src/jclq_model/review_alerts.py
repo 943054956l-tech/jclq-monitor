@@ -29,6 +29,8 @@ def _snapshot(state, leg):
     match = matches[0] if len(matches) == 1 else {}
     data = {key: match.get(key) for key in
             ("mk", "league", "away_abbr", "home_abbr", "tipoff_utc", "event_id", "matchup")}
+    if match.get("official_id"):
+        data["official_id"] = match["official_id"]
     data.update({k: leg[k] for k in ("code", "matchup", "market", "pick_code", "line", "sp", "selections")
                  if k in leg})
     return data
@@ -84,15 +86,46 @@ def _grade(leg, away, home):
     return None
 
 
-def _review(pending, master_csv, now):
+def _official_score(leg, tip, official_results):
+    """返回 (是否有相关记录, 可信比分或 None)。冲突、缺字段或无效比分不允许回退。"""
+    match_id, code = leg.get("official_id"), leg["code"]
+    scores = set()
+    for row in official_results or ():
+        same_id = bool(match_id) and row.get("id") == match_id
+        same_slot = row.get("code") == code and _utc(row.get("tipoff_utc")) == tip
+        if not (same_id or same_slot):
+            continue
+        if not (same_id and same_slot and isinstance(match_id, str) and match_id.strip() and code):
+            return True, None
+        away, home = row.get("away_pts"), row.get("home_pts")
+        if type(away) is not int or type(home) is not int or min(away, home) <= 0 or away == home:
+            return True, None
+        scores.add((away, home))
+    return bool(scores), next(iter(scores)) if len(scores) == 1 else None
+
+
+def _settle(leg, source, event_id, away, home):
+    won = _grade(leg, away, home)
+    if won is not None:
+        leg.update(final_source=source, final_event_id=event_id, away_pts=away, home_pts=home,
+                   result="红" if won else "黑")
+
+
+def _review(pending, master_csv, now, official_results):
     # NBA 完赛主库由 fetch_data 两次检查 completed。不同联赛不拼接同名队。
     targets = defaultdict(list)
     for ticket in pending:
         sent = datetime.strptime(ticket["sent_cst"], "%Y-%m-%d %H:%M:%S CST").replace(tzinfo=CST)
         for leg in ticket["legs"]:
             tip = _utc(leg["tipoff_utc"])
-            if (leg["league"] == "NBA" and leg["away_abbr"] and leg["home_abbr"]
-                    and tip and sent < tip < now and "result" not in leg):
+            if not tip or not sent < tip < now or "result" in leg:
+                continue
+            related, score = _official_score(leg, tip, official_results)
+            if related:
+                if score is not None:
+                    _settle(leg, "official", leg["official_id"], *score)
+                continue
+            if leg["league"] == "NBA" and leg["away_abbr"] and leg["home_abbr"]:
                 targets[leg["away_abbr"], leg["home_abbr"], tip].append(leg)
     if not targets or not master_csv.exists():
         return
@@ -115,13 +148,11 @@ def _review(pending, master_csv, now):
         for leg in targets[key]:
             if leg["event_id"] and str(leg["event_id"]) != game["event_id"]:
                 continue
-            won = _grade(leg, away, home)
-            if won is not None:
-                leg.update(final_event_id=game["event_id"], away_pts=away, home_pts=home,
-                           result="红" if won else "黑")
+            _settle(leg, "nba_master", game["event_id"], away, home)
 
 
-def record_and_review(state: dict, notified: bool, state_dir: Path, master_csv: Path) -> str | None:
+def record_and_review(state: dict, notified: bool, state_dir: Path, master_csv: Path,
+                      official_results: list[dict] | None = None) -> str | None:
     """同一场次、选项、盘口及赔率只记首次通知。只记录推送，不能视为实际出票。"""
     path = state_dir / "alert_results.json"
     old = path.read_text(encoding="utf-8") if path.exists() else ""
@@ -138,7 +169,7 @@ def record_and_review(state: dict, notified: bool, state_dir: Path, master_csv: 
             if not any(a["kind"] == kind and a["legs"] == snapshot for a in alerts):
                 alerts.append(dict(kind=kind, sent_cst=stamp, legs=snapshot, result="待核"))
     pending = [a for a in alerts if a["result"] == "待核" and a["sent_cst"][:10] < stamp[:10]]
-    _review(pending, master_csv, now)
+    _review(pending, master_csv, now, official_results)
     notes = []
     for ticket in pending:
         legs = ticket["legs"]

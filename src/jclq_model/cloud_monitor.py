@@ -20,7 +20,8 @@ import numpy as np
 import pandas as pd
 import requests
 
-from jclq_model.cloud_clock import final_due, next_scan, record_scan, save_json, scheduled_minutes, window
+from jclq_model.cloud_clock import final_due, next_scan, record_scan, save_json, scheduled_minutes, recent_moves, movement_report
+from jclq_model.official import confirm_markets, fetch_board, fetch_pending_finals
 from jclq_model.publish import publish
 from jclq_model.review_alerts import record_and_review
 from jclq_model.data_audit import run_audit
@@ -36,6 +37,7 @@ from jclq_model.live_predict import (
     fetch_jclq_live_dual_source,
 )
 from jclq_model.market_monitor import (
+    INTRADAY_JSONL,
     archive_jclq_rows_to_history,
     enrich_context_with_euro_asia,
     fetch_500_euro_asian_consensus,
@@ -1237,20 +1239,21 @@ def _execute_single_scan_with_models(
 
     archive_jclq_rows_to_history(all_rows, snapshot_tag="cloud_monitor")
     prune_intraday_snapshots(keep_days=14)
+    history = recent_moves(INTRADAY_JSONL, now_cst)
+    board = fetch_board(now_cst) if jclq_rows and not slate_html_path else None
+    jclq_rows = [r for r in jclq_rows if confirm_markets(r, board)]
 
     espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2)
     multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
     live_injuries = fetch_live_nba_injuries()
 
-    # V4.0 欧亚多庄实盘与非 NBA 近期战绩/跨国背靠背排雷（在 NBA<4 少赛日或美盘尚未挂牌的 NBA 早盘自动拉取，30分钟智能缓存）
-    n_nba_raw = sum(1 for r in jclq_rows if r["league"] == "NBA")
+    # 监控范围覆盖当期所有非 NBA 比赛，选票阶段仍沿用原模型的联赛优先级。
     ea_targets = set()
     ea_fund_meta: Dict[str, dict] = {}
     for r in jclq_rows:
         if r["league"] != "NBA":
-            if n_nba_raw < 4:
-                ea_targets.add(r["code"])
-                ea_fund_meta[r["code"]] = {"tip_cst": r["tip_cst"], "league": r["league"], "league_cn": r.get("league_cn", "")}
+            ea_targets.add(r["code"])
+            ea_fund_meta[r["code"]] = {"tip_cst": r["tip_cst"], "league": r["league"], "league_cn": r.get("league_cn", "")}
         else:
             mb_hit = multibook_live.get((r.get("away_abbr"), r.get("home_abbr")))
             if not mb_hit or (mb_hit.get("fair_sp_now") is None and mb_hit.get("fair_tot_now") is None):
@@ -1283,6 +1286,7 @@ def _execute_single_scan_with_models(
             sfc_sp_map=r["sfc_sp_map"],
             lg_team_ppg=float(lg_base.get("team_ppg_baseline", 85.0)),
             data_verified=False,
+            ext_n_books=0,
         )
         ctx.single_allowed_markets = set(r.get("single_allowed_markets") or ())
 
@@ -1418,9 +1422,18 @@ def _execute_single_scan_with_models(
                 best_unslashed_dxf = round(-et, 2)
 
         mk_key = str(r.get("mk") or ctx.code)
+        moves = movement_report(history.get(mk_key, {}), ctx.ext_fair_spread_home, ctx.ext_fair_total)
+        # 优先使用最新 15 分钟的实际变动，不被数小时前的同向大幅移动掩盖。
+        near = moves.get("15", {})
+        ctx.late_spread_steam = near.get("ext_sp", ctx.late_spread_steam)
+        ctx.late_total_steam = near.get("ext_tot", ctx.late_total_steam)
         prev_mk_obj = ((prev_state or {}).get("matches") or {}).get(mk_key, {})
         m_obj = {
             "mk": mk_key,
+            "moves_minutes": moves,
+            "official_id": r["official_id"],
+            "official_status": r["official_status"],
+            "official_blocked": r.get("official_blocked", []),
             "tipoff_utc": r["tip_utc"].isoformat() if r.get("tip_utc") is not None else None,
             "home_abbr": r.get("home_abbr"),
             "away_abbr": r.get("away_abbr"),
@@ -1442,6 +1455,9 @@ def _execute_single_scan_with_models(
             "dxf_over_sp": ctx.dxf_over_sp,
             "dxf_under_sp": ctx.dxf_under_sp,
             "ext_fair_spread": ctx.ext_fair_spread_home,
+            "ext_source": ctx.ext_source,
+            "ext_home_win_prob": ctx.ext_home_win_prob,
+            "ext_books_detail": ctx.ext_books_detail,
             "ext_spread_move": ctx.ext_spread_move,
             "ext_fair_total": ctx.ext_fair_total,
             "ext_total_move": ctx.ext_total_move,
@@ -1477,6 +1493,9 @@ def _execute_single_scan_with_models(
         "matches": matches_state,
     }
 
+    covered = sum(c.ext_fair_spread_home is not None for c in contexts)
+    verified = sum(bool(m.get("official_id")) for m in matches_state.values())
+    curr_state["coverage"] = {"official": verified, "external_spread": covered}
     changes, tag = diff_monitor_states(prev_state, curr_state, buy_only=buy_only)
     if force_notify and not changes and len(contexts) > 0:
         changes = ["🔔 手动触发完整买点狙击沙盘推送"]
@@ -1484,6 +1503,9 @@ def _execute_single_scan_with_models(
 
     email_sent = False
     if changes:
+        if contexts:
+            changes.append(f"本轮在售 {len(contexts)} 场，官网核对 {verified} 场，外部让分 {covered} 场。"
+                           "未核实官方开售的场次不推单关，缺少外盘的场次不作错价判断。")
         print(f"[cloud_monitor] 检测到 {len(changes)} 项高价值异动 ({tag}):")
         for c in changes:
             print("  -", c)
@@ -1497,12 +1519,14 @@ def _execute_single_scan_with_models(
     if not mail_failed:
         save_json(STATE_JSON, curr_state)
     try:
-        note = record_and_review(curr_state, email_sent, STATE_DIR, MASTER_CSV)
+        results = fetch_pending_finals(STATE_DIR / "alert_results.json", now_cst) if not slate_html_path else []
+        note = record_and_review(curr_state, email_sent, STATE_DIR, MASTER_CSV, official_results=results)
         if note:
             print(note)
     except Exception as exc:
         print(f"::warning::本轮复盘未完成 {type(exc).__name__}")
     summary = {"n_on_sale": len(contexts), "changes": changes, "email_sent": email_sent,
+               "coverage": curr_state["coverage"],
                "mail_failed": mail_failed, "state_path": str(STATE_JSON)}
     return (prev_state or {}) if mail_failed else curr_state, summary
 

@@ -22,4 +22,5 @@ if __name__ == "__main__":
     assert seen >= start - timedelta(seconds=1) and row["status"] == "ok"
     assert row["run"] == os.environ["GITHUB_RUN_ID"] and row["on_sale"] == result["n_on_sale"]
     assert isinstance(row["on_sale"], int) and row["on_sale"] >= 0
-    print(f"::notice title=JCLQ scan::{seen:%Y-%m-%d %H:%M:%S} CST, on_sale={row['on_sale']}, send=disabled")
+    print(f"::notice title=JCLQ scan::{seen:%Y-%m-%d %H:%M:%S} CST, on_sale={row['on_sale']}, "
+          f"official={row['coverage']['official']}, external_spread={row['coverage']['external_spread']}, send=disabled")

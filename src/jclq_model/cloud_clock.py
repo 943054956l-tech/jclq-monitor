@@ -42,6 +42,40 @@ def save_json(path: Path, data: dict):
     tmp.replace(path)
 
 
+def recent_moves(path: Path, now: datetime) -> dict:
+    """每个窗口选最近的实际采样，允许 6 分钟误差。缺一端则该指标留空。"""
+    points = {}
+    if not path.is_file():
+        return points
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            try:
+                row = json.loads(line)
+                age = (now.timestamp() - float(row["ts"])) / 60
+                for target in (15, 60, 180):
+                    if abs(age - target) <= 6:
+                        by_time = points.setdefault(row["code"], {})
+                        if target not in by_time or abs(age - target) < abs(by_time[target][0] - target):
+                            by_time[target] = age, row
+            except (ValueError, KeyError, TypeError):
+                continue
+    return points
+
+
+def movement_report(points, spread, total):
+    report = {}
+    for target, (minutes, row) in points.items():
+        entry = {"elapsed_min": round(minutes, 1)}
+        for key, current in (("ext_sp", spread), ("ext_tot", total)):
+            old = row.get(key)
+            if current is not None and old is not None:
+                delta = current - float(old)
+                entry[key] = round(delta, 2)
+                entry[key + "_per_hour"] = round(delta * 60 / minutes, 2)
+        report[str(target)] = entry
+    return report
+
+
 def record_scan(path: Path, now: datetime, summary: dict):
     date = now.date().isoformat()
     today = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -50,6 +84,7 @@ def record_scan(path: Path, now: datetime, summary: dict):
     row = {
         "time_cst": now.strftime("%H:%M:%S"),
         "on_sale": summary.get("n_on_sale"),
+        "coverage": summary.get("coverage"),
         "status": "failed" if summary.get("error") else "ok",
         "mail": "accepted" if summary.get("email_sent") else
                 "failed" if summary.get("mail_failed") else "silent",

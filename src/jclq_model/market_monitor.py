@@ -21,6 +21,8 @@ import json
 import math
 import re
 import time
+from collections import Counter
+from email.utils import parsedate_to_datetime
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
@@ -39,7 +41,7 @@ INTRADAY_JSONL = ARCHIVE_DIR / "intraday_snapshots.jsonl"
 JCLQ_HIST_CSV = ARCHIVE_DIR / "jclq_historical_lines.csv"
 
 ACTION_NETWORK_NBA_URL = "https://api.actionnetwork.com/web/v2/scoreboard/nba"
-WUBAI_TRADE_INDEX_URL = "https://trade.500.com/jclq/index.php?playid=313&g=2"
+WUBAI_TRADE_INDEX_URL = "https://trade.500.com/jclq/?playid=313&g=2"
 WUBAI_LQ_ODDS_BASE = "https://odds.500.com/lq"
 NON_NBA_CACHE_JSON = ROOT_DIR / "data" / "monitor_state" / "non_nba_shuju_cache.json"
 CST = timezone(timedelta(hours=8))
@@ -492,48 +494,75 @@ def parse_500_rangfen_or_zongfen_html(html_text: str, is_total: bool = False) ->
     fairs_open: List[float] = []
     tags: List[str] = []
 
-    for tr in soup.find_all("tr"):
-        txt = " ".join(tr.get_text(" ", strip=True).split())
-        m = _RE_500_ASIAN_ROW.match(txt)
-        if not m:
-            continue
-        raw_bk, hk_left_s, line_now_s, hk_right_s, op_left_s, line_op_s, op_right_s = m.groups()
-        bname = EURO_ASIA_BOOK_MAP.get(raw_bk)
-        if not bname:
+    seen = set()
+    for tr in (soup.find(id="loop_f") or soup).find_all("tr"):
+        cells = [c.get_text("", strip=True).replace("\xa0", "") for c in tr.find_all("td")]
+        # 正式页面有复选框、公司编号和末列详情。不能使用隐藏的 JS 盘口值。
+        if len(cells) == 11:
+            key = re.search(r"pop\(event,\s*(\d+),\s*'\d+',\s*\d+,\s*([12])\)", str(tr))
+            if not key or key[2] != ("1" if is_total else "2") or key[1] == "1":
+                continue
+            _, raw_bk, hk_left_s, line_now_s, hk_right_s, stamp, op_left_s, line_op_s, op_right_s, *_ = cells
+            if not raw_bk or re.search("官|竞彩|体彩", raw_bk):
+                continue
+            try:
+                if datetime.fromisoformat(stamp).replace(tzinfo=CST) > datetime.now(CST) + timedelta(minutes=1):
+                    continue
+            except ValueError:
+                continue
+            book_id = key[1]
+            bname = EURO_ASIA_BOOK_MAP.get(raw_bk, f"500#{book_id}")
+        else:
+            txt = " ".join(tr.get_text(" ", strip=True).split())
+            m = _RE_500_ASIAN_ROW.match(txt)
+            if not m:
+                continue
+            raw_bk, hk_left_s, line_now_s, hk_right_s, op_left_s, line_op_s, op_right_s = m.groups()
+            book_id = bname = EURO_ASIA_BOOK_MAP.get(raw_bk)
+        if not bname or book_id in seen:
             continue
         try:
             hk_l, ln_now, hk_r = float(hk_left_s), float(line_now_s), float(hk_right_s)
-            op_l, ln_op, op_r = float(op_left_s), float(line_op_s), float(op_right_s)
         except ValueError:
             continue
-        if not (0.55 <= hk_l <= 1.35 and 0.55 <= hk_r <= 1.35):
+        if not (0.55 <= hk_l <= 1.35 and 0.55 <= hk_r <= 1.35 and math.isfinite(ln_now)):
             continue
-
+        if is_total and ln_now <= 0:
+            continue
+        seen.add(book_id)
         if is_total:
             fair_n = odds_to_fair_total(ln_now, 1.0 + hk_l, 1.0 + hk_r)
-            fair_o = odds_to_fair_total(ln_op, 1.0 + op_l, 1.0 + op_r)
             tags.append(f"{bname}:{ln_now:.1f}")
         else:
             # rangfen: 左列为客队水位，右列为主队水位；盘口 ln_now 为主队视角（负=主让，正=主受让）
             fair_n = odds_to_fair_spread_home(ln_now, 1.0 + hk_r, 1.0 + hk_l)
-            fair_o = odds_to_fair_spread_home(ln_op, 1.0 + op_r, 1.0 + op_l)
             tags.append(f"{bname}:{ln_now:+.1f}")
 
         fairs_now.append(float(fair_n))
+        try:
+            op_l, ln_op, op_r = float(op_left_s), float(line_op_s), float(op_right_s)
+        except ValueError:
+            continue
+        if not (0.55 <= op_l <= 1.35 and 0.55 <= op_r <= 1.35 and math.isfinite(ln_op)):
+            continue
+        if is_total and ln_op <= 0:
+            continue
+        fair_o = (odds_to_fair_total(ln_op, 1.0 + op_l, 1.0 + op_r) if is_total
+                  else odds_to_fair_spread_home(ln_op, 1.0 + op_r, 1.0 + op_l))
         fairs_open.append(float(fair_o))
 
     if not fairs_now:
         return {}
     cons_now = round(float(np.median(fairs_now)), 2)
-    cons_open = round(float(np.median(fairs_open)), 2) if fairs_open else cons_now
+    cons_open = round(float(np.median(fairs_open)), 2) if len(fairs_open) == len(fairs_now) else None
     std_now = round(float(np.std(fairs_now)), 2) if len(fairs_now) >= 2 else 0.0
     return {
         "open": cons_open,
         "fair_now": cons_now,
-        "move": round(cons_now - cons_open, 2),
+        "move": round(cons_now - cons_open, 2) if cons_open is not None else None,
         "n_books": len(fairs_now),
         "std": std_now,
-        "detail": "/".join(tags[:4]),
+        "detail": "/".join(tags),
     }
 
 
@@ -541,19 +570,36 @@ def parse_500_ouzhi_html(html_text: str) -> Optional[float]:
     """解析 500.com 篮球欧指(ouzhi.php)，剔除竞彩官方(官*)后对各国际庄家做 Power 去水，输出主队公允胜率。"""
     soup = BeautifulSoup(html_text, "html.parser")
     home_wps: List[float] = []
-    for tr in soup.find_all("tr"):
-        txt = " ".join(tr.get_text(" ", strip=True).split())
-        m = _RE_500_OUZHI_ROW.match(txt)
-        if not m:
-            continue
-        raw_bk, away_dec_s, home_dec_s = m.groups()
-        if raw_bk.startswith("官"):
+    seen = set()
+    rows = (soup.find(id="datatable") or soup).find_all("tr")
+    for i, tr in enumerate(rows):
+        cells = tr.find_all("td")
+        if len(cells) == 9:
+            # 第一行是初赔，第二行才是即时客胜、主胜。
+            checkbox = tr.select_one('input[type="checkbox"]')
+            book_id = str(checkbox.get("value", "")) if checkbox else ""
+            if not book_id.isdigit() or book_id == "1" or i + 1 >= len(rows):
+                continue
+            prices = rows[i + 1].find_all("td")
+            if len(prices) != 5:
+                continue
+            raw_bk = cells[1].get_text(strip=True)
+            away_dec_s, home_dec_s = [p.get_text(strip=True) for p in prices[:2]]
+        else:
+            txt = " ".join(tr.get_text(" ", strip=True).split())
+            m = _RE_500_OUZHI_ROW.match(txt)
+            if not m:
+                continue
+            raw_bk, away_dec_s, home_dec_s = m.groups()
+            book_id = EURO_ASIA_BOOK_MAP.get(raw_bk, raw_bk)
+        if not raw_bk or re.search("官|竞彩|体彩", raw_bk) or book_id in seen:
             continue
         try:
             a_dec, h_dec = float(away_dec_s), float(home_dec_s)
-            if a_dec > 1.02 and h_dec > 1.02:
+            if math.isfinite(a_dec) and math.isfinite(h_dec) and a_dec > 1.02 and h_dec > 1.02:
                 wp_h = float(devig_two_way(h_dec, a_dec, method="power").prob_a)
                 home_wps.append(wp_h)
+                seen.add(book_id)
         except Exception:
             continue
     if not home_wps:
@@ -707,6 +753,41 @@ def parse_500_shuju_fundamentals_html(
     }
 
 
+def _html_500(response):
+    """避免把过期缓存、拦截页或不可读内容当成新报价。"""
+    if response.status_code != 200:
+        raise ValueError(f"HTTP_{response.status_code}")
+    stamp = response.headers.get("Date")
+    if int(response.headers.get("Age", 0)) > 180 or (
+        stamp and abs(time.time() - parsedate_to_datetime(stamp).timestamp()) > 180
+    ):
+        raise ValueError("stale")
+    try:
+        return response.content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return response.content.decode("gb18030", errors="replace")
+
+
+def _index_500(html, targets, meta):
+    # 每场的赔率链接有时位于相邻的隐藏行，不可跨过下一场。
+    rows = list(re.finditer(r"<tr\b[^>]*\bdata-matchnum\s*=[^>]*>", html, flags=re.I))
+    candidates = {}
+    for i, row in enumerate(rows):
+        tr = BeautifulSoup(row.group(0) + "</tr>", "html.parser").tr
+        code = str(tr.get("data-matchnum", "")).strip()
+        if code not in targets or tr.get("data-isend") == "1":
+            continue
+        dt = f"{tr.get('data-matchdate', '')} {tr.get('data-matchtime', '')}"
+        tip = (meta or {}).get(code, {}).get("tip_cst", "")
+        if tip and tip[-11:] != dt[5:16]:
+            continue
+        chunk = html[row.end():rows[i+1].start() if i+1 < len(rows) else len(html)]
+        ids = set(re.findall(r"odds\.500\.com/lq/(?:rangfen|zongfen|ouzhi|shuju)\.php\?id=(\d+)", chunk))
+        if ids:
+            candidates.setdefault(code, set()).update(ids)
+    return {code: next(iter(ids)) for code, ids in candidates.items() if len(ids) == 1}
+
+
 def fetch_500_euro_asian_consensus(
     target_codes: Set[str],
     fetch_fundamentals_meta: Optional[Dict[str, dict]] = None,
@@ -726,32 +807,31 @@ def fetch_500_euro_asian_consensus(
         "Referer": "https://trade.500.com/jclq/",
     })
 
-    try:
-        idx_resp = sess.get(WUBAI_TRADE_INDEX_URL, timeout=12)
-        if idx_resp.status_code != 200:
-            return {}
-        idx_html = idx_resp.content.decode("gb18030", errors="replace")
-    except Exception:
-        return {}
+    issues = Counter()
+    denied = set()
 
-    soup = BeautifulSoup(idx_html, "html.parser")
-    code_to_fid: Dict[str, str] = {}
-    for tr in soup.find_all("tr"):
-        code = str(tr.get("data-matchnum") or "").strip()
-        if not code:
-            txt = " ".join(tr.get_text(" ", strip=True).split())
-            m_c = re.search(r"(周[一二三四五六日]\d{3})", txt)
-            if m_c:
-                code = m_c.group(1)
-        if not code or code not in target_codes or code in code_to_fid:
-            continue
-        for a in tr.find_all("a", href=True):
-            m_id = re.search(r"odds\.500\.com/lq/[a-z]+\.php\?id=(\d+)", a["href"])
-            if m_id:
-                code_to_fid[code] = m_id.group(1)
-                break
+    def read(url, role):
+        domain = "odds" if url.startswith(WUBAI_LQ_ODDS_BASE) else "index"
+        if domain in denied:
+            return ""
+        try:
+            resp = sess.get(url, timeout=(3, 5), allow_redirects=False)
+            if resp.status_code in (401, 403, 429, 567):
+                denied.add(domain)
+            return _html_500(resp)
+        except (ValueError, OSError, TypeError, OverflowError) as exc:
+            reason = str(exc) if re.fullmatch(r"HTTP_\d+|stale", str(exc)) else type(exc).__name__
+            issues[f"{role}/{reason}"] += 1
+            return ""
 
+    code_to_fid = {}
+    for idx in (WUBAI_TRADE_INDEX_URL, WUBAI_TRADE_INDEX_URL.replace("/?", "/index.php?")):
+        code_to_fid.update(_index_500(read(idx, "index"), target_codes - code_to_fid.keys(), fetch_fundamentals_meta))
+        if len(code_to_fid) == len(target_codes):
+            break
     if not code_to_fid:
+        print(f"::notice title=JCLQ 500::index=0/{len(target_codes)} issues={dict(issues)}")
+        sess.close()
         return {}
 
     # 读取非 NBA shuju 30 分钟缓存，减少重复 HTTP 请求防限流
@@ -771,20 +851,27 @@ def fetch_500_euro_asian_consensus(
         ext_wp: Optional[float] = None
 
         for page_type in ("rangfen", "zongfen", "ouzhi"):
+            if "odds" in denied:
+                break
             if polite_delay_sec > 0:
                 time.sleep(polite_delay_sec)
             try:
-                rr = sess.get(f"{WUBAI_LQ_ODDS_BASE}/{page_type}.php?id={fid}&r=1", timeout=10)
-                if rr.status_code != 200:
+                ht = read(f"{WUBAI_LQ_ODDS_BASE}/{page_type}.php?id={fid}&r=1", page_type)
+                if not ht:
                     continue
-                ht = rr.content.decode("gb18030", errors="replace")
+                if not re.search(rf'{page_type}\.php\?id={fid}(?!\d)', ht):
+                    issues[f"{page_type}/identity"] += 1
+                    continue
                 if page_type == "rangfen":
                     sp_info = parse_500_rangfen_or_zongfen_html(ht, is_total=False)
                 elif page_type == "zongfen":
                     tot_info = parse_500_rangfen_or_zongfen_html(ht, is_total=True)
                 else:
                     ext_wp = parse_500_ouzhi_html(ht)
-            except Exception:
+                if not {"rangfen": sp_info, "zongfen": tot_info, "ouzhi": ext_wp}[page_type]:
+                    issues[f"{page_type}/empty"] += 1
+            except Exception as exc:
+                issues[f"{page_type}/{type(exc).__name__}"] += 1
                 continue
 
         fund_info: Optional[dict] = None
@@ -796,11 +883,11 @@ def fetch_500_euro_asian_consensus(
                 if polite_delay_sec > 0:
                     time.sleep(polite_delay_sec)
                 try:
-                    rs = sess.get(f"{WUBAI_LQ_ODDS_BASE}/shuju.php?id={fid}&r=1", timeout=10)
-                    if rs.status_code == 200:
+                    stats = read(f"{WUBAI_LQ_ODDS_BASE}/shuju.php?id={fid}&r=1", "shuju")
+                    if stats and re.search(rf'shuju\.php\?id={fid}(?!\d)', stats):
                         meta = fetch_fundamentals_meta[code]
                         fund_info = parse_500_shuju_fundamentals_html(
-                            rs.content.decode("gb18030", errors="replace"),
+                            stats,
                             tip_cst_str=str(meta.get("tip_cst") or ""),
                             league=str(meta.get("league") or ""),
                             league_cn=str(meta.get("league_cn") or ""),
@@ -808,8 +895,8 @@ def fetch_500_euro_asian_consensus(
                         if fund_info:
                             shuju_cache[fid] = {"ts": round(now_ts, 1), "data": fund_info}
                             cache_dirty = True
-                except Exception:
-                    pass
+                except Exception as exc:
+                    issues[f"shuju/{type(exc).__name__}"] += 1
 
         n_bk = max(int(sp_info.get("n_books") or 0), int(tot_info.get("n_books") or 0))
         if n_bk == 0 and ext_wp is None and fund_info is None:
@@ -843,6 +930,10 @@ def fetch_500_euro_asian_consensus(
         except Exception:
             pass
 
+    sess.close()
+    counts = {key: sum(bool(item.get(key)) for item in out.values()) for key in
+              ("n_sp_books", "n_tot_books", "ext_h_wp", "fundamentals")}
+    print(f"::notice title=JCLQ 500::index={len(code_to_fid)}/{len(target_codes)} coverage={counts} issues={dict(issues)}")
     return out
 
 
@@ -867,7 +958,7 @@ def enrich_context_with_euro_asia(
         ctx.ext_open_spread_home = ea_info.get("open_sp")
         ctx.ext_fair_spread_home = ea_info.get("fair_sp_now")
         ctx.ext_spread_move = ea_info.get("sp_move")
-        ctx.ext_n_books = int(ea_info.get("n_sp_books") or ea_info.get("n_tot_books") or 1)
+        ctx.ext_n_books = int(ea_info.get("n_sp_books") or ea_info.get("n_tot_books") or 0)
         ctx.ext_book_std = float(ea_info.get("sp_book_std") or 0.0)
         ctx.ext_books_detail = str(ea_info.get("sp_books_detail") or "")
         ctx.ext_open_total = ea_info.get("open_tot")
