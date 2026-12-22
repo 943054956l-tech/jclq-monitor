@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 21:04:00 CST",
+  "scan_time_cst": "2026-12-22 21:07:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -352,18 +352,18 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 181.5,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.03,
-          "ext_tot": 0.17,
-          "ext_tot_per_hour": 0.06
+          "elapsed_min": 184.5,
+          "ext_sp": 0.14,
+          "ext_sp_per_hour": 0.05,
+          "ext_tot": 0.34,
+          "ext_tot_per_hour": 0.11
         },
         "15": {
           "elapsed_min": 14.8,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.32,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_sp": 0.14,
+          "ext_sp_per_hour": 0.57,
+          "ext_tot": 0.17,
+          "ext_tot_per_hour": 0.69
         }
       },
       "official_id": null,
@@ -402,19 +402,19 @@
       "jclq_total": 221.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -0.99,
+      "ext_fair_spread": -0.93,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.5082,
-      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:+0.5/MGM:-1.5",
-      "ext_spread_move": -2.04,
-      "ext_fair_total": 221.11,
-      "ext_total_move": 2.34,
-      "ext_n_books": 6,
-      "ext_book_std": 0.6,
+      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:+0.5/HR:-1.0",
+      "ext_spread_move": -1.98,
+      "ext_fair_total": 221.28,
+      "ext_total_move": 2.51,
+      "ext_n_books": 5,
+      "ext_book_std": 0.5,
       "blind_margin": -1.76,
       "blind_total": 219.47,
-      "best_unslashed_rfsf_edge": 0.51,
-      "best_unslashed_dxf_edge": 0.39,
+      "best_unslashed_rfsf_edge": 0.57,
+      "best_unslashed_dxf_edge": 0.22,
       "injury_summary": "客Δ-1.9(Scottie Barnes(Out, L8均22分, -1.9分),Jakob Poeltl(主力GTD盲窗, 若休-0.7分)) / 主Δ-0.0(Tre Johnson(主力GTD盲窗, 若休-0.0分),Will Riley(主力GTD盲窗, 若休-0.0分))",
       "fund_summary": "12-16(Net-1.2,L8:4-4/-4.5) @ 10-19(Net-5.3,L8:3-5/-4.6)",
       "flash_news": [
@@ -434,7 +434,7 @@
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 181.5,
+          "elapsed_min": 184.5,
           "ext_sp": 0.86,
           "ext_sp_per_hour": 0.28,
           "ext_tot": 0.05,
@@ -519,7 +519,7 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 181.5,
+          "elapsed_min": 184.5,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.03,
