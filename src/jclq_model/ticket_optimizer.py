@@ -1377,6 +1377,8 @@ def optimize_tickets_over_min_odds(
             continue
         if not ctx.data_verified or ctx.mu_margin_cal is None or not ctx.sfc_sp_map:
             continue
+        if ctx.ext_fair_spread_home is None:
+            continue
         sfc_probs = margin_to_sfc_probs(ctx.mu_margin_cal, ctx.sigma_margin, ctx.df_margin)
         for combo in adj_combos:
             odds_seq = [ctx.sfc_sp_map.get(b) for b in combo]
