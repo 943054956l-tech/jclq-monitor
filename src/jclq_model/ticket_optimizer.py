@@ -625,8 +625,10 @@ def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
       当盲测中度保守（RFSF `-1.5 <= blind_edge_pts < -0.45` / DXF `-2.0 <= blind_edge_pts < -0.45`）时，
       额外抬高 +1.0 分安全垫（未砍水 RFSF >= 3.0 分 / DXF >= 3.5 分）准予放行。
     """
-    water_slash_add = 1.0 if leg.sp < 1.69 else 0.0
+    water_slash_add = 0.5 if leg.sp < 1.69 else 0.0
     if leg.market == "RFSF":
+        if leg.sp < 1.56:
+            return None
         base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add
         if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
             return base_req
@@ -857,7 +859,7 @@ def build_buy_trigger_watchlist(
         )
 
         if lg.league == "NBA":
-            water_slash_add = 1.0 if lg.sp < 1.69 else 0.0
+            water_slash_add = (0.5 if lg.market == "RFSF" else 1.0) if lg.sp < 1.69 else 0.0
             std_add = (
                 0.5
                 if (
@@ -1105,7 +1107,7 @@ def build_buy_trigger_watchlist(
             ("home", c_anc.sf_home_sp, c_anc.sf_away_sp, p_h_cal, "SF_HOME", f"{c_anc.home_team}胜(主)"),
             ("away", c_anc.sf_away_sp, c_anc.sf_home_sp, p_a_cal, "SF_AWAY", f"{c_anc.away_team}胜(客)"),
         ]:
-            if not _is_valid_sp(sf_sp) or not (1.14 <= float(sf_sp) <= 1.62):
+            if not _is_valid_sp(sf_sp) or not (1.05 <= float(sf_sp) <= 1.62):
                 continue
             my_b2b = (
                 (c_anc.home_b2b or "主" in c_anc.b2b_tag or "双B2B" in c_anc.b2b_tag)
