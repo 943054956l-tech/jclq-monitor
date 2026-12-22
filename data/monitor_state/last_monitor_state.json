@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 20:30:00 CST",
+  "scan_time_cst": "2026-12-22 20:31:37 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -118,12 +118,14 @@
   "matches": {
     "20261222-302": {
       "mk": "20261222-302",
+      "moves_minutes": {},
+      "official_id": null,
+      "official_status": "unknown",
+      "official_blocked": [],
       "tipoff_utc": "2026-12-22T17:00:00+00:00",
       "home_abbr": null,
       "away_abbr": null,
-      "single_allowed_markets": [
-        "SFC"
-      ],
+      "single_allowed_markets": [],
       "sf_home_sp": 3.15,
       "sf_away_sp": 1.16,
       "sfc_sp_map": {
@@ -154,10 +156,13 @@
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
       "ext_fair_spread": null,
+      "ext_source": "",
+      "ext_home_win_prob": null,
+      "ext_books_detail": "",
       "ext_spread_move": null,
       "ext_fair_total": null,
       "ext_total_move": null,
-      "ext_n_books": 1,
+      "ext_n_books": 0,
       "ext_book_std": 0.0,
       "blind_margin": null,
       "blind_total": null,
@@ -171,12 +176,14 @@
     },
     "20261222-303": {
       "mk": "20261222-303",
+      "moves_minutes": {},
+      "official_id": null,
+      "official_status": "unknown",
+      "official_blocked": [],
       "tipoff_utc": "2026-12-22T19:00:00+00:00",
       "home_abbr": null,
       "away_abbr": null,
-      "single_allowed_markets": [
-        "SFC"
-      ],
+      "single_allowed_markets": [],
       "sf_home_sp": 3.4,
       "sf_away_sp": 1.13,
       "sfc_sp_map": {
@@ -204,13 +211,16 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 166.5,
-      "dxf_over_sp": 1.74,
-      "dxf_under_sp": 1.66,
+      "dxf_over_sp": 1.78,
+      "dxf_under_sp": 1.62,
       "ext_fair_spread": null,
+      "ext_source": "",
+      "ext_home_win_prob": null,
+      "ext_books_detail": "",
       "ext_spread_move": null,
       "ext_fair_total": null,
       "ext_total_move": null,
-      "ext_n_books": 1,
+      "ext_n_books": 0,
       "ext_book_std": 0.0,
       "blind_margin": null,
       "blind_total": null,
@@ -224,12 +234,14 @@
     },
     "20261222-304": {
       "mk": "20261222-304",
+      "moves_minutes": {},
+      "official_id": null,
+      "official_status": "unknown",
+      "official_blocked": [],
       "tipoff_utc": "2026-12-22T19:00:00+00:00",
       "home_abbr": null,
       "away_abbr": null,
-      "single_allowed_markets": [
-        "SFC"
-      ],
+      "single_allowed_markets": [],
       "sf_home_sp": 2.34,
       "sf_away_sp": 1.33,
       "sfc_sp_map": {
@@ -254,16 +266,19 @@
       "open_jclq_spread": 3.5,
       "open_jclq_total": 180.5,
       "jclq_spread": 4.5,
-      "rfsf_away_sp": 1.65,
-      "rfsf_home_sp": 1.75,
+      "rfsf_away_sp": 1.6,
+      "rfsf_home_sp": 1.81,
       "jclq_total": 182.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
+      "ext_source": "",
+      "ext_home_win_prob": null,
+      "ext_books_detail": "",
       "ext_spread_move": null,
       "ext_fair_total": null,
       "ext_total_move": null,
-      "ext_n_books": 1,
+      "ext_n_books": 0,
       "ext_book_std": 0.0,
       "blind_margin": null,
       "blind_total": null,
@@ -277,12 +292,14 @@
     },
     "20261222-305": {
       "mk": "20261222-305",
+      "moves_minutes": {},
+      "official_id": null,
+      "official_status": "unknown",
+      "official_blocked": [],
       "tipoff_utc": "2026-12-22T19:30:00+00:00",
       "home_abbr": null,
       "away_abbr": null,
-      "single_allowed_markets": [
-        "SFC"
-      ],
+      "single_allowed_markets": [],
       "sf_home_sp": 2.15,
       "sf_away_sp": 1.4,
       "sfc_sp_map": {
@@ -313,10 +330,13 @@
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
+      "ext_source": "",
+      "ext_home_win_prob": null,
+      "ext_books_detail": "",
       "ext_spread_move": null,
       "ext_fair_total": null,
       "ext_total_move": null,
-      "ext_n_books": 1,
+      "ext_n_books": 0,
       "ext_book_std": 0.0,
       "blind_margin": null,
       "blind_total": null,
@@ -330,12 +350,29 @@
     },
     "20261222-306": {
       "mk": "20261222-306",
+      "moves_minutes": {
+        "180": {
+          "elapsed_min": 179.7,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.17,
+          "ext_tot_per_hour": 0.06
+        },
+        "15": {
+          "elapsed_min": 10.2,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
+      "official_id": null,
+      "official_status": "unknown",
+      "official_blocked": [],
       "tipoff_utc": "2026-12-23T00:00:00+00:00",
       "home_abbr": "WSH",
       "away_abbr": "TOR",
-      "single_allowed_markets": [
-        "SFC"
-      ],
+      "single_allowed_markets": [],
       "sf_home_sp": 1.55,
       "sf_away_sp": 1.87,
       "sfc_sp_map": {
@@ -366,6 +403,9 @@
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
       "ext_fair_spread": -1.07,
+      "ext_source": "MultiBook(6家共识)",
+      "ext_home_win_prob": 0.5082,
+      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:+0.5/MGM:-1.5",
       "ext_spread_move": -2.12,
       "ext_fair_total": 221.11,
       "ext_total_move": 2.34,
@@ -392,12 +432,29 @@
     },
     "20261222-307": {
       "mk": "20261222-307",
+      "moves_minutes": {
+        "180": {
+          "elapsed_min": 179.7,
+          "ext_sp": 0.82,
+          "ext_sp_per_hour": 0.27,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        },
+        "15": {
+          "elapsed_min": 10.2,
+          "ext_sp": 0.48,
+          "ext_sp_per_hour": 2.82,
+          "ext_tot": 0.03,
+          "ext_tot_per_hour": 0.18
+        }
+      },
+      "official_id": null,
+      "official_status": "unknown",
+      "official_blocked": [],
       "tipoff_utc": "2026-12-23T01:00:00+00:00",
       "home_abbr": "OKC",
       "away_abbr": "DET",
-      "single_allowed_markets": [
-        "SFC"
-      ],
+      "single_allowed_markets": [],
       "sf_home_sp": 1.44,
       "sf_away_sp": 2.06,
       "sfc_sp_map": {
@@ -428,6 +485,9 @@
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
       "ext_fair_spread": -1.62,
+      "ext_source": "MultiBook(6家共识)",
+      "ext_home_win_prob": 0.5312,
+      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:-2.5/MGM:-1.5",
       "ext_spread_move": 0.88,
       "ext_fair_total": 218.56,
       "ext_total_move": 1.33,
@@ -457,12 +517,29 @@
     },
     "20261222-308": {
       "mk": "20261222-308",
+      "moves_minutes": {
+        "180": {
+          "elapsed_min": 179.7,
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.01,
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.01
+        },
+        "15": {
+          "elapsed_min": 10.2,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
+      "official_id": null,
+      "official_status": "unknown",
+      "official_blocked": [],
       "tipoff_utc": "2026-12-23T03:30:00+00:00",
       "home_abbr": "GS",
       "away_abbr": "DAL",
-      "single_allowed_markets": [
-        "SFC"
-      ],
+      "single_allowed_markets": [],
       "sf_home_sp": 1.48,
       "sf_away_sp": 1.99,
       "sfc_sp_map": {
@@ -493,6 +570,9 @@
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
       "ext_fair_spread": -3.42,
+      "ext_source": "MultiBook(6家共识)",
+      "ext_home_win_prob": 0.584,
+      "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-3.5/MGM:-3.5",
       "ext_spread_move": 0.08,
       "ext_fair_total": 227.39,
       "ext_total_move": 2.16,
@@ -520,6 +600,10 @@
       },
       "market_diagnosis": "竞彩初-1.5→现-3.5 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     }
+  },
+  "coverage": {
+    "official": 0,
+    "external_spread": 3
   },
   "last_final_digest_date": ""
 }
