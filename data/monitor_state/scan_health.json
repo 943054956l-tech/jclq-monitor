@@ -1,0 +1,19 @@
+{
+  "date_cst": "2026-12-22",
+  "scans": [
+    {
+      "time_cst": "20:21:06",
+      "on_sale": 7,
+      "status": "ok",
+      "mail": "silent",
+      "run": "51055852869"
+    }
+  ],
+  "last": {
+    "time_cst": "20:21:06",
+    "on_sale": 7,
+    "status": "ok",
+    "mail": "silent",
+    "run": "51055852869"
+  }
+}
