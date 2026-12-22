@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 20:46:00 CST",
+  "scan_time_cst": "2026-12-22 20:49:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -45,10 +45,10 @@
         "line": -3.5,
         "sp": 1.7,
         "curr_vs_ext": "竞彩 独行侠+3.5(主-3.5)@1.70 vs 美盘 独行侠+3.4(主-3.4)",
-        "current_edge_pts": 0.12,
+        "current_edge_pts": 0.08,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.88,
-        "progress_pct": 6,
+        "shortfall_pts": 1.92,
+        "progress_pct": 4,
         "us_target_line": -1.5,
         "jclq_target_line": -5.5,
         "trigger_us": "美盘看好客队走强至 独行侠+1.5(主-1.5) 及更少受让",
@@ -83,9 +83,9 @@
     "effective_odds": 2.89,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.28331,
-    "ev": -0.18123,
-    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.89x | 联合胜率28.3% | EV=-18.12%",
+    "joint_prob": 0.28288,
+    "ev": -0.18247,
+    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.89x | 联合胜率28.3% | EV=-18.25%",
     "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.70】**（即客队活塞+3.5(客)） ＋ `周二308` 独行侠@勇士 → 点**【左键 · 让分主负 1.70】**（即客队独行侠+3.5(客)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `289.00 元`（回报 `2.89` 倍，差1分钱即点反！）**",
     "clv_redline": "周二307活塞+3.5(客)：停售前若外围向反向移动>=1.5分撤单；周二308独行侠+3.5(客)：停售前若外围向反向移动>=1.5分撤单",
     "legs": [
@@ -109,9 +109,9 @@
         "line": -3.5,
         "pick_label": "独行侠+3.5(客)",
         "sp": 1.7,
-        "prob": 0.5142,
-        "ev": -0.1258,
-        "ext_edge": 0.12
+        "prob": 0.5134,
+        "ev": -0.1271,
+        "ext_edge": 0.08
       }
     ]
   },
@@ -150,8 +150,8 @@
       "open_jclq_spread": 5.5,
       "open_jclq_total": 167.5,
       "jclq_spread": 6.5,
-      "rfsf_away_sp": 1.65,
-      "rfsf_home_sp": 1.75,
+      "rfsf_away_sp": 1.7,
+      "rfsf_home_sp": 1.7,
       "jclq_total": 167.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
@@ -352,14 +352,14 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.9,
+          "elapsed_min": 176.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.17,
           "ext_tot_per_hour": 0.06
         },
         "15": {
-          "elapsed_min": 15.7,
+          "elapsed_min": 17.2,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -434,18 +434,18 @@
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.9,
+          "elapsed_min": 176.7,
           "ext_sp": 0.82,
-          "ext_sp_per_hour": 0.27,
+          "ext_sp_per_hour": 0.28,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 15.7,
+          "elapsed_min": 17.2,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.11
+          "ext_tot_per_hour": -0.1
         }
       },
       "official_id": null,
@@ -519,16 +519,16 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.9,
-          "ext_sp": 0.06,
-          "ext_sp_per_hour": 0.02,
+          "elapsed_min": 176.7,
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.01,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 15.7,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.15,
+          "elapsed_min": 17.2,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -569,18 +569,18 @@
       "jclq_total": 228.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
-      "ext_fair_spread": -3.38,
+      "ext_fair_spread": -3.42,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.584,
       "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-3.5/MGM:-3.5",
-      "ext_spread_move": 0.12,
+      "ext_spread_move": 0.08,
       "ext_fair_total": 227.39,
       "ext_total_move": 2.16,
       "ext_n_books": 6,
-      "ext_book_std": 0.15,
+      "ext_book_std": 0.14,
       "blind_margin": -0.11,
       "blind_total": 225.25,
-      "best_unslashed_rfsf_edge": 0.12,
+      "best_unslashed_rfsf_edge": 0.08,
       "best_unslashed_dxf_edge": 1.11,
       "injury_summary": "客Δ-1.4(Kyrie Irving(Out, L8均19分, -1.1分),P.J. Washington(Out, L8均20分, -0.3分),Naji Marshall(主力GTD盲窗, 若休-0.3分)) / 主Δ-0.2(De'Anthony Melton(主力GTD盲窗, 若休-0.2分),Draymond Green(主力GTD盲窗, 若休-0.0分),Al Horford(主力GTD盲窗, 若休-0.1分)等4人)",
       "fund_summary": "16-11(Net+2.4,L8:4-4/+5.5) @ 15-13(Net-0.0,L8:4-4/+0.1)",
