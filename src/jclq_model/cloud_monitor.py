@@ -147,8 +147,9 @@ def compute_minutes_to_today_cutoff(matches: Dict[str, dict], ref_now_cst: datet
     pool = nba_cutoffs if nba_cutoffs else today_cutoffs
     if not pool:
         return None
-    # 取最晚的主档停售点（规避下午 14:05 澳篮提前停售干扰晚间 NBA 主档）
-    target_cutoff = max(pool)
+    # 优先锁定今日当晚停售主档（如 21:36/22:36），既规避下午 14:05 澳篮早场干扰，又防止次日 11:05 跨夜场覆盖当晚冲刺
+    same_day_pool = [c for c in pool if c.date() == ref_now_cst.date()]
+    target_cutoff = max(same_day_pool) if same_day_pool else min(pool)
     return round((target_cutoff - ref_now_cst).total_seconds() / 60.0, 1)
 
 

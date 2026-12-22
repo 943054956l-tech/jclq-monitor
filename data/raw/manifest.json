@@ -1,14 +1,14 @@
 {
-  "updated_utc": "2026-12-20T12:52:29.306607+00:00",
+  "updated_utc": "2026-12-22T03:41:03.261196+00:00",
   "seasons": [
     2024,
     2025,
     2026,
     2027
   ],
-  "total_games": 4359,
-  "games_with_dk_close_total": 1479,
-  "games_with_dk_open_total": 1479,
-  "games_with_dk_close_spread": 1479,
-  "raw_csv_sha256": "737a1b4755ebe0967c1f7613224bd36a3c8c090b49c58b630488c405d0e576c1"
+  "total_games": 4377,
+  "games_with_dk_close_total": 1497,
+  "games_with_dk_open_total": 1497,
+  "games_with_dk_close_spread": 1497,
+  "raw_csv_sha256": "57ccd0b326d74caaf68679814aedf870bac4a69e906c5d8c493d25d84bf077e1"
 }
