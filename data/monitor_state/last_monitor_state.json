@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 21:16:00 CST",
+  "scan_time_cst": "2026-12-22 21:19:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -19,11 +19,11 @@
         "pick_label": "猛龙+1.5(客)",
         "line": -1.5,
         "sp": 1.81,
-        "curr_vs_ext": "竞彩 猛龙+1.5(主-1.5)@1.81 vs 美盘 猛龙-0.3(主+0.3)",
-        "current_edge_pts": 1.76,
+        "curr_vs_ext": "竞彩 猛龙+1.5(主-1.5)@1.81 vs 美盘 猛龙-0.1(主+0.1)",
+        "current_edge_pts": 1.61,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 0.24,
-        "progress_pct": 88,
+        "shortfall_pts": 0.39,
+        "progress_pct": 80,
         "us_target_line": 0.5,
         "jclq_target_line": -2.5,
         "trigger_us": "美盘看好客队走强至 猛龙-0.5(主+0.5) 及更深",
@@ -108,9 +108,9 @@
     "effective_odds": 2.9865,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.30495,
-    "ev": -0.08926,
-    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.99x | 联合胜率30.5% | EV=-8.93%",
+    "joint_prob": 0.30288,
+    "ev": -0.09546,
+    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.99x | 联合胜率30.3% | EV=-9.55%",
     "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周二306` 猛龙@奇才 → 点**【左键 · 让分主负 1.81】**（即客队猛龙+1.5(客)） ＋ `周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.65】**（即客队活塞+3.5(客)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `298.65 元`（回报 `2.99` 倍，差1分钱即点反！）**",
     "clv_redline": "周二306猛龙+1.5(客)：停售前若外围向反向移动>=1.5分撤单；周二307活塞+3.5(客)：停售前若外围向反向移动>=1.5分撤单",
     "legs": [
@@ -122,9 +122,9 @@
         "line": -1.5,
         "pick_label": "猛龙+1.5(客)",
         "sp": 1.81,
-        "prob": 0.5545,
-        "ev": 0.0037,
-        "ext_edge": 1.76
+        "prob": 0.5508,
+        "ev": -0.0031,
+        "ext_edge": 1.61
       },
       {
         "code": "周二307",
@@ -377,23 +377,23 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.2,
-          "ext_sp": 1.33,
-          "ext_sp_per_hour": 0.44,
+          "elapsed_min": 176.0,
+          "ext_sp": 1.18,
+          "ext_sp_per_hour": 0.4,
           "ext_tot": 0.34,
-          "ext_tot_per_hour": 0.11
+          "ext_tot_per_hour": 0.12
         },
         "60": {
-          "elapsed_min": 54.6,
-          "ext_sp": 1.33,
-          "ext_sp_per_hour": 1.46,
+          "elapsed_min": 57.6,
+          "ext_sp": 1.18,
+          "ext_sp_per_hour": 1.23,
           "ext_tot": 0.17,
-          "ext_tot_per_hour": 0.19
+          "ext_tot_per_hour": 0.18
         },
         "15": {
-          "elapsed_min": 14.7,
-          "ext_sp": 1.25,
-          "ext_sp_per_hour": 5.09,
+          "elapsed_min": 14.8,
+          "ext_sp": 1.1,
+          "ext_sp_per_hour": 4.45,
           "ext_tot": 0.17,
           "ext_tot_per_hour": 0.69
         }
@@ -434,18 +434,18 @@
       "jclq_total": 221.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": 0.26,
+      "ext_fair_spread": 0.11,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.5082,
-      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:+0.5/HR:+1.5",
-      "ext_spread_move": -0.79,
+      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:+0.5/MGM:-2.5",
+      "ext_spread_move": -0.94,
       "ext_fair_total": 221.28,
       "ext_total_move": 2.51,
-      "ext_n_books": 5,
-      "ext_book_std": 0.58,
+      "ext_n_books": 6,
+      "ext_book_std": 0.53,
       "blind_margin": -1.76,
       "blind_total": 219.47,
-      "best_unslashed_rfsf_edge": 1.76,
+      "best_unslashed_rfsf_edge": 1.61,
       "best_unslashed_dxf_edge": 0.22,
       "injury_summary": "客Δ-1.9(Scottie Barnes(Out, L8均22分, -1.9分),Jakob Poeltl(主力GTD盲窗, 若休-0.7分)) / 主Δ-0.0(Tre Johnson(主力GTD盲窗, 若休-0.0分),Will Riley(主力GTD盲窗, 若休-0.0分))",
       "fund_summary": "12-16(Net-1.2,L8:4-4/-4.5) @ 10-19(Net-5.3,L8:3-5/-4.6)",
@@ -460,29 +460,29 @@
         "主:Tre Johnson": "GTD(若休-0.0分)",
         "主:Will Riley": "GTD(若休-0.0分)"
       },
-      "market_diagnosis": "竞彩初+1.5→现-1.5 ｜ 美盘较初盘动-0.8 ｜ 差 1.8 分，但体彩已压低水(1.60)提前设防"
+      "market_diagnosis": "竞彩初+1.5→现-1.5 ｜ 美盘较初盘动-0.9 ｜ 差 1.6 分，但体彩已压低水(1.60)提前设防"
     },
     "20261222-307": {
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.2,
+          "elapsed_min": 176.0,
           "ext_sp": 0.78,
-          "ext_sp_per_hour": 0.26,
+          "ext_sp_per_hour": 0.27,
           "ext_tot": -0.01,
           "ext_tot_per_hour": -0.0
         },
         "60": {
-          "elapsed_min": 54.6,
+          "elapsed_min": 57.6,
           "ext_sp": 0.44,
-          "ext_sp_per_hour": 0.48,
+          "ext_sp_per_hour": 0.46,
           "ext_tot": 0.02,
           "ext_tot_per_hour": 0.02
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": -0.08,
-          "ext_sp_per_hour": -0.33,
+          "ext_sp_per_hour": -0.32,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.24
         }
@@ -558,21 +558,21 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.2,
+          "elapsed_min": 176.0,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.05,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 54.6,
+          "elapsed_min": 57.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -623,7 +623,7 @@
       "ext_fair_total": 227.39,
       "ext_total_move": 2.16,
       "ext_n_books": 5,
-      "ext_book_std": 0.15,
+      "ext_book_std": 0.16,
       "blind_margin": -0.11,
       "blind_total": 225.25,
       "best_unslashed_rfsf_edge": 0.08,
