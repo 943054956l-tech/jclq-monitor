@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 21:25:00 CST",
+  "scan_time_cst": "2026-12-22 21:28:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -19,11 +19,11 @@
         "pick_label": "活塞+2.5(客)",
         "line": -2.5,
         "sp": 1.7,
-        "curr_vs_ext": "竞彩 活塞+2.5(主-2.5)@1.70 vs 美盘 活塞+1.7(主-1.7)",
-        "current_edge_pts": 0.84,
+        "curr_vs_ext": "竞彩 活塞+2.5(主-2.5)@1.70 vs 美盘 活塞+1.6(主-1.6)",
+        "current_edge_pts": 0.9,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.16,
-        "progress_pct": 42,
+        "shortfall_pts": 1.1,
+        "progress_pct": 45,
         "us_target_line": -0.5,
         "jclq_target_line": -4.5,
         "trigger_us": "美盘看好客队走强至 活塞+0.5(主-0.5) 及更少受让",
@@ -83,12 +83,24 @@
     "effective_odds": 2.89,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.2691,
-    "ev": -0.2223,
-    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.89x | 联合胜率26.9% | EV=-22.23%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周二308` 独行侠@勇士 → 点**【左键 · 让分主负 1.70】**（即客队独行侠+3.5(客)） ＋ `周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.70】**（即客队活塞+2.5(客)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `289.00 元`（回报 `2.89` 倍，差1分钱即点反！）**",
-    "clv_redline": "周二308独行侠+3.5(客)：停售前若外围向反向移动>=1.5分撤单；周二307活塞+2.5(客)：停售前若外围向反向移动>=1.5分撤单",
+    "joint_prob": 0.26977,
+    "ev": -0.22038,
+    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.89x | 联合胜率27.0% | EV=-22.04%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.70】**（即客队活塞+2.5(客)） ＋ `周二308` 独行侠@勇士 → 点**【左键 · 让分主负 1.70】**（即客队独行侠+3.5(客)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `289.00 元`（回报 `2.89` 倍，差1分钱即点反！）**",
+    "clv_redline": "周二307活塞+2.5(客)：停售前若外围向反向移动>=1.5分撤单；周二308独行侠+3.5(客)：停售前若外围向反向移动>=1.5分撤单",
     "legs": [
+      {
+        "code": "周二307",
+        "matchup": "活塞@雷霆",
+        "market": "RFSF",
+        "pick_code": "RFSF_AWAY",
+        "line": -2.5,
+        "pick_label": "活塞+2.5(客)",
+        "sp": 1.7,
+        "prob": 0.5254,
+        "ev": -0.1068,
+        "ext_edge": 0.9
+      },
       {
         "code": "周二308",
         "matchup": "独行侠@勇士",
@@ -100,18 +112,6 @@
         "prob": 0.5134,
         "ev": -0.1271,
         "ext_edge": 0.08
-      },
-      {
-        "code": "周二307",
-        "matchup": "活塞@雷霆",
-        "market": "RFSF",
-        "pick_code": "RFSF_AWAY",
-        "line": -2.5,
-        "pick_label": "活塞+2.5(客)",
-        "sp": 1.7,
-        "prob": 0.5241,
-        "ev": -0.109,
-        "ext_edge": 0.84
       }
     ]
   },
@@ -352,23 +352,23 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.0,
+          "elapsed_min": 185.0,
           "ext_sp": 0.51,
           "ext_sp_per_hour": 0.17,
           "ext_tot": 0.34,
           "ext_tot_per_hour": 0.11
         },
         "60": {
-          "elapsed_min": 63.6,
+          "elapsed_min": 57.7,
           "ext_sp": 0.51,
-          "ext_sp_per_hour": 0.48,
+          "ext_sp_per_hour": 0.53,
           "ext_tot": 0.17,
-          "ext_tot_per_hour": 0.16
+          "ext_tot_per_hour": 0.18
         },
         "15": {
           "elapsed_min": 14.8,
-          "ext_sp": 0.12,
-          "ext_sp_per_hour": 0.49,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -441,23 +441,23 @@
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.0,
-          "ext_sp": 0.78,
-          "ext_sp_per_hour": 0.26,
+          "elapsed_min": 185.0,
+          "ext_sp": 0.84,
+          "ext_sp_per_hour": 0.27,
           "ext_tot": -0.01,
           "ext_tot_per_hour": -0.0
         },
         "60": {
-          "elapsed_min": 63.6,
-          "ext_sp": 0.44,
-          "ext_sp_per_hour": 0.42,
-          "ext_tot": 0.02,
-          "ext_tot_per_hour": 0.02
+          "elapsed_min": 57.7,
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.02,
+          "ext_tot": -0.01,
+          "ext_tot_per_hour": -0.01
         },
         "15": {
           "elapsed_min": 14.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.06,
+          "ext_sp_per_hour": 0.24,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -498,18 +498,18 @@
       "jclq_total": 219.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -1.66,
+      "ext_fair_spread": -1.6,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.5302,
-      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:-1.5/HR:-1.5",
-      "ext_spread_move": 0.84,
+      "ext_books_detail": "DK:-1.5/FD:-1.5/BR:-1.5/MGM:-2.5",
+      "ext_spread_move": 0.9,
       "ext_fair_total": 218.55,
       "ext_total_move": 1.32,
-      "ext_n_books": 5,
-      "ext_book_std": 0.15,
+      "ext_n_books": 6,
+      "ext_book_std": 0.16,
       "blind_margin": 1.83,
       "blind_total": 218.37,
-      "best_unslashed_rfsf_edge": 0.84,
+      "best_unslashed_rfsf_edge": 0.9,
       "best_unslashed_dxf_edge": 0.95,
       "injury_summary": "客老伤已消化(2人) / 主Δ-2.5(Ajay Mitchell(Out, L8均26分, -1.6分),Alex Caruso(Out, L8均18分, -1.4分),Jaylin Williams(主力GTD盲窗, 若休-0.0分))",
       "fund_summary": "16-12(Net+4.5,L8:3-5/-2.3) @ 15-13(Net+2.1,L8:5-3/+4.7)",
@@ -527,20 +527,20 @@
         "主:Jaylin Williams": "GTD(若休-0.0分)",
         "主:Cason Wallace": "OLD_OUT(连休25场)"
       },
-      "market_diagnosis": "竞彩初-3.5→现-2.5 ｜ 美盘较初盘动+0.8 ｜ 温和错价 0.8 分，观察晚间美盘是否继续推大"
+      "market_diagnosis": "竞彩初-3.5→现-2.5 ｜ 美盘较初盘动+0.9 ｜ 温和错价 0.9 分，观察晚间美盘是否继续推大"
     },
     "20261222-308": {
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.0,
+          "elapsed_min": 185.0,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.05,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 63.6,
+          "elapsed_min": 57.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -598,7 +598,7 @@
       "ext_fair_total": 227.39,
       "ext_total_move": 2.16,
       "ext_n_books": 5,
-      "ext_book_std": 0.16,
+      "ext_book_std": 0.15,
       "blind_margin": -0.11,
       "blind_total": 225.25,
       "best_unslashed_rfsf_edge": 0.08,
