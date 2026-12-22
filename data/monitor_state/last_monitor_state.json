@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 22:00:00 CST",
+  "scan_time_cst": "2026-12-22 22:10:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 1,
@@ -70,18 +70,18 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 58.7,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.11,
+          "ext_tot_per_hour": 0.11
         },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.11,
+          "ext_tot_per_hour": 0.33
         }
       },
       "official_id": null,
@@ -125,14 +125,14 @@
       "ext_home_win_prob": 0.584,
       "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-3.5/HR:-3.5",
       "ext_spread_move": 0.08,
-      "ext_fair_total": 227.39,
-      "ext_total_move": 2.16,
+      "ext_fair_total": 227.5,
+      "ext_total_move": 2.27,
       "ext_n_books": 5,
-      "ext_book_std": 0.16,
+      "ext_book_std": 0.14,
       "blind_margin": -0.11,
       "blind_total": 225.25,
       "best_unslashed_rfsf_edge": 0.08,
-      "best_unslashed_dxf_edge": 1.11,
+      "best_unslashed_dxf_edge": 1.0,
       "injury_summary": "客Δ-1.4(Kyrie Irving(Out, L8均19分, -1.1分),P.J. Washington(Out, L8均20分, -0.3分),Naji Marshall(主力GTD盲窗, 若休-0.3分)) / 主Δ-0.2(De'Anthony Melton(主力GTD盲窗, 若休-0.2分),Draymond Green(主力GTD盲窗, 若休-0.0分),Al Horford(主力GTD盲窗, 若休-0.1分)等4人)",
       "fund_summary": "16-11(Net+2.4,L8:4-4/+5.5) @ 15-13(Net-0.0,L8:4-4/+0.1)",
       "flash_news": [
