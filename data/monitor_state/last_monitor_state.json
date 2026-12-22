@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 21:36:00 CST",
+  "scan_time_cst": "2026-12-22 21:40:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 1,
@@ -69,22 +69,15 @@
     "20261222-308": {
       "mk": "20261222-308",
       "moves_minutes": {
-        "180": {
-          "elapsed_min": 182.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.01,
-          "ext_tot": -0.05,
-          "ext_tot_per_hour": -0.02
-        },
         "60": {
-          "elapsed_min": 64.2,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 59.8,
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 13.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
