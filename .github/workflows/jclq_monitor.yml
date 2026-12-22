@@ -1,14 +1,15 @@
-name: JCLQ V3.7 Cloud Buy-Trigger Persistent Daemon Monitor
+name: JCLQ V4.0 Cloud Buy-Trigger Persistent Daemon Monitor
 
 on:
   schedule:
-    # V3.7 反限流接力架构：每日仅用 4 次低频错峰 cron（彻底杜绝 GitHub 对高频 */10 cron 的静默丢弃），
-    # 每次拉起单容器在内部由 Python 零延迟每 10 分钟重扫一次，停售前 50 分钟自动无缝加密至每 3 分钟一次！
+    # V4.0 零盲窗重叠接力架构：
+    # 18:17 晚班单容器直接驻留 265 分钟（覆盖至 22:42，工作日 20:46/周末 21:46 自动无缝切入每3分钟高频冲刺直至停售自动收工），
+    # 彻底根除晚间 21:00 班次因 GitHub 平台 cron 排队延迟造成的停售前漏盯风险！同时在 20:17 设热备兜底班。
     # 北京时间 (CST = UTC+8)：
-    - cron: '17 3 * * *'     # 11:17 早班接力（驻留 200 分钟，每10分钟一扫至 14:37）
-    - cron: '47 6 * * *'     # 14:47 午班接力（驻留 200 分钟，每10分钟一扫至 18:07）
-    - cron: '17 10 * * *'    # 18:17 晚班接力（驻留 165 分钟，每10分钟一扫至 21:02，工作日末段自动切3分钟冲刺）
-    - cron: '7 13 * * *'     # 21:07 决胜冲刺班（驻留至当日 21:36/22:36 停售前 4 分钟自动收工）
+    - cron: '7 3 * * *'      # 11:07 早班接力（驻留 225 分钟，每10分钟一扫至 14:52）
+    - cron: '37 6 * * *'     # 14:37 午班接力（驻留 225 分钟，每10分钟一扫至 18:22）
+    - cron: '17 10 * * *'    # 18:17 决胜长驻班（一镜到底驻留 265 分钟直达 21:36/22:36 停售前 4 分钟收工！）
+    - cron: '17 12 * * *'    # 20:17 热备兜底班（若 18:17 正常在跑则排队待命并在停售后秒退；若 18:17 偶发异常则无缝接管冲刺）
   workflow_dispatch:
     inputs:
       test_email:
@@ -37,7 +38,7 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 235
+    timeout-minutes: 290
     steps:
       - name: Checkout repository (full history for conflict-free rebase)
         uses: actions/checkout@v4
@@ -71,12 +72,12 @@ jobs:
             fi
             if [ "${{ github.event_name }}" = "schedule" ]; then
               HOUR_MIN=$(date +%H%M)
-              if [ "$HOUR_MIN" -ge 2030 ]; then
-                WATCH_MIN=125
-              elif [ "$HOUR_MIN" -ge 1800 ]; then
-                WATCH_MIN=165
+              if [ "$HOUR_MIN" -ge 2000 ]; then
+                WATCH_MIN=160
+              elif [ "$HOUR_MIN" -ge 1730 ]; then
+                WATCH_MIN=265
               else
-                WATCH_MIN=200
+                WATCH_MIN=225
               fi
               echo "🛡️ 定时接力班次启动：容器内驻留守护 ${WATCH_MIN} 分钟（常规10分钟/次，停售前50分钟自动切3分钟/次）..."
               EXTRA_ARGS="$EXTRA_ARGS --watch-minutes ${WATCH_MIN} --watch-interval-sec 600 --sprint-interval-sec 180"

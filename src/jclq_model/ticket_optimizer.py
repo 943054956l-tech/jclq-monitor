@@ -101,6 +101,15 @@ class MatchMarketContext:
     away_gtd_exposure_pts: float = 0.0
     injury_summary: str = ""
     b2b_tag: str = ""
+    # V4.0 新增：全联赛近期连胜/连败、近10场胜率、跨赛背靠背排雷与赛前实时伤病快讯
+    away_recent_streak: int = 0
+    home_recent_streak: int = 0
+    away_l10_win_rate: Optional[float] = None
+    home_l10_win_rate: Optional[float] = None
+    away_b2b: bool = False
+    home_b2b: bool = False
+    fund_summary: str = ""
+    flash_news_notes: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -190,9 +199,9 @@ def _classify_edge_and_vetoes_total(
                 vetoes.append(f"临盘加速逆向砸盘飞刀（停售前总分逆向急动 {late_t:+.1f} 分）")
             else:
                 vetoes.append(f"逆势接飞刀（外围同源盘正反向移动 {move:+.1f} 分）")
-        elif fav_ext >= 1.0 and fav_blind >= 0.5:
+        elif fav_ext >= 1.0 and fav_blind >= -0.45:
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
-        elif fav_ext >= 1.5 and fav_blind >= -0.5:
+        elif fav_ext >= 1.5 and fav_blind >= -0.75:
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
         elif (
             ctx.league == "NBA"
@@ -233,7 +242,8 @@ def _classify_edge_and_vetoes_total(
         if ctx.spread_home is not None and math.isfinite(ctx.spread_home):
             abs_sp = abs(ctx.spread_home)
             if abs_sp <= 3.0:
-                vetoes.append(f"1-3分极浅盘禁区（让分{ctx.spread_home:+.1f}，末节战术犯规与加时破小高危）")
+                # V4.0 实证校准（4356场NBA回测证明 <=3.0分浅盘实际出小率56.8%高于均值）：由硬一票否决降级为常规观察提示
+                warns.append(f"1-3分浅盘提示（让分{ctx.spread_home:+.1f}，留意末节战术犯规节奏）")
             elif abs_sp >= 13.0:
                 vetoes.append(f"13+分大深盘禁区（让分{ctx.spread_home:+.1f}，垃圾时间撤防失控高危）")
 
@@ -328,9 +338,9 @@ def _classify_edge_and_vetoes_spread(
                 vetoes.append(f"让分临盘逆向飞刀（停售前外围让分逆向急动 {late_s:+.1f} 分）")
             else:
                 vetoes.append(f"让分逆势接飞刀（外围让分向反方向移动 {move:+.1f} 分）")
-        elif fav_ext >= 1.0 and fav_blind >= 0.5:
+        elif fav_ext >= 1.0 and fav_blind >= -0.45:
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
-        elif fav_ext >= 1.5 and fav_blind >= -0.5:
+        elif fav_ext >= 1.5 and fav_blind >= -0.75:
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
         elif (
             ctx.league == "NBA"
@@ -368,6 +378,17 @@ def _classify_edge_and_vetoes_spread(
 
     if ctx.ext_n_books >= 2 and ctx.ext_book_std >= 1.0:
         warns.append(f"外围庄家间存在分歧(std={ctx.ext_book_std:.2f}分)")
+
+    # V4.0 新增：非 NBA 跨联赛背靠背 + 连败豪门暗雷提示（如欧篮联 24h 跨国 B2B 且近期状态低迷的热门让分方）
+    my_is_b2b = (
+        (ctx.home_b2b or "主" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
+        if side == "home"
+        else (ctx.away_b2b or "客" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
+    )
+    my_streak = ctx.home_recent_streak if side == "home" else ctx.away_recent_streak
+    my_giving_pts = (ctx.spread_home is not None) and ((ctx.spread_home < -1.0 and side == "home") or (ctx.spread_home > 1.0 and side == "away"))
+    if ctx.league != "NBA" and my_is_b2b and my_giving_pts and my_streak <= -2 and fav_ext < 3.5:
+        vetoes.append(f"非NBA跨赛背靠背连败让分暗雷（我方B2B且近期{abs(my_streak)}连败仍让分，爆冷高危）")
 
     if ctx.hours_to_tip > 12.0:
         warns.append(f"距开赛 {ctx.hours_to_tip:.1f}h（>12h 早盘，停售前须复核）")
@@ -596,25 +617,25 @@ def _floor_half_pt(val: float) -> float:
 
 
 def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
-    """计算 NBA 让分/大小分单腿准入所需的精确外围正向滞后分差门槛（V3.6 单一真值源）。
+    """计算 NBA 让分/大小分单腿准入所需的精确外围正向滞后分差门槛（V4.0 校准版单一真值源）。
 
-    - 标准通道（盲测同向 `blind_edge_pts >= 0`）：
+    - 标准通道（盲测同向或仅微幅中性偏差 `blind_edge_pts >= -0.45`，消除占比9.4%盲测模型 -0.1 分误杀真错价）：
       RFSF >= 2.0 分（分歧大 >= 2.5），DXF >= 2.5 分（分歧大 >= 3.0）；若体彩砍水 `SP < 1.69` 额外 +1.0 分。
-    - 极端多庄强共识彩池失衡通道（`ext_n_books >= 4` 且 `ext_book_std <= 0.35`，国内散户买歪封闭彩池或临盘机构重定价）：
-      当盲测仅轻微保守（RFSF `blind_edge_pts >= -1.5` / DXF `blind_edge_pts >= -2.0`，非强烈反向）时，
+    - 极端多庄强共识彩池失衡通道（`ext_n_books >= 4` 且 `ext_book_std <= 0.35`）：
+      当盲测中度保守（RFSF `-1.5 <= blind_edge_pts < -0.45` / DXF `-2.0 <= blind_edge_pts < -0.45`）时，
       额外抬高 +1.0 分安全垫（未砍水 RFSF >= 3.0 分 / DXF >= 3.5 分）准予放行。
     """
     water_slash_add = 1.0 if leg.sp < 1.69 else 0.0
     if leg.market == "RFSF":
         base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add
-        if leg.blind_edge_pts is None or leg.blind_edge_pts >= 0.0:
+        if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
             return base_req
         if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -1.5:
             return base_req + 1.0
         return None
     if leg.market == "DXF":
         base_req = (3.0 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.2) else 2.5) + water_slash_add
-        if leg.blind_edge_pts is None or leg.blind_edge_pts >= 0.0:
+        if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
             return base_req
         if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -2.0:
             return base_req + 1.0
@@ -806,10 +827,10 @@ def build_buy_trigger_watchlist(
         "临盘逆向飞刀",
         "临盘加速逆向砸盘飞刀",
         "防线雪崩漏勺禁区",
-        "1-3分极浅盘禁区",
         "13+分大深盘禁区",
         "趋势与庄防双重背离",
         "创造者全灭便秘禁区",
+        "非NBA跨赛背靠背连败让分暗雷",
     )
 
     best_seed_per_market: Dict[Tuple[str, str], Tuple[Tuple[int, float, int, float], dict]] = {}
@@ -846,7 +867,7 @@ def build_buy_trigger_watchlist(
                 else 0.0
             )
             base_unslashed = (2.0 if lg.market == "RFSF" else 2.5) + std_add
-            if lg.blind_edge_pts is None or lg.blind_edge_pts >= 0.0:
+            if lg.blind_edge_pts is None or lg.blind_edge_pts >= -0.45:
                 blind_mode = "盲测同向"
                 req_edge = max(base_unslashed + water_slash_add, min_req_override)
             elif (
@@ -860,7 +881,7 @@ def build_buy_trigger_watchlist(
             else:
                 continue
         else:
-            if lg.blind_edge_pts is not None and lg.blind_edge_pts < 0.5:
+            if lg.blind_edge_pts is not None and lg.blind_edge_pts < 0.0:
                 continue
             blind_mode = "盲测同向"
             base_unslashed = 3.0
@@ -887,8 +908,9 @@ def build_buy_trigger_watchlist(
         if has_ext and lg.ext_edge_pts is not None:
             curr_edge = float(lg.ext_edge_pts)
             shortfall = round(max(0.0, req_edge - curr_edge), 2)
-            # 过滤完全反向或差距过大(>2.8分)的无效死盘，只聚焦真正有希望冲线的准买点
-            if curr_edge < -0.6 or shortfall > 2.8:
+            # 过滤完全反向或差距过大的无效死盘（非NBA仅保留距3.0分门槛<=1.2分的大错价种子，避免平盘刷屏）
+            max_sf_allowed = 2.8 if lg.league == "NBA" else 1.2
+            if curr_edge < -0.6 or shortfall > max_sf_allowed:
                 continue
             progress_pct = int(round(min(99.0, max(0.0, (curr_edge / max(req_edge, 0.1)) * 100.0))))
 
@@ -1071,10 +1093,148 @@ def build_buy_trigger_watchlist(
         if partner_pool:
             rush_pair_suggestions.append(partner_pool[0][1])
 
+    # V4.0 新增：筛选全盘『零背靠背 + 零核心GTD隐患 + 连胜硬基本面 + 外围真实胜率>=65%』的低赔不让分独赢稳胆（B预案搭子池）
+    safe_ml_anchors: List[dict] = []
+    anchor_ranked: List[Tuple[float, dict]] = []
+    for c_anc in contexts:
+        if not c_anc.data_verified or c_anc.mu_margin_cal is None or not math.isfinite(c_anc.mu_margin_cal):
+            continue
+        p_h_cal, p_a_cal = margin_to_moneyline_probs(c_anc.mu_margin_cal, c_anc.sigma_margin, c_anc.df_margin)
+        mv = c_anc.ext_spread_move if (c_anc.ext_spread_move is not None and math.isfinite(c_anc.ext_spread_move)) else 0.0
+        for side, sf_sp, opp_sf_sp, p_cal, p_code, p_lbl in [
+            ("home", c_anc.sf_home_sp, c_anc.sf_away_sp, p_h_cal, "SF_HOME", f"{c_anc.home_team}胜(主)"),
+            ("away", c_anc.sf_away_sp, c_anc.sf_home_sp, p_a_cal, "SF_AWAY", f"{c_anc.away_team}胜(客)"),
+        ]:
+            if not _is_valid_sp(sf_sp) or not (1.14 <= float(sf_sp) <= 1.62):
+                continue
+            my_b2b = (
+                (c_anc.home_b2b or "主" in c_anc.b2b_tag or "双B2B" in c_anc.b2b_tag)
+                if side == "home"
+                else (c_anc.away_b2b or "客" in c_anc.b2b_tag or "双B2B" in c_anc.b2b_tag)
+            )
+            if my_b2b:
+                continue  # 硬性剔除一切背靠背/跨国背靠背豪门暗雷（如巴萨/皇马跨赛B2B）
+            my_gtd = c_anc.home_gtd_exposure_pts if side == "home" else c_anc.away_gtd_exposure_pts
+            if my_gtd >= 1.0:
+                continue
+            fav_mv = (-mv) if side == "home" else mv
+            if fav_mv <= -1.0:
+                continue  # 剔除逆向退盘飞刀
+
+            ext_wp = None
+            if c_anc.ext_fair_spread_home is not None and math.isfinite(c_anc.ext_fair_spread_home):
+                sp_h_wp, sp_a_wp = margin_to_moneyline_probs(-c_anc.ext_fair_spread_home, c_anc.sigma_margin, c_anc.df_margin)
+                sp_side_wp = float(sp_h_wp if side == "home" else sp_a_wp)
+                if c_anc.ext_home_win_prob is not None and math.isfinite(c_anc.ext_home_win_prob):
+                    ml_side_wp = float(c_anc.ext_home_win_prob if side == "home" else (1.0 - c_anc.ext_home_win_prob))
+                    # 亚盘主盘流动性远高于部分欧指初盘滞后行，当多庄亚盘>=4家时以亚盘隐含胜率为主锚(75%)
+                    ext_wp = (0.75 * sp_side_wp + 0.25 * ml_side_wp) if c_anc.ext_n_books >= 4 else (0.5 * sp_side_wp + 0.5 * ml_side_wp)
+                else:
+                    ext_wp = sp_side_wp
+            elif c_anc.ext_home_win_prob is not None and math.isfinite(c_anc.ext_home_win_prob):
+                ext_wp = float(c_anc.ext_home_win_prob if side == "home" else (1.0 - c_anc.ext_home_win_prob))
+            if ext_wp is not None and ext_wp < 0.63:
+                continue
+            true_wp = (0.65 * ext_wp + 0.35 * float(p_cal)) if ext_wp is not None else float(p_cal)
+            if true_wp < 0.65:
+                continue
+
+            my_st = c_anc.home_recent_streak if side == "home" else c_anc.away_recent_streak
+            opp_st = c_anc.away_recent_streak if side == "home" else c_anc.home_recent_streak
+            my_wr = c_anc.home_l10_win_rate if side == "home" else c_anc.away_l10_win_rate
+            opp_wr = c_anc.away_l10_win_rate if side == "home" else c_anc.home_l10_win_rate
+            if my_st <= -2 or opp_st >= 3:
+                continue  # 严禁选连败球队，且严禁顶着对手3+连胜硬上
+            if c_anc.league != "NBA":
+                if not (my_st >= 2 or (my_wr is not None and my_wr >= 0.65)):
+                    continue
+                if not (opp_st <= -2 or (opp_wr is not None and opp_wr <= 0.45) or true_wp >= 0.72):
+                    continue
+            else:
+                fav_blind_m = ((c_anc.mu_margin_blind or 0.0) if side == "home" else -(c_anc.mu_margin_blind or 0.0))
+                if fav_blind_m < 3.5:
+                    continue
+
+            anc_ev = true_wp * float(sf_sp) - 1.0
+            opp_weak_bonus = 0.025 if opp_st <= -3 else (0.012 if opp_st <= -2 else 0.0)
+            nba_pref = 0.015 if c_anc.league == "NBA" else 0.0
+            anc_score = 0.55 * true_wp + 0.45 * anc_ev + opp_weak_bonus + nba_pref
+            btn_s = (
+                f"`{c_anc.code}` {c_anc.away_team}@{c_anc.home_team} → 点**【右键 · 主胜 {float(sf_sp):.2f}】**"
+                if side == "home"
+                else f"`{c_anc.code}` {c_anc.away_team}@{c_anc.home_team} → 点**【左键 · 主负(客胜) {float(sf_sp):.2f}】**"
+            )
+            st_desc = []
+            if my_st >= 2:
+                st_desc.append(f"我方{my_st}连胜")
+            if opp_st <= -2:
+                st_desc.append(f"对手{abs(opp_st)}连败")
+            if fav_mv >= 0.8:
+                st_desc.append(f"外盘顺势深拉{fav_mv:+.1f}分")
+            if c_anc.fund_summary:
+                st_desc.append(c_anc.fund_summary)
+            anchor_ranked.append(
+                (
+                    anc_score,
+                    {
+                        "code": c_anc.code,
+                        "league": c_anc.league,
+                        "matchup": f"{c_anc.away_team}@{c_anc.home_team}",
+                        "market": "SF",
+                        "pick_code": p_code,
+                        "pick_label": p_lbl,
+                        "sp": round(float(sf_sp), 2),
+                        "true_win_prob": round(true_wp, 4),
+                        "ev": round(anc_ev, 4),
+                        "button_guide": btn_s,
+                        "reason": " ｜ ".join(st_desc[:3]) if st_desc else "非B2B硬基本面高胜率独赢稳胆",
+                    },
+                )
+            )
+
+    anchor_ranked.sort(key=lambda x: x[0], reverse=True)
+    safe_ml_anchors = [a for _, a in anchor_ranked[:3]]
+
+    # 当存在【一缺一】满格达标主腿时，自动生成『B预案：一缺一核心错价主腿 × 硬基本面不让分独赢稳胆 (>=1.70x)』
+    plan_b_anchor_pairs: List[dict] = []
+    if ready_single_legs and not ready_single_legs[0]["single_allowed"] and safe_ml_anchors:
+        r0 = ready_single_legs[0]
+        for anc in safe_ml_anchors:
+            if anc["code"] == r0["code"]:
+                continue
+            comb_b = round(float(r0["sp"]) * float(anc["sp"]), 4)
+            if comb_b < min_odds - 1e-9 or comb_b > 4.50:
+                continue
+            jp_b = round(float(r0["model_prob"]) * float(anc["true_win_prob"]), 4)
+            plan_b_anchor_pairs.append(
+                {
+                    "leg1_code": r0["code"],
+                    "leg1_matchup": r0["matchup"],
+                    "leg1_label": f"{r0['market']} {r0['pick_label']} @{r0['sp']:.2f}",
+                    "leg1_edge_pts": r0["ext_edge_pts"],
+                    "leg1_button": r0["button_guide"],
+                    "leg2_code": anc["code"],
+                    "leg2_league": anc["league"],
+                    "leg2_matchup": anc["matchup"],
+                    "leg2_label": f"SF(独赢不让分) {anc['pick_label']} @{anc['sp']:.2f}",
+                    "leg2_win_prob": anc["true_win_prob"],
+                    "leg2_reason": anc["reason"],
+                    "leg2_button": anc["button_guide"],
+                    "combined_odds": comb_b,
+                    "joint_prob": jp_b,
+                    "payout_50": round(50.0 * comb_b, 2),
+                    "payout_100": round(100.0 * comb_b, 2),
+                }
+            )
+            if len(plan_b_anchor_pairs) >= 2:
+                break
+
     return {
         "ready_single_legs": ready_single_legs,
         "sniper_watchlist": sniper_watchlist,
         "rush_pair_suggestions": rush_pair_suggestions,
+        "safe_ml_anchors": safe_ml_anchors,
+        "plan_b_anchor_pairs": plan_b_anchor_pairs,
     }
 
 
@@ -1394,7 +1554,7 @@ def optimize_tickets_over_min_odds(
     )
 
     return {
-        "version": "3.6",
+        "version": "4.0",
         "min_odds": min_odds,
         "verdict": verdict,
         "pass_reason": pass_reason,

@@ -43,6 +43,8 @@ from jclq_model.live_predict import (
 )
 from jclq_model.market_monitor import (
     archive_jclq_rows_to_history,
+    enrich_context_with_euro_asia,
+    fetch_500_euro_asian_consensus,
     fetch_multibook_nba_consensus,
     prune_intraday_snapshots,
     record_and_compute_intraday_steam,
@@ -321,33 +323,38 @@ def _explain_jclq_spread_or_water_reason(
     ext_now = cm.get("ext_fair_spread")
     ext_prev = pm.get("ext_fair_spread")
     desp = (ext_now - ext_prev) if (ext_now is not None and ext_prev is not None) else 0.0
+    flash_list = cm.get("flash_news") or []
 
     if p_diffs:
-        return f"【原因剖析：伤停联动】同期核心伤停变化（{p_diffs[0]}），体彩风控跟随最新出勤预期调整盘赔"
+        fl_s = f"；快讯:{flash_list[0]}" if flash_list else ""
+        return f"【原因剖析①·球星伤停催化】同期核心伤停变化（{p_diffs[0]}{fl_s}），体彩风控跟随最新出勤预期调整盘赔"
+    if flash_list:
+        return f"【原因剖析①·赛前实时快讯驱动】最新伤病动态（{flash_list[0]}），触发盘口重估"
 
     if jc_now is not None and ext_now is not None:
         curr_gap = jc_now - ext_now
         prev_gap = (jc_prev - ext_prev) if (jc_prev is not None and ext_prev is not None) else curr_gap
         if not is_water_only:
             if abs(curr_gap) < abs(prev_gap) - 0.35:
+                done_note = "，错价已抹平请勿再追打" if abs(curr_gap) <= 0.85 else f"（剩余线差 {abs(curr_gap):.1f} 分）"
                 return (
-                    f"【原因剖析：体彩被动追赶美盘补洞】此前竞彩较美盘偏离 {abs(prev_gap):.1f} 分，"
-                    f"体彩向6庄美盘({ext_now:+.1f})收拢以消除错价敞口（剩余线差 {abs(curr_gap):.1f} 分）"
+                    f"【原因剖析⑤·体彩被动追赶美盘补洞】此前竞彩较外盘偏离 {abs(prev_gap):.1f} 分，"
+                    f"体彩向多庄共识({ext_now:+.1f})收拢消除敞口{done_note}"
                 )
             if abs(curr_gap) > abs(prev_gap) + 0.45 and abs(desp) < 0.55:
                 return (
-                    f"【原因剖析：国内散户人气买歪封闭彩池】美盘6庄稳定在 {ext_now:+.1f} 未跟进，"
+                    f"【原因剖析③·国内散户人气买歪封闭彩池】外盘多庄稳定在 {ext_now:+.1f} 未跟进，"
                     f"属国内资金单边追捧热门方迫使体彩平衡彩池，反而砸出 {abs(curr_gap):.1f} 分反向错价"
                 )
             if abs(desp) >= 0.55 and (jc_now - (jc_prev or jc_now)) * desp > 0:
-                return f"【原因剖析：海内外资金同向共振】美盘共识同步移至 {ext_now:+.1f}，机构与彩池资金一致倾斜"
+                return f"【原因剖析②·海内外资金同向共振】外盘共识同步移至 {ext_now:+.1f}，机构与彩池资金一致倾斜"
         else:
             if abs(curr_gap) >= 1.2:
                 return (
-                    f"【原因剖析：体彩砍水试探防线】美盘现为 {ext_now:+.1f}（与竞彩差 {abs(curr_gap):.1f} 分），"
-                    f"体彩先调水位控制赔付成本，若差价继续扩大极易触发调盘"
+                    f"【原因剖析④·体彩先砍水控赔试探防线】外盘现为 {ext_now:+.1f}（与竞彩差 {abs(curr_gap):.1f} 分），"
+                    f"体彩先调水位控制赔付成本，若差价继续扩大极易 15-30 分钟内正式调盘补洞"
                 )
-            return f"【原因剖析：封闭奖池注额平衡】美盘({ext_now:+.1f})与竞彩基本贴合，属体彩常规平衡双边投注量微调水位"
+            return f"【原因剖析：封闭奖池注额平衡】外盘({ext_now:+.1f})与竞彩基本贴合，属体彩常规平衡双边投注量微调水位"
 
     return "【原因剖析：体彩封闭奖池常规平衡双边注额波动】"
 
@@ -379,21 +386,25 @@ def _explain_us_move_reason(pm: dict, cm: dict, p_diffs: List[str], *, is_total:
     b2b = str(cm.get("b2b_tag") or "")
     n_bk = cm.get("ext_n_books") or 1
     std_bk = cm.get("ext_book_std") or 0.0
+    flash_list = cm.get("flash_news") or []
 
     if p_diffs:
-        return f"【原因剖析：美盘响应球星伤停突变】受 {p_diffs[0]} 直接催化，{n_bk}家美盘迅速重定价"
+        fl_s = f"；快讯:{flash_list[0]}" if flash_list else ""
+        return f"【原因剖析①·外盘响应球星伤停突变】受 {p_diffs[0]}{fl_s} 直接催化，{n_bk}家持牌庄迅速重定价"
+    if flash_list:
+        return f"【原因剖析①·赛前实时快讯先行催化】RotoWire最新快讯（{flash_list[0]}），{n_bk}家外盘抢先调盘"
 
     if not is_total:
         desp = (cm.get("ext_fair_spread") or 0.0) - (pm.get("ext_fair_spread") or 0.0)
         gap = abs((cm.get("jclq_spread") or 0.0) - (cm.get("ext_fair_spread") or 0.0)) if cm.get("jclq_spread") is not None else 0.0
-        if ("客B2B" in b2b and desp < -0.5) or ("主B2B" in b2b and desp > 0.5):
+        if ("客" in b2b and desp < -0.5) or ("主" in b2b and desp > 0.5):
             return (
-                f"【原因剖析：背靠背({b2b})体能折损/潜在轮休风声发酵】{n_bk}家美盘集体向以逸待劳方倾斜"
+                f"【原因剖析②·背靠背({b2b})体能折损发酵、外盘先行体彩滞后】{n_bk}家外盘集体向以逸待劳方倾斜"
                 f"（跨庄分歧仅 {std_bk:.2f}），当前竞彩滞后 {gap:.1f} 分"
             )
         return (
-            f"【原因剖析：美盘机构聪明钱一致调价】{n_bk}家持牌庄同向移盘（跨庄标准差 {std_bk:.2f}，暂未见公开新伤停，"
-            f"多为美东机构大单或首发风声驱动），与竞彩形成 {gap:.1f} 分差"
+            f"【原因剖析②·外盘多庄先行变盘、体彩滞后未动】{n_bk}家持牌庄同向移盘（跨庄标准差 {std_bk:.2f}，"
+            f"机构大单或首发风声驱动），与竞彩拉开 {gap:.1f} 分滞后空间"
         )
 
     gap_t = abs((cm.get("ext_fair_total") or 0.0) - (cm.get("jclq_total") or 0.0)) if cm.get("jclq_total") is not None else 0.0
@@ -440,12 +451,18 @@ def summarize_match_market_diagnosis(m: dict) -> str:
     return prefix + (" ｜ ".join(parts) if parts else "盘口平稳")
 
 
-def diff_monitor_states(prev: Optional[dict], curr: dict, *, buy_only: bool = False) -> Tuple[List[str], str]:
+def diff_monitor_states(
+    prev: Optional[dict],
+    curr: dict,
+    *,
+    buy_only: bool = False,
+    final_heartbeat_on_pass: bool = True,
+) -> Tuple[List[str], str]:
     """对比前后两次盯盘快照，返回 `(高价值买点异动列表, 邮件标题标签)`。
 
-    - `buy_only=False`（默认）：V3.6 买点狙击沙盘模式（含准买点临门一脚/伤停突变/砍水抢盘/终审简报）；
-    - `buy_only=True`（极简静默模式）：**有正式可打票买点才发邮件，无买点 100% 保持静默**！
-      仅在 ① 正式买点新成型 ② 正式买点切换 ③ 已出买点退回 PASS 紧急撤单 ④ 停售前黄金窗口仍有正式买点终审确认 时触发发信。
+    - `buy_only=False`（默认）：V4.0 买点狙击沙盘模式（含准买点临门一脚/伤停突变/砍水抢盘/终审简报）；
+    - `buy_only=True`（高信噪比买点静默模式）：白天无买点 100% 保持静默！
+      仅在 ① 正式买点成型/切换 ② 一缺一铁腿就位/补洞失效 ③ 已出买点紧急撤单 ④ 每晚停售前黄金窗口定心丸终审汇报（每日仅1封）时发信。
     """
     changes: List[str] = []
     if curr.get("n_on_sale", 0) == 0:
@@ -564,11 +581,31 @@ def diff_monitor_states(prev: Optional[dict], curr: dict, *, buy_only: bool = Fa
                             f"⚠️ 【一缺一铁腿补洞失效】原已就位铁腿 {r_old['code']} {r_old['matchup']} {r_old['pick_label']} 已被体彩调盘或美盘收拢，请勿再追打！"
                         )
 
-        if is_golden_window and not already_sent_final and curr_sig != "PASS":
+        if is_golden_window and not already_sent_final:
             rem_txt = f"{int(round(mins_to_cutoff))} 分钟" if mins_to_cutoff is not None else "不足 30 分钟"
-            changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前最终买点确认】距停售仅剩约 {rem_txt}，买点依然有效可出票！")
-            curr["last_final_digest_date"] = today_tag
-            return changes, "停售前买点终审"
+            if curr_sig != "PASS":
+                changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前最终买点确认】距停售仅剩约 {rem_txt}，买点依然有效可出票！")
+                curr["last_final_digest_date"] = today_tag
+                return changes, "停售前买点终审"
+            if final_heartbeat_on_pass:
+                pb_pairs = curr_wl.get("plan_b_anchor_pairs") or []
+                anc_list = curr_wl.get("safe_ml_anchors") or []
+                b_hint = (
+                    f"；但已就位【B预案：{pb_pairs[0]['leg1_code']}×{pb_pairs[0]['leg2_code']}={pb_pairs[0]['combined_odds']:.2f}倍】供选投"
+                    if pb_pairs
+                    else (
+                        f"；已筛出零背靠背独赢稳胆储备【{anc_list[0]['code']} {anc_list[0]['pick_label']} @{anc_list[0]['sp']:.2f}】"
+                        if anc_list
+                        else "，全盘外围与竞彩贴合建议安心空仓休息"
+                    )
+                )
+                changes.insert(
+                    0,
+                    f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前定心丸终审汇报】云端全天巡检正常未掉线（距停售剩约 {rem_txt}）："
+                    f"今日严格模式无双错价满格 A 预案{b_hint}！",
+                )
+                curr["last_final_digest_date"] = today_tag
+                return changes, "停售前定心丸终审"
 
         curr["last_final_digest_date"] = prev.get("last_final_digest_date", "")
         if urgent_withdraw:
@@ -822,6 +859,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     ready_legs = wl.get("ready_single_legs") or []
     sniper_list = wl.get("sniper_watchlist") or []
     rush_pairs = wl.get("rush_pair_suggestions") or []
+    plan_b_pairs = wl.get("plan_b_anchor_pairs") or []
+    safe_anchors = wl.get("safe_ml_anchors") or []
 
     # 邮件标题彻底摒弃负 EV 应急备选误导，直击当前买点进度！
     if strict["signature"] != "PASS":
@@ -869,6 +908,19 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                 f"{rp['leg2_code']} {rp['leg2_label']} = {rp['combined_odds']:.2f}倍 "
                 f"(50元奖金={rp['payout_50']:.2f}元 / 100元奖金={rp['payout_100']:.2f}元)"
             )
+        if plan_b_pairs and strict["signature"] == "PASS":
+            pb = plan_b_pairs[0]
+            txt_lines.append(
+                f"    🛡️ [V4.0 B预案·一缺一主腿×硬基本面独赢稳胆(赢球即中)]：{pb['leg1_code']} {pb['leg1_label']} × "
+                f"{pb['leg2_code']} {pb['leg2_label']} = {pb['combined_odds']:.2f}倍 "
+                f"(稳胆胜率{pb['leg2_win_prob']*100:.1f}% ｜ 50元奖金={pb['payout_50']:.2f}元 / 100元奖金={pb['payout_100']:.2f}元)"
+            )
+    elif safe_anchors and strict["signature"] == "PASS":
+        anc0 = safe_anchors[0]
+        txt_lines.append(
+            f"  [🛡️ 今日已核硬基本面独赢稳胆搭子储备(零B2B·待NBA主腿冲线配B预案)]：{anc0['code']} {anc0['matchup']} "
+            f"{anc0['pick_label']} @{anc0['sp']:.2f} (去水胜率{anc0['true_win_prob']*100:.1f}% ｜ {anc0['reason']})"
+        )
     if sniper_list:
         txt_lines.append("  [🎯 重点盯防可能买点 & 白纸黑字触发价格线]")
         for idx, s in enumerate(sniper_list, 1):
@@ -948,6 +1000,16 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
           <b style="color:#065f46;font-size:14px;">🟢 已100%达标就位单腿（【一缺一】铁腿，谨防体彩随时调盘补洞）：</b>
           <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#1f2937;">{r_items_html}</ul>
           {rush_pair_box}
+          {f"<div style='margin-top:8px;background:#f0fdf4;padding:9px 12px;border:1px dashed #15803d;border-radius:4px;font-size:13px;color:#14532d;'><b>🛡️ V4.0 B预案（一缺一错价主腿 × 零B2B硬基本面不让分独赢稳胆 · {plan_b_pairs[0]['combined_odds']:.2f} 倍）：</b><br>• 主腿（盘口错价）：{html.escape(plan_b_pairs[0]['leg1_button'])}<br>• 稳胆搭子（赢1分即中，真实胜率 {plan_b_pairs[0]['leg2_win_prob']*100:.1f}%）：{html.escape(plan_b_pairs[0]['leg2_button'])}<br><span style='font-size:12px;color:#166534;'>依据：{html.escape(plan_b_pairs[0]['leg2_reason'])}</span><br>• <b>奖金防呆校验码：投 50元(25倍) = <code>{plan_b_pairs[0]['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{plan_b_pairs[0]['payout_100']:.2f} 元</code></b></div>" if plan_b_pairs else ""}
+        </div>
+        """
+    elif safe_anchors and strict["signature"] == "PASS":
+        anc0 = safe_anchors[0]
+        ready_html = f"""
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:5px solid #0284c7;padding:9px 14px;margin:12px 0;border-radius:6px;font-size:13px;color:#0c4a6e;">
+          <b>🛡️ 今日硬基本面独赢稳胆储备（零背靠背·待任一NBA主腿冲线即可配对 B预案 ≥1.70x）：</b>
+          <b>{html.escape(anc0['code'])} {html.escape(anc0['matchup'])} → {html.escape(anc0['pick_label'])} @ {anc0['sp']:.2f}</b>
+          （外围去水胜率 <b>{anc0['true_win_prob']*100:.1f}%</b> ｜ {html.escape(anc0['reason'])}）
         </div>
         """
 
@@ -1073,9 +1135,53 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         </table>
         """
 
+    non_nba_rows_tr = []
+    if not curr.get("nba_only", False):
+        for mk in sorted(curr["matches"].keys()):
+            m = curr["matches"][mk]
+            if m["league"] == "NBA":
+                continue
+            sp_s = f"{m['jclq_spread']:+.1f} ({m['rfsf_away_sp'] or '-'}/{m['rfsf_home_sp'] or '-'})" if m["jclq_spread"] is not None else "-"
+            tot_s = f"{m['jclq_total']:.1f} ({m['dxf_over_sp'] or '-'}/{m['dxf_under_sp'] or '-'})" if m["jclq_total"] is not None else "-"
+            ext_s = (
+                f"让 {m['ext_fair_spread']:+.1f} / 总 {m['ext_fair_total']:.1f} ({m['ext_n_books']}庄)"
+                if (m["ext_fair_spread"] is not None and m["ext_fair_total"] is not None)
+                else "暂缺"
+            )
+            fnd_s = m.get("fund_summary") or "-"
+            inj_s = m.get("injury_summary") or "-"
+            non_nba_rows_tr.append(
+                f"<tr>"
+                f"<td style='padding:6px;border:1px solid #e5e7eb;white-space:nowrap;'><b>{html.escape(m['code'])}</b> ({html.escape(m['league'])})<br>{html.escape(m['matchup'])}</td>"
+                f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(sp_s)}</td>"
+                f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(tot_s)}</td>"
+                f"<td style='padding:6px;border:1px solid #e5e7eb;'>{html.escape(ext_s)}</td>"
+                f"<td style='padding:6px;border:1px solid #e5e7eb;font-size:12px;'>{html.escape(fnd_s)}</td>"
+                f"<td style='padding:6px;border:1px solid #e5e7eb;font-size:12px;color:#991b1b;'>{html.escape(inj_s)}</td>"
+                f"</tr>"
+            )
+    non_nba_table = ""
+    if non_nba_rows_tr:
+        non_nba_table = f"""
+        <h4 style="margin:16px 0 8px 0;color:#111827;">🌍 在售非 NBA 场次欧亚多庄实盘对标 & 跨国背靠背排雷一览</h4>
+        <table style="border-collapse:collapse;width:100%;font-size:12px;">
+          <thead>
+            <tr style="background:#f3f4f6;text-align:left;">
+              <th style="padding:6px;border:1px solid #e5e7eb;">场次</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">竞彩让分</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">竞彩总分</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">欧亚8庄共识</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">近10场真实战绩与连胜败</th>
+              <th style="padding:6px;border:1px solid #e5e7eb;">跨赛背靠背/排雷标记</th>
+            </tr>
+          </thead>
+          <tbody>{''.join(non_nba_rows_tr)}</tbody>
+        </table>
+        """
+
     html_body = f"""
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:880px;margin:0 auto;color:#1f2937;">
-      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V3.6 云端买点狙击盯盘通知</h2>
+      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V4.0 全维买点狙击盯盘通知</h2>
       <p style="margin:0 0 12px 0;font-size:12px;color:#6b7280;">扫描时间：{html.escape(curr['scan_time_cst'])} ｜ 当前在售：{curr['n_on_sale']} 场 ｜ 数据源：{html.escape(src_note)}</p>
       <div style="background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:6px;">
         <b style="color:#92400e;">🔔 本次触发提醒原因：</b>
@@ -1086,7 +1192,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
       {sniper_html}
       {mb_html}
       {nba_table}
-      <p style="margin-top:16px;font-size:11px;color:#9ca3af;">由 GitHub Actions JCLQ-V3.6 买点狙击盯盘引擎驱动（小联赛噪音物理隔离 + 明确买点触发沙盘 + 临盘3分钟冲刺雷达）。</p>
+      {non_nba_table}
+      <p style="margin-top:16px;font-size:11px;color:#9ca3af;">由 GitHub Actions JCLQ-V4.0 全维买点狙击引擎驱动（美盘6庄+欧亚8庄双通道 + 实时快讯排雷 + A/B双轨选票 + 临盘3分钟冲刺）。</p>
     </div>
     """
     return subject, "\n".join(txt_lines), html_body
@@ -1249,6 +1356,22 @@ def _execute_single_scan_with_models(
     multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
     live_injuries = fetch_live_nba_injuries()
 
+    # V4.0 欧亚多庄实盘与非 NBA 近期战绩/跨国背靠背排雷（在 NBA<4 少赛日或美盘尚未挂牌的 NBA 早盘自动拉取，30分钟智能缓存）
+    n_nba_raw = sum(1 for r in jclq_rows if r["league"] == "NBA")
+    ea_targets = set()
+    ea_fund_meta: Dict[str, dict] = {}
+    for r in jclq_rows:
+        if r["league"] != "NBA":
+            if n_nba_raw < 4:
+                ea_targets.add(r["code"])
+                ea_fund_meta[r["code"]] = {"tip_cst": r["tip_cst"], "league": r["league"], "league_cn": r.get("league_cn", "")}
+        else:
+            mb_hit = multibook_live.get((r.get("away_abbr"), r.get("home_abbr")))
+            if not mb_hit or (mb_hit.get("fair_sp_now") is None and mb_hit.get("fair_tot_now") is None):
+                ea_targets.add(r["code"])
+    euro_asia_live = fetch_500_euro_asian_consensus(ea_targets, fetch_fundamentals_meta=ea_fund_meta) if ea_targets else {}
+    nba_fund_map = _build_nba_team_fundamentals(MASTER_CSV)
+
     contexts: List[MatchMarketContext] = []
     matches_state: Dict[str, dict] = {}
 
@@ -1305,6 +1428,8 @@ def _execute_single_scan_with_models(
             )
             a_b2b = float(feat_row["away_b2b"].iloc[0]) >= 0.5
             h_b2b = float(feat_row["home_b2b"].iloc[0]) >= 0.5
+            ctx.away_b2b = a_b2b
+            ctx.home_b2b = h_b2b
             if a_b2b and h_b2b:
                 b2b_tag = "双B2B"
             elif a_b2b:
@@ -1312,9 +1437,14 @@ def _execute_single_scan_with_models(
             elif h_b2b:
                 b2b_tag = "主B2B"
             ctx.b2b_tag = b2b_tag
+            af_n = nba_fund_map.get(a_abbr)
+            hf_n = nba_fund_map.get(h_abbr)
+            if af_n and hf_n:
+                ctx.fund_summary = f"{af_n['record']}(Net{af_n['net']:+.1f},L8:{af_n['l8']}) @ {hf_n['record']}(Net{hf_n['net']:+.1f},L8:{hf_n['l8']})"
             pred_b = suite.predict(feat_row).iloc[0]
             a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []))
             h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []))
+            ctx.flash_news_notes = a_inj.flash_alerts + h_inj.flash_alerts
             adj_blind_m = float(pred_b["mu_margin_b"]) + (h_inj.delta_team_margin_pts - a_inj.delta_team_margin_pts)
             adj_blind_t = float(pred_b["mu_total_b"]) + (h_inj.delta_total_pts + a_inj.delta_total_pts)
             adj_sig_m_b = float(np.sqrt(float(pred_b["sigma_margin_b"]) ** 2 + h_inj.gtd_sigma_add_pts ** 2 + a_inj.gtd_sigma_add_pts ** 2))
@@ -1364,6 +1494,8 @@ def _execute_single_scan_with_models(
                 )
                 ctx.late_spread_steam = st_info["late_sp_steam"]
                 ctx.late_total_steam = st_info["late_tot_steam"]
+            elif r["code"] in euro_asia_live:
+                enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
 
             cal_out = calibrator.predict(
                 np.array([adj_blind_m]),
@@ -1380,6 +1512,9 @@ def _execute_single_scan_with_models(
             ctx.sigma_total = round(float(cal_out["sigma_total_c"][0]), 2)
             ctx.df_total = round(float(cal_out["df_total_c"][0]), 2)
             ctx.data_verified = True
+        elif r["code"] in euro_asia_live:
+            enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
+            b2b_tag = ctx.b2b_tag
 
         contexts.append(ctx)
 
@@ -1427,6 +1562,8 @@ def _execute_single_scan_with_models(
             "best_unslashed_rfsf_edge": best_unslashed_rfsf,
             "best_unslashed_dxf_edge": best_unslashed_dxf,
             "injury_summary": ctx.injury_summary,
+            "fund_summary": ctx.fund_summary,
+            "flash_news": ctx.flash_news_notes[:3],
             "core_injuries": core_inj_dict,
         }
         m_obj["market_diagnosis"] = summarize_match_market_diagnosis(m_obj)

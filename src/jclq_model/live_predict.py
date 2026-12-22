@@ -30,6 +30,8 @@ from jclq_model.fetch_data import _american_to_decimal, _parse_float, _parse_us_
 from jclq_model.data_audit import run_audit
 from jclq_model.market_monitor import (
     archive_jclq_rows_to_history,
+    enrich_context_with_euro_asia,
+    fetch_500_euro_asian_consensus,
     fetch_multibook_nba_consensus,
     parse_cpbao_single_whitelist,
     record_and_compute_intraday_steam,
@@ -733,6 +735,21 @@ def run_live_scan(
     multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
     print(f"[live_predict] 多源外围美盘共识覆盖：{len(multibook_live)} 场（ESPN 官方赛程：{len(espn_live)} 场）")
 
+    # V4.0 新增：对非 NBA 场次及美盘暂未挂牌的 NBA 早盘场次，自动拉取 500.com 欧亚 8 庄共识盘与非 NBA 近期战绩/跨国背靠背排雷
+    ea_targets = set()
+    ea_fund_meta: Dict[str, dict] = {}
+    for r in jclq_rows:
+        if r["league"] != "NBA":
+            ea_targets.add(r["code"])
+            ea_fund_meta[r["code"]] = {"tip_cst": r["tip_cst"], "league": r["league"], "league_cn": r.get("league_cn", "")}
+        else:
+            mb_hit = multibook_live.get((r.get("away_abbr"), r.get("home_abbr")))
+            if not mb_hit or (mb_hit.get("fair_sp_now") is None and mb_hit.get("fair_tot_now") is None):
+                ea_targets.add(r["code"])
+    euro_asia_live = fetch_500_euro_asian_consensus(ea_targets, fetch_fundamentals_meta=ea_fund_meta) if ea_targets else {}
+    if euro_asia_live:
+        print(f"[live_predict] 欧亚多庄实盘与非NBA排雷覆盖：{len(euro_asia_live)} 场")
+
     print("[live_predict] 同步当季球员级 Box Score 缓存与 ESPN 官方实时伤停名单...")
     box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)
     player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
@@ -835,12 +852,24 @@ def run_live_scan(
 
             a_b2b = float(feat_row["away_b2b"].iloc[0]) >= 0.5
             h_b2b = float(feat_row["home_b2b"].iloc[0]) >= 0.5
+            ctx.away_b2b = a_b2b
+            ctx.home_b2b = h_b2b
+            if a_b2b and h_b2b:
+                ctx.b2b_tag = "双B2B"
+            elif a_b2b:
+                ctx.b2b_tag = "客B2B"
+            elif h_b2b:
+                ctx.b2b_tag = "主B2B"
+            ctx.flash_news_notes = a_inj.flash_alerts + h_inj.flash_alerts
+            if ctx.flash_news_notes:
+                ctx.injury_summary = f"{ctx.injury_summary} ｜ 快讯:{ctx.flash_news_notes[0]}"
             af = nba_fund_map.get(a_abbr)
             hf = nba_fund_map.get(h_abbr)
             if af and hf:
                 a_tag = f"{af['record']}(Net{af['net']:+.1f},L8:{af['l8']}{',B2B' if a_b2b else ''})"
                 h_tag = f"{hf['record']}(Net{hf['net']:+.1f},L8:{hf['l8']}{',B2B' if h_b2b else ''})"
                 fund_summary_by_code[ctx.code] = f"{a_tag} @ {h_tag}"
+                ctx.fund_summary = fund_summary_by_code[ctx.code]
 
             if mb_info and (mb_info["fair_sp_now"] is not None or mb_info["fair_tot_now"] is not None):
                 ctx.ext_source = mb_info["provider"]
@@ -864,6 +893,8 @@ def run_live_scan(
                 )
                 ctx.late_spread_steam = steam_info["late_sp_steam"]
                 ctx.late_total_steam = steam_info["late_tot_steam"]
+            elif r["code"] in euro_asia_live:
+                enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
 
             # Layer 3 市场锚定校准（融合伤停修正后的盲测均值与多源外围公允共识线）
             cal_out = calibrator.predict(
@@ -884,6 +915,10 @@ def run_live_scan(
 
         elif r["code"] in non_nba_map:
             _apply_non_nba_verified_stats(ctx, non_nba_map[r["code"]], lg_base)
+        elif r["code"] in euro_asia_live:
+            ea_fnd = enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
+            if ea_fnd:
+                fund_summary_by_code[ctx.code] = ea_fnd
 
         contexts.append(ctx)
 
@@ -945,6 +980,22 @@ def run_live_scan(
         md.extend(_format_ticket_md(primary, "【本期唯一主推票】"))
     else:
         md.append(f"> **🛑 今日决策：空仓观望（PASS · `0.00U`）**\n> {opt['pass_reason']}\n")
+        wl_rep = opt.get("buy_watchlist") or {}
+        if wl_rep.get("plan_b_anchor_pairs"):
+            pb = wl_rep["plan_b_anchor_pairs"][0]
+            md.append(
+                f"> **🛡️ B预案（一缺一核心主腿 × 硬基本面不让分独赢稳胆 · `{pb['combined_odds']:.2f}x`）**：\n"
+                f"> - 主腿：{pb['leg1_button']}（外围优 `{pb['leg1_edge_pts']:+.1f}` 分）\n"
+                f"> - 稳胆搭子：{pb['leg2_button']}（真实胜率 `{pb['leg2_win_prob']*100:.1f}%` ｜ {pb['leg2_reason']}）\n"
+                f"> - 防呆校验码：投 `50元` = `{pb['payout_50']:.2f}元` ｜ 投 `100元` = `{pb['payout_100']:.2f}元`\n"
+            )
+        elif wl_rep.get("safe_ml_anchors"):
+            anc0 = wl_rep["safe_ml_anchors"][0]
+            md.append(
+                f"> **🛡️ 今日已核硬基本面独赢稳胆搭子储备（待NBA主腿冲线后可组 B预案 >=1.70x）**："
+                f"`{anc0['code']}` {anc0['matchup']} **{anc0['pick_label']} @{anc0['sp']:.2f}**"
+                f"（去水胜率 `{anc0['true_win_prob']*100:.1f}%` ｜ {anc0['reason']}）\n"
+            )
 
     if opt["best_parlays"]:
         md.append("## 三、备选核心二串一榜单（严格 >= 1.70x）\n")

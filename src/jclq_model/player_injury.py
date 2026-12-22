@@ -39,6 +39,7 @@ RAW_DIR = ROOT_DIR / "data" / "raw"
 MASTER_CSV = ROOT_DIR / "data" / "clean" / "nba_master.csv"
 ESPN_SUMMARY_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"
 ESPN_INJURIES_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
+ROTOWIRE_INJURY_NEWS_URL = "https://www.rotowire.com/basketball/news.php?view=injuries"
 
 _TL = threading.local()
 
@@ -253,6 +254,8 @@ class TeamInjuryAudit:
     creator_wipeout: bool = False
     # 全量核心轮换伤停结构化状态映射（按战力重要性倒序，零截断，供云端盯盘做逐人异动比对）
     core_status_map: Dict[str, str] = field(default_factory=dict)
+    # V4.0 新增：赛前实时伤病快讯（RotoWire 投篮训练/临场退赛/限时出战突破提醒）
+    flash_alerts: List[str] = field(default_factory=list)
 
     def format_side_summary(self, side_prefix: str, max_items: int = 3) -> str:
         """按战力影响力倒序格式化单队伤停摘要（确保库里/东契奇等巨星绝不被排在角色球员后面截掉）。"""
@@ -443,8 +446,121 @@ def build_player_profiles(
     return profiles_by_team
 
 
-def fetch_live_nba_injuries() -> Dict[str, List[dict]]:
-    """实时拉取 ESPN NBA 官方 30 队伤停名单。"""
+_RE_PREGAME_FLASH_ACTION = re.compile(
+    r"\b("
+    r"won't play|will not play|ruled out|out for|downgraded to|upgraded to|"
+    r"questionable for|probable for|doubtful for|available to play|available for|"
+    r"will play|expected to play|cleared to play|game-time decision|"
+    r"minutes limit|minute restriction|minutes restriction|limited to \d+ minutes|sidelined for"
+    r")\b",
+    re.IGNORECASE,
+)
+_RE_INGAME_ONLY = re.compile(
+    r"\b(won't return|will not return|doesn't return|did not return|helped to locker room|headed to locker room)\b",
+    re.IGNORECASE,
+)
+_RE_MINUTES_RESTRICTION = re.compile(
+    r"\b(minutes limit|minute restriction|minutes restriction|on a restriction|limited to \d+ minutes)\b",
+    re.IGNORECASE,
+)
+
+
+def fetch_rotowire_nba_injury_flash(aliases_cfg: Optional[dict] = None) -> Dict[str, dict]:
+    """V4.0 实时拉取 RotoWire NBA 赛前伤病快讯流（比 ESPN 官方伤病表平均快 15–30 分钟捕捉投篮训练退赛/火线复出/限时令）。
+
+    返回 `{player_name_lower: {"name": ..., "team_abbr": ..., "headline": ..., "date": ..., "body": ..., "is_pregame_status": bool}}`。
+    """
+    from datetime import datetime, timedelta, timezone
+    from bs4 import BeautifulSoup
+
+    if aliases_cfg is None:
+        _, aliases_cfg = _load_configs()
+
+    en_to_abbr: Dict[str, str] = {}
+    for abbr, meta in aliases_cfg.get("nba_teams", {}).items():
+        en_to_abbr[abbr.upper()] = abbr
+        en_name = str(meta.get("en", "")).strip().upper()
+        if en_name:
+            en_to_abbr[en_name] = abbr
+            # 支持队名后缀匹配（如 "Timberwolves", "Warriors", "76ers", "Trail Blazers"）
+            parts = en_name.split()
+            if parts:
+                en_to_abbr[parts[-1]] = abbr
+            if len(parts) >= 2:
+                en_to_abbr[" ".join(parts[-2:])] = abbr
+        for al in meta.get("aliases", []):
+            en_to_abbr[str(al).upper()] = abbr
+
+    now_et = datetime.now(timezone.utc) - timedelta(hours=5)
+    valid_date_prefixes = {
+        (now_et - timedelta(days=d)).strftime("%B %d, %Y").replace(" 0", " ")
+        for d in (0, 1)
+    } | {
+        (now_et - timedelta(days=d)).strftime("%B %d, %Y")
+        for d in (0, 1)
+    }
+
+    sess = _get_http_session()
+    try:
+        resp = sess.get(ROTOWIRE_INJURY_NEWS_URL, timeout=8)
+        if resp.status_code != 200 or len(resp.text) < 1000:
+            return {}
+    except Exception:
+        return {}
+
+    soup = BeautifulSoup(resp.text, "html.parser")
+    flash_by_player: Dict[str, dict] = {}
+    for blk in soup.select(".news-update"):
+        p_el = blk.select_one(".news-update__player-link")
+        if not p_el:
+            continue
+        pname = p_el.get_text(" ", strip=True)
+        pkey = pname.lower()
+        if not pkey or pkey in flash_by_player:
+            continue
+
+        ts_el = blk.select_one(".news-update__timestamp")
+        ts_txt = ts_el.get_text(" ", strip=True) if ts_el else ""
+        if ts_txt and not any(ts_txt.startswith(dp) for dp in valid_date_prefixes):
+            continue
+
+        hl_el = blk.select_one(".news-update__headline")
+        hl_txt = hl_el.get_text(" ", strip=True) if hl_el else ""
+        nw_el = blk.select_one(".news-update__news")
+        nw_txt = nw_el.get_text(" ", strip=True) if nw_el else ""
+        combined = f"{hl_txt}. {nw_txt}".strip()
+
+        # 提取球队缩写（优先从 logo alt 或 meta 文本识别）
+        team_abbr: Optional[str] = None
+        logo_el = blk.select_one("img.news-update__logo")
+        if logo_el and logo_el.get("alt"):
+            team_abbr = en_to_abbr.get(str(logo_el.get("alt")).strip().upper())
+        if not team_abbr:
+            meta_el = blk.select_one(".news-update__meta")
+            meta_txt = (meta_el.get_text(" ", strip=True) if meta_el else "").upper()
+            for k_en, ab in sorted(en_to_abbr.items(), key=lambda x: len(x[0]), reverse=True):
+                if len(k_en) >= 4 and k_en in meta_txt:
+                    team_abbr = ab
+                    break
+
+        is_ingame_only = bool(_RE_INGAME_ONLY.search(combined)) and not bool(_RE_PREGAME_FLASH_ACTION.search(combined))
+        is_pregame = bool(_RE_PREGAME_FLASH_ACTION.search(combined)) and not is_ingame_only
+        has_min_limit = bool(_RE_MINUTES_RESTRICTION.search(combined))
+
+        flash_by_player[pkey] = {
+            "name": pname,
+            "team_abbr": team_abbr,
+            "headline": hl_txt,
+            "date": ts_txt,
+            "body": nw_txt[:240],
+            "is_pregame_status": is_pregame,
+            "has_minutes_limit": has_min_limit,
+        }
+    return flash_by_player
+
+
+def fetch_live_nba_injuries(include_flash: bool = True) -> Dict[str, List[dict]]:
+    """实时拉取 ESPN NBA 官方 30 队伤停名单，并融合 RotoWire 赛前实时伤病快讯流（消除 15–30 分钟滞后盲窗）。"""
     _, aliases_cfg = _load_configs()
     cn_or_name_to_abbr: Dict[str, str] = {}
     for abbr, meta in aliases_cfg["nba_teams"].items():
@@ -459,8 +575,11 @@ def fetch_live_nba_injuries() -> Dict[str, List[dict]]:
         r.raise_for_status()
         data = r.json()
     except Exception as exc:
-        print(f"[player_injury] 警告：拉取 ESPN 实时伤停失败 ({exc})，退回空伤停表。")
-        return {}
+        print(f"[player_injury] 警告：拉取 ESPN 实时伤停失败 ({exc})，退回快讯/空伤停表。")
+        data = {}
+
+    flash_map = fetch_rotowire_nba_injury_flash(aliases_cfg) if include_flash else {}
+    seen_players: Set[str] = set()
 
     out: Dict[str, List[dict]] = defaultdict(list)
     for t_blk in data.get("injuries", []):
@@ -474,17 +593,51 @@ def fetch_live_nba_injuries() -> Dict[str, List[dict]]:
                 t_abbr = _canonical_abbr(raw_ab, aliases_cfg)
             if not t_abbr:
                 continue
+            pname = str(ath.get("displayName", "")).strip()
+            pkey = pname.lower()
+            seen_players.add(pkey)
             status_raw = str(item.get("status", "")).strip()
             type_abbr = str(item.get("type", {}).get("abbreviation", "")).strip().upper()
+            short_c = str(item.get("shortComment", "")).strip()
+
+            fl = flash_map.get(pkey)
+            flash_note = ""
+            if fl:
+                flash_note = f"{fl['headline']} ({fl['date']})"
+                # 若快讯包含明确赛前出战/退赛状态更新，优先置于正文前部供 resolve_effective_injury_status 第一时间解析
+                if fl.get("is_pregame_status"):
+                    short_c = f"{fl['headline']}. {fl['body']} | {short_c}".strip()
+
             out[t_abbr].append(
                 {
                     "athlete_id": str(ath.get("id", "")),
-                    "name": str(ath.get("displayName", "")).strip(),
+                    "name": pname,
                     "status": status_raw,
                     "type_abbr": type_abbr,
-                    "short_comment": str(item.get("shortComment", "")).strip(),
+                    "short_comment": short_c,
+                    "flash_note": flash_note,
+                    "has_minutes_limit": bool(fl and fl.get("has_minutes_limit")),
                 }
             )
+
+    # 补入 ESPN 官方表尚未同步上榜、但 RotoWire 已爆出赛前突发伤停/待定的球员
+    for pkey, fl in flash_map.items():
+        if pkey in seen_players:
+            continue
+        t_abbr = fl.get("team_abbr")
+        if not t_abbr or not fl.get("is_pregame_status"):
+            continue
+        out[t_abbr].append(
+            {
+                "athlete_id": "",
+                "name": fl["name"],
+                "status": "Questionable",
+                "type_abbr": "GTD",
+                "short_comment": f"{fl['headline']}. {fl['body']}",
+                "flash_note": f"{fl['headline']} ({fl['date']})",
+                "has_minutes_limit": bool(fl.get("has_minutes_limit")),
+            }
+        )
     return dict(out)
 
 
@@ -583,6 +736,10 @@ def audit_team_injuries(
         )
         is_old_injury = (prof.consecutive_missed >= 4) or (prof.l8_games_played <= 2)
         star_priority = max(prof.fresh_absence_margin_loss, prof.ppg_season * 0.08, prof.mpg_season * 0.03)
+        flash_note = str(item.get("flash_note") or "").strip()
+        if flash_note and (prof.mpg_season >= 18.0 or prof.fresh_absence_margin_loss >= 0.8):
+            lim_tag = " [限时令]" if item.get("has_minutes_limit") else ""
+            audit.flash_alerts.append(f"{prof.name}: {flash_note}{lim_tag}")
 
         if bucket == "HARD_OUT":
             if is_old_injury:

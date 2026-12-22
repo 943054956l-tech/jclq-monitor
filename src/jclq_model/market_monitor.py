@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
@@ -38,6 +39,9 @@ INTRADAY_JSONL = ARCHIVE_DIR / "intraday_snapshots.jsonl"
 JCLQ_HIST_CSV = ARCHIVE_DIR / "jclq_historical_lines.csv"
 
 ACTION_NETWORK_NBA_URL = "https://api.actionnetwork.com/web/v2/scoreboard/nba"
+WUBAI_TRADE_INDEX_URL = "https://trade.500.com/jclq/index.php?playid=313&g=2"
+WUBAI_LQ_ODDS_BASE = "https://odds.500.com/lq"
+NON_NBA_CACHE_JSON = ROOT_DIR / "data" / "monitor_state" / "non_nba_shuju_cache.json"
 CST = timezone(timedelta(hours=8))
 
 BOOK_NAMES: Dict[str, str] = {
@@ -47,6 +51,27 @@ BOOK_NAMES: Dict[str, str] = {
     "75": "MGM",
     "49": "HR",
     "15": "Cons",
+}
+
+EURO_ASIA_BOOK_MAP: Dict[str, str] = {
+    "*冠": "皇冠",
+    "皇冠": "皇冠",
+    "B*****": "365",
+    "Bet365": "365",
+    "bet365": "365",
+    "*门": "澳门",
+    "澳门": "澳门",
+    "威***": "威廉",
+    "威廉希尔": "威廉",
+    "立*": "立博",
+    "立博": "立博",
+    "伟*": "伟德",
+    "韦德": "伟德",
+    "易**": "易胜博",
+    "易胜博": "易胜博",
+    "M*************": "Mara",
+    "1**********": "10BET",
+    "I**********": "Inter",
 }
 
 
@@ -439,3 +464,490 @@ def archive_jclq_rows_to_history(jclq_rows: List[dict], snapshot_tag: str = "liv
     merged = merged.sort_values(["mk"]).reset_index(drop=True)
     merged.to_csv(JCLQ_HIST_CSV, index=False, encoding="utf-8")
     return JCLQ_HIST_CSV
+
+
+_RE_500_ASIAN_ROW = re.compile(
+    r"^(\S+)\s+"
+    r"([01]\.\d{2})\s+([+-]?\d+(?:\.\d+)?)\s+([01]\.\d{2})\s+"
+    r"\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+"
+    r"([01]\.\d{2})\s+([+-]?\d+(?:\.\d+)?)\s+([01]\.\d{2})\s+"
+    r"\d{4}-\d{2}-\d{2}"
+)
+_RE_500_OUZHI_ROW = re.compile(
+    r"^\d+\s+(\S+)\s+(\d+\.\d{2})\s+(\d+\.\d{2})\s+\d+\.\d+%\s+\d+\.\d+%"
+)
+_RE_500_HISTORY_ROW = re.compile(
+    r"^(\S+)\s+(\d{4}-\d{2}-\d{2})\s+.+?\s+(\d+)-(\d+)\s+.+?\s+([胜负])(?:\s|$)"
+)
+
+
+def parse_500_rangfen_or_zongfen_html(html_text: str, is_total: bool = False) -> dict:
+    """解析 500.com 篮球让分(rangfen.php)或总分(zongfen.php)页面，提取欧亚主流庄家去水共识线与初终盘移盘量。
+
+    - 让分表列序：`公司 | 客队香港盘水 | 即时主让盘口 | 主队香港盘水 | 变化时间 | 客初水 | 初盘主让 | 主初水`
+    - 总分表列序：`公司 | 大球香港盘水 | 即时总分盘口 | 小球香港盘水 | 变化时间 | 大初水 | 初盘总分 | 小初水`
+    """
+    soup = BeautifulSoup(html_text, "html.parser")
+    fairs_now: List[float] = []
+    fairs_open: List[float] = []
+    tags: List[str] = []
+
+    for tr in soup.find_all("tr"):
+        txt = " ".join(tr.get_text(" ", strip=True).split())
+        m = _RE_500_ASIAN_ROW.match(txt)
+        if not m:
+            continue
+        raw_bk, hk_left_s, line_now_s, hk_right_s, op_left_s, line_op_s, op_right_s = m.groups()
+        bname = EURO_ASIA_BOOK_MAP.get(raw_bk)
+        if not bname:
+            continue
+        try:
+            hk_l, ln_now, hk_r = float(hk_left_s), float(line_now_s), float(hk_right_s)
+            op_l, ln_op, op_r = float(op_left_s), float(line_op_s), float(op_right_s)
+        except ValueError:
+            continue
+        if not (0.55 <= hk_l <= 1.35 and 0.55 <= hk_r <= 1.35):
+            continue
+
+        if is_total:
+            fair_n = odds_to_fair_total(ln_now, 1.0 + hk_l, 1.0 + hk_r)
+            fair_o = odds_to_fair_total(ln_op, 1.0 + op_l, 1.0 + op_r)
+            tags.append(f"{bname}:{ln_now:.1f}")
+        else:
+            # rangfen: 左列为客队水位，右列为主队水位；盘口 ln_now 为主队视角（负=主让，正=主受让）
+            fair_n = odds_to_fair_spread_home(ln_now, 1.0 + hk_r, 1.0 + hk_l)
+            fair_o = odds_to_fair_spread_home(ln_op, 1.0 + op_r, 1.0 + op_l)
+            tags.append(f"{bname}:{ln_now:+.1f}")
+
+        fairs_now.append(float(fair_n))
+        fairs_open.append(float(fair_o))
+
+    if not fairs_now:
+        return {}
+    cons_now = round(float(np.median(fairs_now)), 2)
+    cons_open = round(float(np.median(fairs_open)), 2) if fairs_open else cons_now
+    std_now = round(float(np.std(fairs_now)), 2) if len(fairs_now) >= 2 else 0.0
+    return {
+        "open": cons_open,
+        "fair_now": cons_now,
+        "move": round(cons_now - cons_open, 2),
+        "n_books": len(fairs_now),
+        "std": std_now,
+        "detail": "/".join(tags[:4]),
+    }
+
+
+def parse_500_ouzhi_html(html_text: str) -> Optional[float]:
+    """解析 500.com 篮球欧指(ouzhi.php)，剔除竞彩官方(官*)后对各国际庄家做 Power 去水，输出主队公允胜率。"""
+    soup = BeautifulSoup(html_text, "html.parser")
+    home_wps: List[float] = []
+    for tr in soup.find_all("tr"):
+        txt = " ".join(tr.get_text(" ", strip=True).split())
+        m = _RE_500_OUZHI_ROW.match(txt)
+        if not m:
+            continue
+        raw_bk, away_dec_s, home_dec_s = m.groups()
+        if raw_bk.startswith("官"):
+            continue
+        try:
+            a_dec, h_dec = float(away_dec_s), float(home_dec_s)
+            if a_dec > 1.02 and h_dec > 1.02:
+                wp_h = float(devig_two_way(h_dec, a_dec, method="power").prob_a)
+                home_wps.append(wp_h)
+        except Exception:
+            continue
+    if not home_wps:
+        return None
+    return round(float(np.median(home_wps)), 4)
+
+
+def _parse_single_team_shuju_table(tb, match_local_date: datetime.date, current_league_cn: str = "") -> Optional[dict]:
+    """解析 shuju.php 单队最近 10 场各项赛事真实完赛表（自动计算胜率、连胜/连败、得失分与跨联赛 48h 背靠背）。"""
+    games: List[dict] = []
+    for tr in tb.find_all("tr")[1:]:
+        txt = " ".join(tr.get_text(" ", strip=True).split())
+        m = _RE_500_HISTORY_ROW.match(txt)
+        if not m:
+            continue
+        comp, dt_s, p1_s, p2_s, wl_ch = m.groups()
+        try:
+            g_date = datetime.strptime(dt_s, "%Y-%m-%d").date()
+            p1, p2 = int(p1_s), int(p2_s)
+        except ValueError:
+            continue
+        won = (wl_ch == "胜")
+        team_pts = max(p1, p2) if won else min(p1, p2)
+        opp_pts = min(p1, p2) if won else max(p1, p2)
+        games.append({
+            "comp": comp,
+            "date": g_date,
+            "won": won,
+            "team_pts": team_pts,
+            "opp_pts": opp_pts,
+            "total": team_pts + opp_pts,
+            "margin": team_pts - opp_pts,
+        })
+    if len(games) < 3:
+        return None
+
+    # 确保按日期倒序（最近一场排第 0 位）
+    games.sort(key=lambda x: x["date"], reverse=True)
+    wins = sum(1 for g in games if g["won"])
+    n_g = len(games)
+
+    streak = 0
+    first_won = games[0]["won"]
+    for g in games:
+        if g["won"] == first_won:
+            streak += (1 if first_won else -1)
+        else:
+            break
+
+    days_rest = (match_local_date - games[0]["date"]).days
+    is_b2b = (0 <= days_rest <= 1)
+    is_cross_b2b = bool(is_b2b and current_league_cn and games[0]["comp"] not in current_league_cn)
+
+    l5 = games[:5]
+    l5_ppg = round(float(np.mean([g["team_pts"] for g in l5])), 1)
+    l5_opp_ppg = round(float(np.mean([g["opp_pts"] for g in l5])), 1)
+    l10_opp_ppg = round(float(np.mean([g["opp_pts"] for g in games])), 1)
+    l5_tot_med = round(float(np.median([g["total"] for g in l5])), 1)
+    net_l10 = round(float(np.mean([g["margin"] for g in games])), 1)
+    net_l5 = round(float(np.mean([g["margin"] for g in l5])), 1)
+
+    st_lbl = f"{streak}连胜" if streak >= 2 else (f"{abs(streak)}连败" if streak <= -2 else ("上场胜" if streak == 1 else "上场负"))
+    b2b_lbl = f",跨赛B2B({games[0]['comp']})" if is_cross_b2b else (",B2B" if is_b2b else (f",休{days_rest}天" if 2 <= days_rest <= 9 else ""))
+    summary = f"近{n_g}场{wins}-{n_g - wins}({st_lbl},Net{net_l10:+.1f}{b2b_lbl})"
+
+    return {
+        "n_games": n_g,
+        "wins": wins,
+        "win_rate": round(wins / max(n_g, 1), 3),
+        "streak": streak,
+        "days_rest": days_rest,
+        "is_b2b": is_b2b,
+        "is_cross_b2b": is_cross_b2b,
+        "last_comp": games[0]["comp"],
+        "last_date": games[0]["date"].strftime("%Y-%m-%d"),
+        "l5_ppg": l5_ppg,
+        "l5_opp_ppg": l5_opp_ppg,
+        "l10_opp_ppg": l10_opp_ppg,
+        "l5_total_med": l5_tot_med,
+        "net_l10": net_l10,
+        "net_l5": net_l5,
+        "summary": summary,
+    }
+
+
+def parse_500_shuju_fundamentals_html(
+    html_text: str,
+    tip_cst_str: str = "",
+    league: str = "",
+    league_cn: str = "",
+) -> Optional[dict]:
+    """解析 500.com shuju.php 两队近期真实战绩、攻防得失分、跨国背靠背与独立盲测均值。"""
+    soup = BeautifulSoup(html_text, "html.parser")
+    cand_tables = []
+    for tb in soup.find_all("table"):
+        rows = tb.find_all("tr")
+        if len(rows) < 4:
+            continue
+        hdr = " ".join(rows[0].get_text(" ", strip=True).split())
+        if "赛事" in hdr and "时间" in hdr and "比分" in hdr and "胜负" in hdr:
+            cand_tables.append(tb)
+            if len(cand_tables) >= 2:
+                break
+    if len(cand_tables) < 2:
+        return None
+
+    # 欧洲赛事通常在北京时间次日凌晨 00:00–04:30 开球，对应欧洲当地时间前一日晚间
+    now_cst = datetime.now(CST)
+    match_local_date = now_cst.date()
+    m_tip = re.search(r"(\d{2})-(\d{2})\s+(\d{2}):(\d{2})", tip_cst_str or "")
+    if m_tip:
+        mm, dd, hh, mi = map(int, m_tip.groups())
+        yr = now_cst.year + (1 if (now_cst.month == 12 and mm == 1) else 0)
+        try:
+            tip_dt = datetime(yr, mm, dd, hh, mi, tzinfo=CST)
+            if league in ("EuroLeague", "ACB", "BBL", "EuroCup", "FIBA") and hh <= 6:
+                match_local_date = (tip_dt - timedelta(hours=7)).date()
+            else:
+                match_local_date = tip_dt.date()
+        except ValueError:
+            pass
+
+    away_f = _parse_single_team_shuju_table(cand_tables[0], match_local_date, league_cn)
+    home_f = _parse_single_team_shuju_table(cand_tables[1], match_local_date, league_cn)
+    if not away_f or not home_f:
+        return None
+
+    # 独立基本面盲测定价（经验收缩 0.50 系数 + 主场优势 +2.6 分 + 跨赛背靠背体能惩罚 2.2 分）
+    raw_diff_l10 = home_f["net_l10"] - away_f["net_l10"]
+    raw_diff_l5 = home_f["net_l5"] - away_f["net_l5"]
+    b2b_adj = (-2.2 if home_f["is_b2b"] else 0.0) + (2.2 if away_f["is_b2b"] else 0.0)
+    mu_margin_blind = round(0.30 * raw_diff_l10 + 0.22 * raw_diff_l5 + 2.6 + b2b_adj, 2)
+    mu_total_blind = round(0.5 * (home_f["l5_ppg"] + home_f["l5_opp_ppg"] + away_f["l5_ppg"] + away_f["l5_opp_ppg"]), 1)
+
+    if away_f["is_b2b"] and home_f["is_b2b"]:
+        b2b_tag = "双B2B"
+    elif away_f["is_b2b"]:
+        b2b_tag = "客跨赛B2B" if away_f["is_cross_b2b"] else "客B2B"
+    elif home_f["is_b2b"]:
+        b2b_tag = "主跨赛B2B" if home_f["is_cross_b2b"] else "主B2B"
+    else:
+        b2b_tag = ""
+
+    return {
+        "away": away_f,
+        "home": home_f,
+        "b2b_tag": b2b_tag,
+        "fund_summary": f"{away_f['summary']} @ {home_f['summary']}",
+        "mu_margin_blind": mu_margin_blind,
+        "mu_total_blind": mu_total_blind,
+    }
+
+
+def fetch_500_euro_asian_consensus(
+    target_codes: Set[str],
+    fetch_fundamentals_meta: Optional[Dict[str, dict]] = None,
+    polite_delay_sec: float = 0.25,
+) -> Dict[str, dict]:
+    """V4.0 抓取 500.com 欧亚主流庄家（皇冠 / Bet365 / 澳门 / 威廉 / 立博 / 伟德 / 易胜博）实时去水共识盘与非 NBA 真实战绩排雷数据。
+
+    - `target_codes`: 需要拉取外围盘口 (`rangfen` / `zongfen` / `ouzhi`) 的场次编号集合（如 `{"周二301", "周二302"}`）；
+    - `fetch_fundamentals_meta`: 需要拉取非 NBA 战绩与背靠背排雷 (`shuju.php`) 的 `{code: {"tip_cst": ..., "league": ..., "league_cn": ...}}`，自动带 30 分钟本地缓存防限流。
+    """
+    if not target_codes:
+        return {}
+
+    sess = requests.Session()
+    sess.headers.update({
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Referer": "https://trade.500.com/jclq/",
+    })
+
+    try:
+        idx_resp = sess.get(WUBAI_TRADE_INDEX_URL, timeout=12)
+        if idx_resp.status_code != 200:
+            return {}
+        idx_html = idx_resp.content.decode("gb18030", errors="replace")
+    except Exception:
+        return {}
+
+    soup = BeautifulSoup(idx_html, "html.parser")
+    code_to_fid: Dict[str, str] = {}
+    for tr in soup.find_all("tr"):
+        code = str(tr.get("data-matchnum") or "").strip()
+        if not code:
+            txt = " ".join(tr.get_text(" ", strip=True).split())
+            m_c = re.search(r"(周[一二三四五六日]\d{3})", txt)
+            if m_c:
+                code = m_c.group(1)
+        if not code or code not in target_codes or code in code_to_fid:
+            continue
+        for a in tr.find_all("a", href=True):
+            m_id = re.search(r"odds\.500\.com/lq/[a-z]+\.php\?id=(\d+)", a["href"])
+            if m_id:
+                code_to_fid[code] = m_id.group(1)
+                break
+
+    if not code_to_fid:
+        return {}
+
+    # 读取非 NBA shuju 30 分钟缓存，减少重复 HTTP 请求防限流
+    shuju_cache: Dict[str, dict] = {}
+    now_ts = time.time()
+    if fetch_fundamentals_meta and NON_NBA_CACHE_JSON.exists():
+        try:
+            shuju_cache = json.loads(NON_NBA_CACHE_JSON.read_text(encoding="utf-8"))
+        except Exception:
+            shuju_cache = {}
+    cache_dirty = False
+
+    out: Dict[str, dict] = {}
+    for code, fid in code_to_fid.items():
+        sp_info: dict = {}
+        tot_info: dict = {}
+        ext_wp: Optional[float] = None
+
+        for page_type in ("rangfen", "zongfen", "ouzhi"):
+            if polite_delay_sec > 0:
+                time.sleep(polite_delay_sec)
+            try:
+                rr = sess.get(f"{WUBAI_LQ_ODDS_BASE}/{page_type}.php?id={fid}&r=1", timeout=10)
+                if rr.status_code != 200:
+                    continue
+                ht = rr.content.decode("gb18030", errors="replace")
+                if page_type == "rangfen":
+                    sp_info = parse_500_rangfen_or_zongfen_html(ht, is_total=False)
+                elif page_type == "zongfen":
+                    tot_info = parse_500_rangfen_or_zongfen_html(ht, is_total=True)
+                else:
+                    ext_wp = parse_500_ouzhi_html(ht)
+            except Exception:
+                continue
+
+        fund_info: Optional[dict] = None
+        if fetch_fundamentals_meta and code in fetch_fundamentals_meta:
+            c_entry = shuju_cache.get(fid)
+            if isinstance(c_entry, dict) and (now_ts - float(c_entry.get("ts", 0.0)) <= 1800.0) and c_entry.get("data"):
+                fund_info = c_entry["data"]
+            else:
+                if polite_delay_sec > 0:
+                    time.sleep(polite_delay_sec)
+                try:
+                    rs = sess.get(f"{WUBAI_LQ_ODDS_BASE}/shuju.php?id={fid}&r=1", timeout=10)
+                    if rs.status_code == 200:
+                        meta = fetch_fundamentals_meta[code]
+                        fund_info = parse_500_shuju_fundamentals_html(
+                            rs.content.decode("gb18030", errors="replace"),
+                            tip_cst_str=str(meta.get("tip_cst") or ""),
+                            league=str(meta.get("league") or ""),
+                            league_cn=str(meta.get("league_cn") or ""),
+                        )
+                        if fund_info:
+                            shuju_cache[fid] = {"ts": round(now_ts, 1), "data": fund_info}
+                            cache_dirty = True
+                except Exception:
+                    pass
+
+        n_bk = max(int(sp_info.get("n_books") or 0), int(tot_info.get("n_books") or 0))
+        if n_bk == 0 and ext_wp is None and fund_info is None:
+            continue
+
+        out[code] = {
+            "fid": fid,
+            "provider": f"EuroAsia({n_bk}庄共识)" if n_bk > 0 else "EuroAsia",
+            "open_sp": sp_info.get("open"),
+            "fair_sp_now": sp_info.get("fair_now"),
+            "sp_move": sp_info.get("move"),
+            "n_sp_books": int(sp_info.get("n_books") or 0),
+            "sp_book_std": float(sp_info.get("std") or 0.0),
+            "sp_books_detail": str(sp_info.get("detail") or ""),
+            "open_tot": tot_info.get("open"),
+            "fair_tot_now": tot_info.get("fair_now"),
+            "tot_move": tot_info.get("move"),
+            "n_tot_books": int(tot_info.get("n_books") or 0),
+            "tot_book_std": float(tot_info.get("std") or 0.0),
+            "tot_books_detail": str(tot_info.get("detail") or ""),
+            "ext_h_wp": ext_wp,
+            "fundamentals": fund_info,
+        }
+
+    if cache_dirty:
+        try:
+            NON_NBA_CACHE_JSON.parent.mkdir(parents=True, exist_ok=True)
+            # 清理超过 2 天的旧缓存键
+            pruned = {k: v for k, v in shuju_cache.items() if isinstance(v, dict) and (now_ts - float(v.get("ts", 0.0)) <= 172800.0)}
+            NON_NBA_CACHE_JSON.write_text(json.dumps(pruned, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+    return out
+
+
+def enrich_context_with_euro_asia(
+    ctx,
+    mk_or_code: str,
+    ea_info: Optional[dict],
+    lg_base: dict,
+) -> Optional[str]:
+    """V4.0 将 500.com 欧亚 8 庄共识盘与非 NBA 战绩/跨赛背靠背数据注入 MatchMarketContext。
+
+    - 对 NBA：仅当美盘 6 庄暂未挂牌时作为先行早盘/热备盘口注入；
+    - 对非 NBA（欧篮联/澳篮联/西篮/德篮等）：注入欧亚多庄共识盘 + 近 10 场战绩连胜连败 + 48h 跨国背靠背暗雷标记，完成自动核验。
+    返回 `fund_summary`（若有）。
+    """
+    if not ea_info:
+        return None
+
+    need_ext = (ctx.ext_fair_spread_home is None and ctx.ext_fair_total is None)
+    if need_ext and (ea_info.get("fair_sp_now") is not None or ea_info.get("fair_tot_now") is not None):
+        ctx.ext_source = str(ea_info.get("provider") or "EuroAsia")
+        ctx.ext_open_spread_home = ea_info.get("open_sp")
+        ctx.ext_fair_spread_home = ea_info.get("fair_sp_now")
+        ctx.ext_spread_move = ea_info.get("sp_move")
+        ctx.ext_n_books = int(ea_info.get("n_sp_books") or ea_info.get("n_tot_books") or 1)
+        ctx.ext_book_std = float(ea_info.get("sp_book_std") or 0.0)
+        ctx.ext_books_detail = str(ea_info.get("sp_books_detail") or "")
+        ctx.ext_open_total = ea_info.get("open_tot")
+        ctx.ext_fair_total = ea_info.get("fair_tot_now")
+        ctx.ext_total_move = ea_info.get("tot_move")
+        if ea_info.get("ext_h_wp") is not None:
+            ctx.ext_home_win_prob = ea_info["ext_h_wp"]
+
+        st_info = record_and_compute_intraday_steam(
+            code=mk_or_code,
+            jclq_spread=ctx.spread_home,
+            jclq_total=ctx.total_line,
+            ext_fair_spread=ctx.ext_fair_spread_home,
+            ext_fair_total=ctx.ext_fair_total,
+        )
+        ctx.late_spread_steam = st_info["late_sp_steam"]
+        ctx.late_total_steam = st_info["late_tot_steam"]
+
+    if ctx.league == "NBA":
+        return None
+
+    fnd = ea_info.get("fundamentals")
+    if not fnd:
+        return None
+
+    af = fnd["away"]
+    hf = fnd["home"]
+    ctx.b2b_tag = str(fnd.get("b2b_tag") or "")
+    ctx.away_b2b = bool(af.get("is_b2b", False))
+    ctx.home_b2b = bool(hf.get("is_b2b", False))
+    ctx.away_recent_streak = int(af.get("streak", 0))
+    ctx.home_recent_streak = int(hf.get("streak", 0))
+    ctx.away_l10_win_rate = float(af.get("win_rate", 0.5))
+    ctx.home_l10_win_rate = float(hf.get("win_rate", 0.5))
+    ctx.fund_summary = str(fnd.get("fund_summary") or "")
+
+    ctx.a_l5_opp_ppg = float(af["l5_opp_ppg"])
+    ctx.h_l5_opp_ppg = float(hf["l5_opp_ppg"])
+    ctx.a_season_opp_ppg = float(af["l10_opp_ppg"])
+    ctx.h_season_opp_ppg = float(hf["l10_opp_ppg"])
+    ctx.a_l5_total_med = float(af["l5_total_med"])
+    ctx.h_l5_total_med = float(hf["l5_total_med"])
+
+    ctx.mu_margin_blind = float(fnd["mu_margin_blind"])
+    ctx.mu_total_blind = float(fnd["mu_total_blind"])
+    ctx.sigma_margin = float(lg_base.get("margin_std_prior", 11.8))
+    ctx.sigma_total = float(lg_base.get("total_std_prior", 15.2))
+    ctx.df_margin = 16.0
+    ctx.df_total = 18.0
+
+    if ctx.ext_fair_spread_home is not None:
+        ctx.mu_margin_cal = round(0.84 * (-ctx.ext_fair_spread_home) + 0.16 * ctx.mu_margin_blind, 2)
+    else:
+        ctx.mu_margin_cal = round(ctx.mu_margin_blind, 2)
+
+    if ctx.ext_fair_total is not None:
+        ctx.mu_total_cal = round(0.82 * ctx.ext_fair_total + 0.18 * ctx.mu_total_blind, 2)
+    else:
+        ctx.mu_total_cal = round(ctx.mu_total_blind, 2)
+
+    # 构建一目了然的非 NBA 赛程/状态排雷摘要标签
+    notes: List[str] = []
+    if af.get("is_b2b"):
+        tag_a = f"客跨赛B2B({af['last_comp']})" if af.get("is_cross_b2b") else "客B2B"
+        notes.append(f"⚠️{tag_a}" + (f"+{abs(ctx.away_recent_streak)}连败" if ctx.away_recent_streak <= -2 else ""))
+    if hf.get("is_b2b"):
+        tag_h = f"主跨赛B2B({hf['last_comp']})" if hf.get("is_cross_b2b") else "主B2B"
+        notes.append(f"⚠️{tag_h}" + (f"+{abs(ctx.home_recent_streak)}连败" if ctx.home_recent_streak <= -2 else ""))
+    if ctx.away_recent_streak >= 3 and ctx.home_recent_streak <= -3 and not af.get("is_b2b"):
+        notes.append(f"✅客{ctx.away_recent_streak}连胜(休{af['days_rest']}天) vs 主{abs(ctx.home_recent_streak)}连败")
+    elif ctx.home_recent_streak >= 3 and ctx.away_recent_streak <= -3 and not hf.get("is_b2b"):
+        notes.append(f"✅主{ctx.home_recent_streak}连胜(休{hf['days_rest']}天) vs 客{abs(ctx.away_recent_streak)}连败")
+    elif not notes:
+        if ctx.home_recent_streak >= 3:
+            notes.append(f"主{ctx.home_recent_streak}连胜")
+        elif ctx.away_recent_streak >= 3:
+            notes.append(f"客{ctx.away_recent_streak}连胜")
+    ctx.injury_summary = " / ".join(notes) if notes else "赛程正常"
+
+    if ctx.ext_fair_spread_home is not None or ctx.ext_fair_total is not None:
+        ctx.data_verified = True
+
+    return ctx.fund_summary

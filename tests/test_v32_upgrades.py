@@ -7,8 +7,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from jclq_model.cloud_monitor import _build_email_html, compute_minutes_to_today_cutoff, diff_monitor_states
 from jclq_model.live_predict import _load_configs, fetch_500_jclq_live
+from jclq_model.market_monitor import (
+    enrich_context_with_euro_asia,
+    parse_500_ouzhi_html,
+    parse_500_rangfen_or_zongfen_html,
+    parse_500_shuju_fundamentals_html,
+)
 from jclq_model.player_injury import (
     PlayerRollingProfile,
     audit_team_injuries,
@@ -341,7 +348,7 @@ def run_v32_tests() -> None:
         single_allowed_markets={"SFC"}, b2b_tag="主B2B", data_verified=True,
     )
     res_v36_wl = optimize_tickets_over_min_odds([g_ready, g_near, g_wait], min_odds=1.70, nba_only=True)
-    assert res_v36_wl["version"] == "3.6"
+    assert res_v36_wl["version"] == "4.0"
     assert res_v36_wl["verdict"] == "PASS_NO_BET"
     wl = res_v36_wl["buy_watchlist"]
     assert len(wl["ready_single_legs"]) == 1 and wl["ready_single_legs"][0]["code"] == "周日301"
@@ -471,11 +478,19 @@ def run_v32_tests() -> None:
 
     ch_bo_inj, tag_bo_inj = diff_monitor_states(base_state, moved_state, buy_only=True)
     assert ch_bo_inj == [] and tag_bo_inj == "", f"buy_only 仅盘口/伤停变动无买点时应静默: {tag_bo_inj} / {ch_bo_inj}"
-    # (4) 停售前黄金窗口若仍 PASS => 静默
+    # (4) V4.0 停售前黄金窗口若仍 PASS => 默认发送每日仅 1 封『停售前定心丸终审』汇报，且同日第 2 次扫描不再重发！
     sat_pass = copy.deepcopy(sat_golden)
     sat_pass["strict"]["signature"] = "PASS"
-    ch_bo_cut_pass, _ = diff_monitor_states(rush_curr, sat_pass, buy_only=True)
-    assert ch_bo_cut_pass == [], f"buy_only 停售前仍无买点应静默: {ch_bo_cut_pass}"
+    ch_bo_cut_pass, tag_bo_cut_pass = diff_monitor_states(rush_curr, sat_pass, buy_only=True)
+    assert tag_bo_cut_pass == "停售前定心丸终审" and len(ch_bo_cut_pass) == 1, f"应发1封停售前定心丸终审: {tag_bo_cut_pass} / {ch_bo_cut_pass}"
+    sat_pass_again = copy.deepcopy(sat_pass)
+    sat_pass_again["scan_time_cst"] = "2026-12-19 22:18:00 CST"
+    ch_bo_cut_again, _ = diff_monitor_states(sat_pass, sat_pass_again, buy_only=True)
+    assert ch_bo_cut_again == [], "定心丸终审同日只准发1封，不得重复刷屏！"
+    # 若显式关闭定心丸开关则保持静默
+    sat_pass_off = copy.deepcopy(sat_golden)
+    sat_pass_off["strict"]["signature"] = "PASS"
+    assert diff_monitor_states(rush_curr, sat_pass_off, buy_only=True, final_heartbeat_on_pass=False)[0] == []
     # (5) 正式买点成型 => 立即发信！
     bet_on = copy.deepcopy(noisy_prev)
     bet_on["strict"]["signature"] = "PARLAY_2X1:323+315"
@@ -495,7 +510,107 @@ def run_v32_tests() -> None:
     ch_bo_wd, tag_bo_wd = diff_monitor_states(bet_on, bet_off, buy_only=True)
     assert tag_bo_wd == "🚨紧急撤单预警" and any("紧急撤单" in c for c in ch_bo_wd)
 
-    print("V3.6 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (BUY_TRIGGER_SANDBOX + BUY_ONLY_SILENT + ZERO_SPAM + POOL_CONSENSUS + CAUSE_ATTRIBUTION): PASS!")
+    # 9. V4.0 全维升级专项测试：欧亚8庄解析 + 跨赛背靠背暗雷剔除 + B预案(一缺一×低赔独赢稳胆) + 当晚主档停售锚定 + 过度防御校准
+    # 9A. 当晚 21:36 停售锚定不被次日 11:05 跨夜场覆盖
+    cst_tz = timezone(timedelta(hours=8))
+    ref_2110 = datetime(2026, 12, 22, 21, 10, tzinfo=cst_tz)
+    m_cut_test = {
+        "301": {"league": "NBL", "cutoff_cst": "12-22 14:05"},
+        "307": {"league": "NBA", "cutoff_cst": "12-22 21:36"},
+        "308": {"league": "NBA", "cutoff_cst": "12-23 11:05"},
+    }
+    mins_2110 = compute_minutes_to_today_cutoff(m_cut_test, ref_2110)
+    assert mins_2110 == 26.0, f"21:10 距当晚 21:36 停售应精确为 26.0 分钟，实际={mins_2110}"
+
+    # 9B. 500.com 欧亚亚盘/总分/欧指/战绩跨赛背靠背离线解析
+    sample_rf_html = """
+    <table>
+      <tr><td>B*****</td><td>0.83</td><td>5.50</td><td>0.91</td><td>2026-12-21 23:09:02</td><td>0.87</td><td>4.00</td><td>0.87</td><td>2026-12-21 17:00:58</td></tr>
+      <tr><td>伟*</td><td>0.80</td><td>5.50</td><td>0.90</td><td>2026-12-22 07:01:38</td><td>0.85</td><td>2.50</td><td>0.77</td><td>2026-12-21 11:19:56</td></tr>
+    </table>
+    """
+    rf_parsed = parse_500_rangfen_or_zongfen_html(sample_rf_html, is_total=False)
+    assert rf_parsed["n_books"] == 2 and rf_parsed["fair_now"] > 5.5 and rf_parsed["move"] > 1.5
+
+    sample_oz_html = """
+    <table>
+      <tr><td>1</td><td>官*</td><td>1.26</td><td>2.60</td><td>67.36%</td><td>32.64%</td></tr>
+      <tr><td>2</td><td>易**</td><td>1.37</td><td>2.90</td><td>67.92%</td><td>32.08%</td></tr>
+      <tr><td>3</td><td>B*****</td><td>1.36</td><td>3.00</td><td>68.80%</td><td>31.20%</td></tr>
+    </table>
+    """
+    wp_h = parse_500_ouzhi_html(sample_oz_html)
+    assert wp_h is not None and 0.28 <= wp_h <= 0.33  # 主队受让弱旅胜率约 31%，客队约 69%
+
+    sample_shuju_b2b = """
+    <table><tr><th>赛事</th><th>时间</th><th>客队</th><th>比分</th><th>主队</th><th>胜负</th></tr>
+      <tr><td>西篮甲</td><td>2026-12-21</td><td>巴塞罗那</td><td>91-92</td><td>毕尔巴鄂</td><td>负</td></tr>
+      <tr><td>欧篮联</td><td>2026-12-19</td><td>维图斯</td><td>106-97</td><td>巴塞罗那</td><td>负</td></tr>
+      <tr><td>欧篮联</td><td>2026-12-17</td><td>巴塞罗那</td><td>72-78</td><td>巴斯克尼亚</td><td>负</td></tr>
+      <tr><td>西篮甲</td><td>2026-12-14</td><td>巴塞罗那</td><td>112-82</td><td>布尔戈斯</td><td>胜</td></tr>
+    </table>
+    <table><tr><th>赛事</th><th>时间</th><th>客队</th><th>比分</th><th>主队</th><th>胜负</th></tr>
+      <tr><td>法篮甲</td><td>2026-12-20</td><td>南泰尔</td><td>74-80</td><td>阿斯维尔</td><td>胜</td></tr>
+      <tr><td>欧篮联</td><td>2026-12-18</td><td>迪拜</td><td>101-85</td><td>阿斯维尔</td><td>负</td></tr>
+      <tr><td>欧篮联</td><td>2026-12-16</td><td>阿斯维尔</td><td>83-96</td><td>维图斯</td><td>负</td></tr>
+      <tr><td>法篮甲</td><td>2026-12-14</td><td>巴黎</td><td>108-89</td><td>阿斯维尔</td><td>负</td></tr>
+    </table>
+    """
+    fnd_b2b = parse_500_shuju_fundamentals_html(sample_shuju_b2b, tip_cst_str="12-23 03:00", league="EuroLeague", league_cn="欧篮联")
+    assert fnd_b2b is not None and fnd_b2b["away"]["is_b2b"] is True and fnd_b2b["away"]["is_cross_b2b"] is True
+    assert fnd_b2b["away"]["streak"] == -3 and "客跨赛B2B" in fnd_b2b["b2b_tag"]
+
+    # 9C. B预案（一缺一×硬基本面独赢稳胆）：自动拒绝跨赛B2B连败巴萨，精准选中休4天5连胜打6连败的费内巴切客胜 1.26！
+    nba_one_leg = MatchMarketContext(
+        code="周二307", league="NBA", away_team="活塞", home_team="雷霆",
+        tip_cst="12-23 09:00", cutoff_cst="12-22 21:36",
+        spread_home=-3.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-1.2, ext_spread_move=+0.5,
+        ext_n_books=6, ext_book_std=0.20,
+        mu_margin_blind=1.8, mu_margin_cal=1.3, sigma_margin=13.5,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    euro_trap_barca = MatchMarketContext(
+        code="周二304", league="EuroLeague", away_team="巴萨", home_team="阿斯维尔",
+        tip_cst="12-23 03:00", cutoff_cst="12-22 21:36",
+        sf_away_sp=1.40, sf_home_sp=2.15, spread_home=3.5, rfsf_away_sp=1.65, rfsf_home_sp=1.75,
+        ext_source="EuroAsia(8庄共识)", ext_fair_spread_home=4.2, ext_spread_move=+1.0, ext_home_win_prob=0.41,
+        mu_margin_blind=2.5, mu_margin_cal=-3.5, sigma_margin=11.8,
+        b2b_tag="客跨赛B2B", away_b2b=True, away_recent_streak=-3, away_l10_win_rate=0.20, home_recent_streak=1,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    euro_safe_fener = MatchMarketContext(
+        code="周二302", league="EuroLeague", away_team="费内巴切", home_team="贝西克塔斯",
+        tip_cst="12-23 01:00", cutoff_cst="12-22 21:36",
+        sf_away_sp=1.26, sf_home_sp=2.60, spread_home=5.5, rfsf_away_sp=1.65, rfsf_home_sp=1.75,
+        ext_source="EuroAsia(8庄共识)", ext_fair_spread_home=5.7, ext_spread_move=+2.0, ext_home_win_prob=0.31,
+        mu_margin_blind=-8.2, mu_margin_cal=-6.1, sigma_margin=11.5,
+        away_b2b=False, away_recent_streak=5, away_l10_win_rate=0.70, home_recent_streak=-6, home_l10_win_rate=0.30,
+        fund_summary="近10场7-3(5连胜,休4天) @ 近10场3-7(6连败)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_b_plan = optimize_tickets_over_min_odds([nba_one_leg, euro_trap_barca, euro_safe_fener], min_odds=1.70)
+    assert res_b_plan["verdict"] == "PASS_NO_BET"  # 严格 A 预案保持纪律不强凑
+    wl_b = res_b_plan["buy_watchlist"]
+    assert all(a["code"] != "周二304" for a in wl_b["safe_ml_anchors"]), "跨赛B2B连败豪门巴萨必须被剔除出稳胆池！"
+    assert len(wl_b["plan_b_anchor_pairs"]) == 1
+    pb0 = wl_b["plan_b_anchor_pairs"][0]
+    assert pb0["leg1_code"] == "周二307" and pb0["leg2_code"] == "周二302"
+    assert abs(pb0["combined_odds"] - 2.142) < 1e-4 and pb0["payout_100"] == 214.20
+
+    # 9D. 过度防御清理验证：盲测微偏 -0.2 分不再一刀切误杀 +2.2 分 6 庄真错价
+    g_neutral_blind = MatchMarketContext(
+        code="周二391", league="NBA", away_team="活塞", home_team="雷霆",
+        tip_cst="12-23 09:00", cutoff_cst="12-22 21:36",
+        spread_home=-3.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-1.2, ext_spread_move=+0.4,
+        ext_n_books=6, ext_book_std=0.20,
+        mu_margin_blind=3.7, mu_margin_cal=1.5, sigma_margin=13.5,  # 客+3.5 盲测微偏 -0.2 分 (>=-0.45)
+        single_allowed_markets={"RFSF"}, data_verified=True,
+    )
+    assert optimize_tickets_over_min_odds([g_neutral_blind], min_odds=1.70)["verdict"] == "BET_QUALIFIED"
+
+    print("V4.0 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (EURO_ASIA_8BOOKS + CROSS_B2B_FILTER + PLAN_B_ANCHOR + HEARTBEAT + CALIBRATED_GATES): PASS!")
 
 
 if __name__ == "__main__":
