@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 20:52:00 CST",
+  "scan_time_cst": "2026-12-22 20:55:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -210,9 +210,9 @@
       "jclq_spread": 7.5,
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
-      "jclq_total": 165.5,
-      "dxf_over_sp": 1.78,
-      "dxf_under_sp": 1.62,
+      "jclq_total": 164.5,
+      "dxf_over_sp": 1.74,
+      "dxf_under_sp": 1.66,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_home_win_prob": null,
@@ -266,8 +266,8 @@
       "open_jclq_spread": 3.5,
       "open_jclq_total": 180.5,
       "jclq_spread": 6.5,
-      "rfsf_away_sp": 1.6,
-      "rfsf_home_sp": 1.81,
+      "rfsf_away_sp": 1.7,
+      "rfsf_home_sp": 1.7,
       "jclq_total": 182.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
@@ -352,14 +352,14 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.7,
+          "elapsed_min": 182.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.17,
           "ext_tot_per_hour": 0.06
         },
         "15": {
-          "elapsed_min": 11.8,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -434,14 +434,14 @@
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.7,
+          "elapsed_min": 182.7,
           "ext_sp": 0.82,
           "ext_sp_per_hour": 0.27,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 11.8,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -492,7 +492,7 @@
       "ext_fair_total": 218.53,
       "ext_total_move": 1.3,
       "ext_n_books": 6,
-      "ext_book_std": 0.13,
+      "ext_book_std": 0.15,
       "blind_margin": 1.83,
       "blind_total": 218.37,
       "best_unslashed_rfsf_edge": 0.0,
@@ -519,16 +519,16 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.7,
+          "elapsed_min": 182.7,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 11.8,
+          "elapsed_min": 14.8,
           "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.2,
+          "ext_sp_per_hour": -0.16,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
