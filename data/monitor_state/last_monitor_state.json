@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 20:58:00 CST",
+  "scan_time_cst": "2026-12-22 21:01:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -352,16 +352,16 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.5,
+          "elapsed_min": 178.5,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
           "ext_tot": 0.17,
           "ext_tot_per_hour": 0.06
         },
         "15": {
-          "elapsed_min": 17.8,
+          "elapsed_min": 14.8,
           "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.27,
+          "ext_sp_per_hour": 0.32,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -404,7 +404,7 @@
       "dxf_under_sp": 1.74,
       "ext_fair_spread": -0.99,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.508,
+      "ext_home_win_prob": 0.5082,
       "ext_books_detail": "DK:-1.5/FD:-1.5/BR:+0.5/MGM:-1.5",
       "ext_spread_move": -2.04,
       "ext_fair_total": 221.11,
@@ -434,18 +434,18 @@
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.5,
+          "elapsed_min": 178.5,
           "ext_sp": 0.86,
           "ext_sp_per_hour": 0.29,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.05,
+          "ext_tot_per_hour": 0.02
         },
         "15": {
-          "elapsed_min": 17.8,
+          "elapsed_min": 14.8,
           "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.13,
-          "ext_tot": 0.03,
-          "ext_tot_per_hour": 0.1
+          "ext_sp_per_hour": 0.16,
+          "ext_tot": 0.08,
+          "ext_tot_per_hour": 0.32
         }
       },
       "official_id": null,
@@ -489,14 +489,14 @@
       "ext_home_win_prob": 0.5302,
       "ext_books_detail": "DK:-1.5/FD:-1.5/BR:-1.5/MGM:-1.5",
       "ext_spread_move": 0.92,
-      "ext_fair_total": 218.56,
-      "ext_total_move": 1.33,
+      "ext_fair_total": 218.61,
+      "ext_total_move": 1.38,
       "ext_n_books": 6,
       "ext_book_std": 0.16,
       "blind_margin": 1.83,
       "blind_total": 218.37,
       "best_unslashed_rfsf_edge": 0.0,
-      "best_unslashed_dxf_edge": 0.94,
+      "best_unslashed_dxf_edge": 0.89,
       "injury_summary": "客老伤已消化(2人) / 主Δ-2.5(Ajay Mitchell(Out, L8均26分, -1.6分),Alex Caruso(Out, L8均18分, -1.4分),Jaylin Williams(主力GTD盲窗, 若休-0.0分))",
       "fund_summary": "16-12(Net+4.5,L8:3-5/-2.3) @ 15-13(Net+2.1,L8:5-3/+4.7)",
       "flash_news": [
@@ -519,16 +519,16 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.5,
+          "elapsed_min": 178.5,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 17.8,
+          "elapsed_min": 14.8,
           "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.13,
+          "ext_sp_per_hour": -0.16,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
