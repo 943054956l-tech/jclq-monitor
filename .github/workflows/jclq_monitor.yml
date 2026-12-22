@@ -1,30 +1,22 @@
-name: JCLQ V4.0 Cloud Buy-Trigger Persistent Daemon Monitor
+name: JCLQ 篮球数据巡检与发布
 
 on:
   schedule:
-    # V4.0 零盲窗重叠接力架构：
-    # 18:17 晚班单容器直接驻留 265 分钟（覆盖至 22:42，工作日 20:46/周末 21:46 自动无缝切入每3分钟高频冲刺直至停售自动收工），
-    # 彻底根除晚间 21:00 班次因 GitHub 平台 cron 排队延迟造成的停售前漏盯风险！同时在 20:17 设热备兜底班。
-    # 北京时间 (CST = UTC+8)：
-    - cron: '7 3 * * *'      # 11:07 早班接力（驻留 225 分钟，每10分钟一扫至 14:52）
-    - cron: '37 6 * * *'     # 14:37 午班接力（驻留 225 分钟，每10分钟一扫至 18:22）
-    - cron: '17 10 * * *'    # 18:17 决胜长驻班（一镜到底驻留 265 分钟直达 21:36/22:36 停售前 4 分钟收工！）
-    - cron: '17 12 * * *'    # 20:17 热备兜底班（若 18:17 正常在跑则排队待命并在停售后秒退；若 18:17 偶发异常则无缝接管冲刺）
+    # UTC。11 点开盘前启动，当班中的定时请求只排队，不重复发送。
+    - cron: '7,17,27,37,47,57 0-2,15-23 * * *'
+    - cron: '17,47 3-14 * * *'
   workflow_dispatch:
     inputs:
       test_email:
-        description: '仅发送一封邮箱联通测试邮件（勾选后立即测试发信）'
-        required: false
+        description: 仅发一封测试邮件
         default: false
         type: boolean
       force_notify:
-        description: '首轮即使无买点也强制发送一封完整沙盘邮件'
-        required: false
+        description: 首轮强制发一次完整通知
         default: false
         type: boolean
       watch_minutes:
-        description: '容器内持续驻留盯盘分钟数（填 0 为单次即退；填 180 为持续驻留3小时每10分钟一扫）'
-        required: false
+        description: '巡检分钟数 0 至 265，0 代表单次'
         default: '180'
         type: string
 
@@ -37,75 +29,51 @@ concurrency:
 
 jobs:
   monitor:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 290
+    timeout-minutes: 295
+    env:
+      TZ: Asia/Shanghai
+      PYTHONPATH: ${{ github.workspace }}/src
     steps:
-      - name: Checkout repository (full history for conflict-free rebase)
-        uses: actions/checkout@v4
+      # 不用排队时的 SHA，当班启动时读取上一班刚发布的去重记录。
+      - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
-      - name: Install uv & Python 3.12
-        uses: astral-sh/setup-uv@v4
+      - uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
 
-      - name: Sync dependencies
-        run: uv sync --frozen || uv sync
+      - name: Install locked dependencies
+        run: uv sync --frozen --python 3.12
 
-      - name: Run JCLQ V3.7 Persistent 10-Min / 3-Min Cloud Daemon
+      - name: Scan and publish snapshots
+        id: scan
         env:
-          PYTHONPATH: ${{ github.workspace }}/src
-          TZ: Asia/Shanghai
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          TEST: ${{ inputs.test_email }}
+          FORCE: ${{ inputs.force_notify }}
+          MINUTES: ${{ inputs.watch_minutes }}
         run: |
-          EXTRA_ARGS="--buy-only --git-checkpoint"
-          if [ "${{ inputs.test_email }}" = "true" ]; then
-            EXTRA_ARGS="--test-email"
+          set -euo pipefail
+          args=(--buy-only --git-checkpoint)
+          if [[ "$TEST" == true ]]; then
+            args=(--test-email)
+          elif [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            args+=(--scheduled)
           else
-            if [ "${{ inputs.force_notify }}" = "true" ]; then
-              EXTRA_ARGS="$EXTRA_ARGS --force-notify"
-            fi
-            if [ "${{ github.event_name }}" = "schedule" ]; then
-              HOUR_MIN=$(date +%H%M)
-              if [ "$HOUR_MIN" -ge 2000 ]; then
-                WATCH_MIN=160
-              elif [ "$HOUR_MIN" -ge 1730 ]; then
-                WATCH_MIN=265
-              else
-                WATCH_MIN=225
-              fi
-              echo "🛡️ 定时接力班次启动：容器内驻留守护 ${WATCH_MIN} 分钟（常规10分钟/次，停售前50分钟自动切3分钟/次）..."
-              EXTRA_ARGS="$EXTRA_ARGS --watch-minutes ${WATCH_MIN} --watch-interval-sec 600 --sprint-interval-sec 180"
-            else
-              WM="${{ inputs.watch_minutes }}"
-              WM="${WM:-0}"
-              if [ "$WM" -gt 0 ] 2>/dev/null; then
-                echo "🛡️ 手动启动容器内驻留守护 ${WM} 分钟（常规10分钟/次，停售前50分钟自动切3分钟/次）..."
-                EXTRA_ARGS="$EXTRA_ARGS --watch-minutes ${WM} --watch-interval-sec 600 --sprint-interval-sec 180"
-              fi
-            fi
+            [[ "$MINUTES" =~ ^[0-9]{1,3}$ ]] && ((10#$MINUTES <= 265)) || exit 2
+            args+=(--watch-minutes "$MINUTES")
+            if [[ "$FORCE" == true ]]; then args+=(--force-notify); fi
           fi
-          uv run python -u -m jclq_model.cloud_monitor $EXTRA_ARGS
+          .venv/bin/python -u -m jclq_model.cloud_monitor "${args[@]}"
 
-      - name: Persist updated monitor state & historical JCLQ archive (with conflict-safe retry)
-        if: ${{ inputs.test_email != 'true' }}
-        run: |
-          git config user.name "jclq-monitor-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add -u
-          git add data/monitor_state/ data/jclq_archive/jclq_historical_lines.csv data/jclq_archive/intraday_snapshots.jsonl || true
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(monitor): update JCLQ V4.1 snapshot & monitor state"
-            for attempt in 1 2 3; do
-              git pull --rebase --autostash -X theirs origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break
-              echo "Push attempt $attempt conflicted, retrying in 3s..."
-              sleep 3
-            done
-          else
-            echo "No state changes to commit."
-          fi
+      - name: Verify all snapshots reached main
+        if: ${{ !cancelled() && !inputs.test_email && steps.scan.outcome != 'skipped' }}
+        run: .venv/bin/python -m jclq_model.publish

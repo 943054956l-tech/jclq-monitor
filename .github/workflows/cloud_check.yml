@@ -1,0 +1,70 @@
+name: JCLQ 云端自检（不发信）
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/*.yml'
+      - 'src/jclq_model/*.py'
+      - 'tests/*.py'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Shanghai
+      PYTHONPATH: ${{ github.workspace }}/src
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --python 3.12
+      - name: Offline regression tests
+        run: |
+          set -e
+          for test in tests/test_*.py; do .venv/bin/python "$test"; done
+      - name: Live read-only scan
+        run: .venv/bin/python tests/cloud_probe.py
+
+  smtp:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Verify TLS and SMTP login without sending mail
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+        run: |
+          python3 -I - <<'PY'
+          import os, smtplib, ssl, sys
+          try:
+              host, port = os.environ["SMTP_HOST"], int(os.environ["SMTP_PORT"] or "465")
+              if "@" not in os.environ["NOTIFY_EMAIL"]:
+                  sys.exit("NOTIFY_EMAIL is not configured")
+              context = ssl.create_default_context()
+              client = (smtplib.SMTP_SSL(host, port, context=context, timeout=20) if port == 465
+                        else smtplib.SMTP(host, port, timeout=20))
+              with client as server:
+                  if port != 465:
+                      server.starttls(context=context)
+                  server.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"])
+                  if server.noop()[0] != 250:
+                      sys.exit("SMTP NOOP failed")
+          except Exception as exc:
+              sys.exit(type(exc).__name__)
+          print("TLS, SMTP login and NOOP succeeded. No message submitted.")
+          PY

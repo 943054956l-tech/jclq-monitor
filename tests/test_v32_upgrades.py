@@ -287,6 +287,7 @@ def run_v32_tests() -> None:
     _, aliases_cfg = _load_configs()
     r500 = fetch_500_jclq_live(aliases_cfg, html_text=sample_500_html)
     assert len(r500) == 1 and r500[0]["mk"] == "20261218-309" and r500[0]["away_abbr"] == "GS" and r500[0]["home_abbr"] == "TOR"
+    assert set(r500[0]["single_allowed_markets"]) == {"RFSF", "SFC"}
     assert r500[0]["spread_home"] == -1.5 and r500[0]["total_line"] == 223.5 and "RFSF" in r500[0]["single_allowed_markets"]
     assert r500[0]["sfc_sp_map"]["客胜1-5"] == 4.45 and r500[0]["cutoff_cst"].endswith("21:36")
 

@@ -387,12 +387,12 @@ def prune_intraday_snapshots(keep_days: int = 14, now_utc: Optional[datetime] = 
 def parse_cpbao_single_whitelist(
     single_html_paths: Optional[Dict[str, str]] = None,
 ) -> Optional[Dict[str, Set[str]]]:
-    """解析竞彩官方各玩法单关白名单（SF / RFSF / DXF）。
+    """解析竞彩各玩法单关白名单（SF / RFSF / DXF / SFC）。
 
     注：
     - 若未提供 `single_html_paths`（例如离线单元测试），返回 `None`（由调用方决定回退策略）；
     - 若提供了 `single_html_paths`（由 `run_live_jclq.ps1` 实时抓取 `passMode=SINGLE` 页面）：
-      严格按体彩中心真实开售单关列表返回 `{mk: {"SFC", ...}}`（胜分差 SFC 全场次默认支持单关）。
+      仅纳入本轮单关页面明确出现的场次及对应玩法。
     """
     if not single_html_paths:
         return None
@@ -409,7 +409,7 @@ def parse_cpbao_single_whitelist(
             txt = raw.decode("gb18030", errors="replace")
         for m in re.finditer(r'mk="([^"]+)"', txt):
             mk = m.group(1).strip()
-            mk_to_markets.setdefault(mk, {"SFC"}).add(mkt)
+            mk_to_markets.setdefault(mk, set()).add(mkt)
     return mk_to_markets
 
 

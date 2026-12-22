@@ -1,12 +1,4 @@
-"""竞彩篮球（JCLQ V3.6）云端自动盯盘、明确可能买点狙击沙盘、零小联赛噪音过滤、双源热备与临盘3分钟冲刺雷达。
-
-专为 GitHub Actions 定时任务与本地无人值守盯盘设计：
-1. 双源互备实时抓取竞彩全玩法盘口 + 官方单关白名单（主源 cpbao.com，热备 500.com，双源皆挂时主动发异常告警邮件，绝不静默失联）；
-2. 聚合 6 大持牌美盘去水共识 + ESPN 30 队实时伤停（含正文 shortComment 真实伤情校正与全量核心球员逐人状态比对，库里/东契奇零截断遗漏）；
-3. V3.6【明确可能买点狙击沙盘】：每封邮件直观展示『🟢 已达标就位单腿（一缺一待配对）』与『🎯 Top 5 重点盯防准买点种子 + 距买点还差几分 + 白纸黑字美盘/竞彩精确触发价格线 + 背靠背/GTD 催化因子』；
-4. V3.6【高信噪比降噪引擎】：当在售 NBA >= 4 场时 100% 物理静音非 NBA 小联赛盘水波动，并彻底过滤 0 错价死盘的 0.05 常规调水噪音与深度负 EV (-15%) 强买备选误导框，仅在正式买点成型、一缺一铁腿就位、准买点进入 <=0.5 分临门一脚区、体彩砍水即将缩盘、NBA 核心伤停突变或主盘显著移盘时精准告警；
-5. 支持 `--sprint-until-cutoff` 临盘每 3 分钟高频冲刺 + `--git-checkpoint` 发信即时 Git 状态落盘（中途取消任务零状态丢失）。
-"""
+"""竞彩篮球云端巡检、差异提醒及公开数据归档。"""
 
 from __future__ import annotations
 
@@ -17,7 +9,6 @@ import os
 import re
 import smtplib
 import ssl
-import subprocess
 import time
 from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
@@ -29,6 +20,9 @@ import numpy as np
 import pandas as pd
 import requests
 
+from jclq_model.cloud_clock import final_due, next_scan, record_scan, save_json, scheduled_minutes, window
+from jclq_model.publish import publish
+from jclq_model.review_alerts import record_and_review
 from jclq_model.data_audit import run_audit
 from jclq_model.features import build_single_live_feature_row
 from jclq_model.fetch_data import run_fetch
@@ -84,15 +78,18 @@ def _download_cpbao_snapshots(raw_dir: Path) -> Tuple[Optional[str], Optional[st
         print(f"[cloud_monitor] 主源 cpbao 实时抓取失败 ({exc})，将自动切换 500.com 热备源...")
         return None, None
 
-    for pt in ("SF", "RFSF", "DXF"):
+    for pt in ("SF", "RFSF", "DXF", "SFC"):
+        # 旧单关文件即使存在也不能证明本轮可售。
+        target = raw_dir / f"cpbao_single_{pt}.html"
+        target.write_bytes(b"")
         try:
             rs = requests.get(
                 f"https://www.cpbao.com/jclq/scheme!editNew.action?playType={pt}&passMode=SINGLE",
                 headers=headers,
                 timeout=12,
             )
-            if rs.status_code == 200:
-                (raw_dir / f"cpbao_single_{pt}.html").write_bytes(rs.content)
+            if rs.status_code == 200 and "passMode=SINGLE" in rs.url:
+                target.write_bytes(rs.content)
         except Exception:
             pass
     return str(slate_p), str(raw_dir)
@@ -142,16 +139,14 @@ def compute_minutes_to_today_cutoff(matches: Dict[str, dict], ref_now_cst: datet
             continue
         # 仅纳入今日即将停售（距今 -15 分钟 ~ +14 小时内）的档期
         diff_min = (cdt - ref_now_cst).total_seconds() / 60.0
-        if -15.0 <= diff_min <= 840.0:
+        if cdt.date() == ref_now_cst.date() and -15.0 <= diff_min <= 840.0:
             today_cutoffs.append(cdt)
             if m.get("league") == "NBA":
                 nba_cutoffs.append(cdt)
     pool = nba_cutoffs if nba_cutoffs else today_cutoffs
     if not pool:
         return None
-    # 优先锁定今日当晚停售主档（如 21:36/22:36），既规避下午 14:05 澳篮早场干扰，又防止次日 11:05 跨夜场覆盖当晚冲刺
-    same_day_pool = [c for c in pool if c.date() == ref_now_cst.date()]
-    target_cutoff = max(same_day_pool) if same_day_pool else min(pool)
+    target_cutoff = max(pool)
     return round((target_cutoff - ref_now_cst).total_seconds() / 60.0, 1)
 
 
@@ -208,81 +203,6 @@ def _serialize_ticket(tkt: Optional[RecommendedTicket], verdict: str, pass_reaso
             for lg in tkt.legs
         ],
     }
-
-
-def _build_yesterday_settlement_note(prev: Optional[dict], master_csv: Path = MASTER_CSV) -> Optional[str]:
-    """当新一轮竞彩开盘切换档期时，自动核对上一期云端达标推荐票在官方完赛库中的真实赛果。"""
-    if not prev or not master_csv.exists():
-        return None
-    prev_strict = prev.get("strict") or {}
-    if prev_strict.get("signature", "PASS") == "PASS" or not prev_strict.get("legs"):
-        return None
-
-    try:
-        _, aliases_cfg = _load_configs()
-        cn_to_abbr: Dict[str, str] = {}
-        for ab, meta in aliases_cfg.get("nba_teams", {}).items():
-            for cn in meta.get("cn", []):
-                cn_to_abbr[cn.strip()] = ab
-        df = pd.read_csv(master_csv)
-        recent = df.tail(45)
-    except Exception:
-        return None
-
-    leg_results: List[str] = []
-    hits = 0
-    settled = 0
-    for lg in prev_strict.get("legs", []):
-        m_str = str(lg.get("matchup") or "")
-        if "@" not in m_str:
-            continue
-        a_cn, h_cn = [x.strip() for x in m_str.split("@", 1)]
-        a_ab, h_ab = cn_to_abbr.get(a_cn), cn_to_abbr.get(h_cn)
-        if not a_ab or not h_ab:
-            continue
-        sub = recent[(recent["away_team"] == a_ab) & (recent["home_team"] == h_ab)]
-        if sub.empty:
-            continue
-        last_g = sub.iloc[-1]
-        ap, hp = int(last_g["away_pts"]), int(last_g["home_pts"])
-        mkt = str(lg.get("market") or "")
-        pcode = str(lg.get("pick_code") or "")
-        lbl = str(lg.get("pick_label") or "")
-        line_v = lg.get("line")
-        if line_v is None and lbl:
-            m_ln = re.search(r"([+-]?\d+(?:\.\d+)?)", lbl)
-            if m_ln:
-                parsed_ln = float(m_ln.group(1))
-                # pick_label 中客队视角如 "老鹰+7.5(客)" 对应主队让分 line = -7.5
-                line_v = (-parsed_ln) if (mkt == "RFSF" and "(客)" in lbl) else parsed_ln
-        won: Optional[bool] = None
-        if mkt == "RFSF" and line_v is not None:
-            adj_home = (hp - ap) + float(line_v)
-            if "AWAY" in pcode or "(客)" in lbl:
-                won = adj_home < 0
-            elif "HOME" in pcode or "(主)" in lbl:
-                won = adj_home > 0
-        elif mkt == "DXF" and line_v is not None:
-            tot = ap + hp
-            if "OVER" in pcode or "大" in lbl:
-                won = tot > float(line_v)
-            elif "UNDER" in pcode or "小" in lbl:
-                won = tot < float(line_v)
-        elif mkt == "SF":
-            won = (ap > hp) if ("AWAY" in pcode or "(客)" in lbl) else (hp > ap)
-
-        if won is not None:
-            settled += 1
-            if won:
-                hits += 1
-            icon = "✅" if won else "❌"
-            leg_results.append(f"{lg.get('code')} {m_str} {lbl} → 终场 {ap}-{hp} {icon}")
-
-    if settled == 0:
-        return None
-    all_win = (settled == len(prev_strict["legs"])) and (hits == settled)
-    badge = f"🎉 全红命中 ({ prev_strict.get('effective_odds', 0.0):.2f}倍)" if all_win else f"结算 {hits}/{settled} 红"
-    return f"🏆 【上一期云端主推自动开奖战报 · {badge}】" + " ｜ ".join(leg_results)
 
 
 def _compute_player_injury_diffs(pm: dict, cm: dict) -> List[str]:
@@ -465,7 +385,13 @@ def diff_monitor_states(
       仅在 ① 正式买点成型/切换 ② 一缺一铁腿就位/补洞失效 ③ 已出买点紧急撤单 ④ 每晚停售前黄金窗口定心丸终审汇报（每日仅1封）时发信。
     """
     changes: List[str] = []
+    curr["last_final_digest_date"] = (prev or {}).get("last_final_digest_date", "")
+    scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
+    due = final_due(scan_dt, prev)
     if curr.get("n_on_sale", 0) == 0:
+        if buy_only and due and final_heartbeat_on_pass:
+            curr["last_final_digest_date"] = scan_dt.date().isoformat()
+            return [f"⏰ {scan_dt:%H:%M} 终审，本轮未查到在售场次，暂停推送组合。"], "停售前定心丸终审"
         return [], ""
 
     prev_m = (prev or {}).get("matches", {})
@@ -480,12 +406,15 @@ def diff_monitor_states(
 
     # 首次建档或跨日全新档期上架（避免把昨日已完赛方案误报成“撤单预警”！）
     if not prev or prev.get("n_on_sale", 0) == 0 or is_new_slate_day:
-        curr["last_final_digest_date"] = ""
         if buy_only:
+            if due and (final_heartbeat_on_pass or curr["strict"]["signature"] != "PASS"):
+                # 开机首扫或换盘也要做当晚终审，不把旧档期当作待撤单。
+                baseline = {"n_on_sale": curr["n_on_sale"], "matches": curr_m,
+                            "strict": {"signature": "PASS"},
+                            "last_final_digest_date": curr["last_final_digest_date"]}
+                return diff_monitor_states(baseline, curr, buy_only=True,
+                                           final_heartbeat_on_pass=final_heartbeat_on_pass)
             if curr["strict"]["signature"] != "PASS":
-                yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
-                if yest_note:
-                    changes.append(yest_note)
                 changes.append(f"🎯 【正式买点成型】新一轮开盘即出现 V3.7 严格达标主推票：{curr['strict']['summary']}")
                 return changes, "🎯正式买点触发"
             if curr_ready:
@@ -496,9 +425,6 @@ def diff_monitor_states(
                 )
                 return changes, "🟢一缺一抢盘预警"
             return [], ""
-        yest_note = _build_yesterday_settlement_note(prev) if is_new_slate_day else None
-        if yest_note:
-            changes.append(yest_note)
         changes.append(f"🆕 新一轮竞彩篮球开盘上架：当前在售 {curr['n_on_sale']} 场（其中 NBA {n_nba_curr} 场）")
         if curr["strict"]["signature"] != "PASS":
             changes.append(f"🎯 首扫即发现 V3.6 严格达标主推票：{curr['strict']['summary']}")
@@ -548,18 +474,9 @@ def diff_monitor_states(
                 cm["open_jclq_total"] = pm.get("open_jclq_total", pm.get("jclq_total"))
             cm["market_diagnosis"] = summarize_match_market_diagnosis(cm)
 
-        scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
-        today_tag = scan_dt.strftime("%Y-%m-%d")
-        already_sent_final = (prev.get("last_final_digest_date") == today_tag)
+        today_tag = scan_dt.date().isoformat()
         mins_to_cutoff = compute_minutes_to_today_cutoff(curr_m, scan_dt)
-        if mins_to_cutoff is not None:
-            is_golden_window = (3.0 <= mins_to_cutoff <= 38.0)
-        elif scan_dt.weekday() in (5, 6):
-            is_golden_window = (scan_dt.hour == 22 and 0 <= scan_dt.minute <= 55)
-        else:
-            is_golden_window = (scan_dt.hour == 21 and 0 <= scan_dt.minute <= 33)
 
-        # V3.7 买点静默模式：『正式买点成型/切换/撤单』、『新增一缺一100%达标铁腿抢盘/失效』或『停售前仍有正式买点终审』发信，其余 100% 静默！
         prev_wl_bo = prev.get("buy_watchlist") or {}
         prev_ready_bo = {r["key"]: r for r in (prev_wl_bo.get("ready_single_legs") or []) if isinstance(r, dict) and "key" in r}
         curr_ready_bo = {r["key"]: r for r in curr_ready if isinstance(r, dict) and "key" in r}
@@ -581,10 +498,10 @@ def diff_monitor_states(
                             f"⚠️ 【一缺一铁腿补洞失效】原已就位铁腿 {r_old['code']} {r_old['matchup']} {r_old['pick_label']} 已被体彩调盘或美盘收拢，请勿再追打！"
                         )
 
-        if is_golden_window and not already_sent_final:
-            rem_txt = f"{int(round(mins_to_cutoff))} 分钟" if mins_to_cutoff is not None else "不足 30 分钟"
+        if due:
+            rem_txt = f"距主档停售约 {mins_to_cutoff:.0f} 分钟" if mins_to_cutoff and mins_to_cutoff > 0 else "请核实各场停售时间"
             if curr_sig != "PASS":
-                changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前最终买点确认】距停售仅剩约 {rem_txt}，买点依然有效可出票！")
+                changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前最终买点确认】{rem_txt}，以出票时的盘口和赔率为准。")
                 curr["last_final_digest_date"] = today_tag
                 return changes, "停售前买点终审"
             if final_heartbeat_on_pass:
@@ -596,16 +513,16 @@ def diff_monitor_states(
                     else (
                         f"；已筛出零背靠背独赢稳胆储备【{anc_list[0]['code']} {anc_list[0]['pick_label']} @{anc_list[0]['sp']:.2f}】"
                         if anc_list
-                        else "，全盘外围与竞彩贴合建议安心空仓休息"
+                        else "，本轮没有符合条件的备选组合"
                     )
                 )
                 changes.insert(
                     0,
-                    f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前定心丸终审汇报】云端全天巡检正常未掉线（距停售剩约 {rem_txt}）："
-                    f"今日严格模式无双错价满格 A 预案{b_hint}！",
+                    f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前定心丸终审汇报】本轮核查在售 {len(curr_m)} 场，{rem_txt}。"
+                    f"当前严格模式无双错价 A 预案{b_hint}！",
                 )
                 curr["last_final_digest_date"] = today_tag
-                return changes, "停售前定心丸终审"
+                return changes, "🚨紧急撤单终审" if urgent_withdraw or ready_dropped else "停售前定心丸终审"
 
         curr["last_final_digest_date"] = prev.get("last_final_digest_date", "")
         if urgent_withdraw:
@@ -616,6 +533,23 @@ def diff_monitor_states(
             return changes, "🟢一缺一抢盘预警"
         if ready_dropped:
             return changes, "⚠️一缺一补洞提醒"
+        # 只提示有外盘支撑的显著砍水，单纯水位噪声保持静默。
+        for key, cm in curr_m.items():
+            pm = prev_m.get(key, {})
+            if use_nba_only and cm.get("league") != "NBA":
+                continue
+            line = cm.get("jclq_spread")
+            fair = cm.get("ext_fair_spread")
+            if line is None or fair is None or line != pm.get("jclq_spread"):
+                continue
+            home = line > fair
+            field = "rfsf_home_sp" if home else "rfsf_away_sp"
+            old, new = pm.get(field), cm.get(field)
+            if old and new and round(old-new, 2) >= 0.05 and abs(line-fair) >= (2 if new >= 1.70 else 3):
+                side = "主" if home else "客"
+                changes.append(f"{cm.get('code', key)} 让分{side}赔 {old:.2f}→{new:.2f}，盘口暂未动。仅作变盘提醒，请等待达标信号。")
+        if changes:
+            return changes, "🔥体彩砍水抢盘警报"
         return [], ""
 
     # 1B. V3.6 买点沙盘状态跃迁：『一缺一』新铁腿就位 & 准买点闯入 <=0.5 分临门一脚狙击区
@@ -814,21 +748,9 @@ def diff_monitor_states(
             else:
                 changes.append(f"🏥 [伤停状态变更] {label}：{p_diffs[0]}")
 
-    # 3. 动态识别工作日 (21:36) 与周末 (22:36/23:00) 真实停售时间，在停售前 3-38 分钟黄金窗口每日必发 1 封终审定稿
-    scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
-    today_tag = scan_dt.strftime("%Y-%m-%d")
-    already_sent_final = (prev.get("last_final_digest_date") == today_tag)
+    today_tag = scan_dt.date().isoformat()
     mins_to_cutoff = compute_minutes_to_today_cutoff(curr_m, scan_dt)
-
-    if mins_to_cutoff is not None:
-        is_golden_window = (3.0 <= mins_to_cutoff <= 38.0)
-    else:
-        if scan_dt.weekday() in (5, 6):
-            is_golden_window = (scan_dt.hour == 22 and 0 <= scan_dt.minute <= 55)
-        else:
-            is_golden_window = (scan_dt.hour == 21 and 0 <= scan_dt.minute <= 33)
-
-    if is_golden_window and not already_sent_final:
+    if due:
         rem_txt = f"{int(round(mins_to_cutoff))} 分钟" if mins_to_cutoff is not None else "不足 30 分钟"
         changes.insert(0, f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前黄金窗口终审定稿】距今日主档停售仅剩约 {rem_txt}！")
         curr["last_final_digest_date"] = today_tag
@@ -1200,6 +1122,14 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
 
 
 def send_monitor_email(subject: str, text_body: str, html_body: str) -> bool:
+    try:
+        return _smtp(subject, text_body, html_body)
+    except (OSError, ValueError, smtplib.SMTPException) as exc:
+        print(f"::warning::邮件未确认，保留上轮通知基线 {type(exc).__name__}")
+        return False
+
+
+def _smtp(subject: str, text_body: str, html_body: str) -> bool:
     """通过环境变量配置的 SMTP SSL/STARTTLS 发送盯盘告警邮件。"""
     host = os.environ.get("SMTP_HOST", "").strip()
     port_str = os.environ.get("SMTP_PORT", "465").strip() or "465"
@@ -1213,6 +1143,8 @@ def send_monitor_email(subject: str, text_body: str, html_body: str) -> bool:
 
     port = int(port_str)
     recipients = [addr.strip() for addr in notify_to.replace(";", ",").split(",") if addr.strip()]
+    if not recipients:
+        return False
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = user
@@ -1224,68 +1156,33 @@ def send_monitor_email(subject: str, text_body: str, html_body: str) -> bool:
     if port == 465:
         with smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) as server:
             server.login(user, pwd)
-            server.sendmail(user, recipients, msg.as_string())
+            refused = server.sendmail(user, recipients, msg.as_string())
     else:
         with smtplib.SMTP(host, port, timeout=20) as server:
             server.ehlo()
             server.starttls(context=ctx)
             server.ehlo()
             server.login(user, pwd)
-            server.sendmail(user, recipients, msg.as_string())
+            refused = server.sendmail(user, recipients, msg.as_string())
 
-    print(f"[cloud_monitor] 邮件发送成功 -> {', '.join(recipients)} | 标题: {subject}")
+    if refused:
+        print("::warning::SMTP 未接受全部收件人")
+        return False
+    print("[monitor] SMTP 已接受邮件")
     return True
 
 
-def _git_checkpoint_state(commit_note: str) -> bool:
-    """在云端长时冲刺守护循环内发信后，立即将最新监控状态落盘提交至 GitHub，防止中途取消任务丢失记忆。"""
-    try:
-        cwd = str(ROOT_DIR)
-        subprocess.run(["git", "config", "user.name", "jclq-monitor-bot"], cwd=cwd, timeout=10, check=False, capture_output=True)
-        subprocess.run(["git", "config", "user.email", "actions@users.noreply.github.com"], cwd=cwd, timeout=10, check=False, capture_output=True)
-        subprocess.run(["git", "add", "-u", "data/"], cwd=cwd, timeout=15, check=False, capture_output=True)
-        subprocess.run(
-            [
-                "git",
-                "add",
-                "data/monitor_state/",
-                "data/jclq_archive/jclq_historical_lines.csv",
-                "data/jclq_archive/intraday_snapshots.jsonl",
-            ],
-            cwd=cwd,
-            timeout=15,
-            check=False,
-            capture_output=True,
-        )
-        diff_res = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=cwd, timeout=10, check=False)
-        if diff_res.returncode == 0:
-            return False
-        msg = f"chore(monitor): V4.1 checkpoint ({commit_note})"
-        subprocess.run(["git", "commit", "-m", msg], cwd=cwd, timeout=15, check=False, capture_output=True)
-        ref_name = os.environ.get("GITHUB_REF_NAME", "main").strip() or "main"
-        for _ in range(2):
-            pr = subprocess.run(
-                ["git", "pull", "--rebase", "--autostash", "-X", "theirs", "origin", ref_name],
-                cwd=cwd,
-                timeout=30,
-                check=False,
-                capture_output=True,
-            )
-            if pr.returncode == 0:
-                ps = subprocess.run(
-                    ["git", "push", "origin", f"HEAD:{ref_name}"],
-                    cwd=cwd,
-                    timeout=30,
-                    check=False,
-                    capture_output=True,
-                )
-                if ps.returncode == 0:
-                    print(f"[cloud_monitor] 💾 云端状态已即时提交落盘 ({commit_note})")
-                    return True
-            time.sleep(2)
-    except Exception as exc:
-        print(f"[cloud_monitor] Git 即时检查点落盘跳过 ({exc})")
-    return False
+def _unavailable(now: datetime, prev: Optional[dict], buy_only: bool):
+    baseline = dict(prev or {})
+    summary = {"n_on_sale": None, "error": "source", "email_sent": False}
+    if buy_only and final_due(now, prev):
+        note = f"{now:%Y-%m-%d %H:%M} 北京时间终审，数据源暂不可用，无法核实在售盘口。请勿沿用旧方案。"
+        sent = send_monitor_email("【竞彩篮球终审】本轮数据不可用", note, f"<p>{note}</p>")
+        summary.update(email_sent=sent, mail_failed=not sent)
+        if sent:
+            baseline["last_final_digest_date"] = now.date().isoformat()
+            save_json(STATE_JSON, baseline)
+    return baseline, summary
 
 
 def _execute_single_scan_with_models(
@@ -1303,7 +1200,6 @@ def _execute_single_scan_with_models(
     slate_html_path: Optional[str],
     single_html_dir: Optional[str],
     force_notify: bool,
-    git_checkpoint: bool = False,
     buy_only: bool = False,
 ) -> Tuple[dict, dict]:
     """复用已拟合模型单次秒级扫描全网盘口与伤停（耗时仅约 2.5 秒，支持 3 分钟高频冲刺循环）。"""
@@ -1323,31 +1219,21 @@ def _execute_single_scan_with_models(
             single_html_dir=used_single_dir,
         )
     except Exception as exc:
-        # 双源皆挂时主动告警（每 2 小时限频 1 封，绝不静默失联！）
-        last_err_ts = float((prev_state or {}).get("last_error_alert_ts") or 0.0)
-        now_ts = time.time()
-        err_sent = False
-        if now_ts - last_err_ts >= 7200.0:
-            err_sent = send_monitor_email(
-                subject=f"⚠️【竞彩盯盘源抓取异常告警】主备双源暂时不可达 ({now_cst_str[:16]})",
-                text_body=f"时间：{now_cst_str}\n异常详情：{exc}\n请临售前人工核查盘口。",
-                html_body=(
-                    f"<h3 style='color:#b91c1c;'>⚠️ 竞彩篮球盯盘双源（cpbao + 500.com）抓取异常</h3>"
-                    f"<p>时间：{html.escape(now_cst_str)}</p>"
-                    f"<pre style='background:#fef2f2;padding:10px;'>{html.escape(str(exc))}</pre>"
-                    f"<p>系统将在下一轮巡检自动重试；若临近停售请人工核查。</p>"
-                ),
-            )
-            if prev_state is not None:
-                prev_state["last_error_alert_ts"] = now_ts
-                STATE_JSON.write_text(json.dumps(prev_state, ensure_ascii=False, indent=2), encoding="utf-8")
-        return prev_state or {}, {"n_on_sale": 0, "changes": [f"双源抓取异常: {exc}"], "email_sent": err_sent, "error": str(exc)}
+        print(f"::warning::双源暂不可用，本轮保留上一份有效快照 {type(exc).__name__}")
+        return _unavailable(now_cst, prev_state, buy_only)
 
-    jclq_rows = [r for r in all_rows if not r["ended"]]
+    def on_sale(r):
+        if r["ended"]:
+            return False
+        cutoff = _parse_cutoff_dt_cst(r.get("cutoff_cst"), now_cst)
+        tip = r.get("tip_utc")
+        return (cutoff is None or cutoff > now_cst) and (tip is None or tip > now_cst)
+
+    jclq_rows = [r for r in all_rows if on_sale(r)]
     if single_whitelist is not None:
         for r in all_rows:
             if "single_allowed_markets" not in r:
-                r["single_allowed_markets"] = sorted(single_whitelist.get(r["mk"], {"SFC"}))
+                r["single_allowed_markets"] = sorted(single_whitelist.get(r["mk"], set()))
 
     archive_jclq_rows_to_history(all_rows, snapshot_tag="cloud_monitor")
     prune_intraday_snapshots(keep_days=14)
@@ -1398,10 +1284,7 @@ def _execute_single_scan_with_models(
             lg_team_ppg=float(lg_base.get("team_ppg_baseline", 85.0)),
             data_verified=False,
         )
-        if "single_allowed_markets" in r and r["single_allowed_markets"]:
-            ctx.single_allowed_markets = set(r["single_allowed_markets"])
-        elif single_whitelist is not None:
-            ctx.single_allowed_markets = set(single_whitelist.get(r["mk"], {"SFC"}))
+        ctx.single_allowed_markets = set(r.get("single_allowed_markets") or ())
 
         core_inj_dict: Dict[str, str] = {}
         b2b_tag = ""
@@ -1538,6 +1421,13 @@ def _execute_single_scan_with_models(
         prev_mk_obj = ((prev_state or {}).get("matches") or {}).get(mk_key, {})
         m_obj = {
             "mk": mk_key,
+            "tipoff_utc": r["tip_utc"].isoformat() if r.get("tip_utc") is not None else None,
+            "home_abbr": r.get("home_abbr"),
+            "away_abbr": r.get("away_abbr"),
+            "single_allowed_markets": sorted(ctx.single_allowed_markets),
+            "sf_home_sp": ctx.sf_home_sp,
+            "sf_away_sp": ctx.sf_away_sp,
+            "sfc_sp_map": ctx.sfc_sp_map,
             "code": ctx.code,
             "league": ctx.league,
             "matchup": f"{ctx.away_team}@{ctx.home_team}",
@@ -1603,10 +1493,18 @@ def _execute_single_scan_with_models(
         mode_note = "纯买点静默模式·无买点" if buy_only else "无高价值买点异动"
         print(f"[cloud_monitor] [{now_cst_str}] 本轮扫描{mode_note}（在售 {len(contexts)} 场 | 源={src_label}），保持静默。")
 
-    STATE_JSON.write_text(json.dumps(curr_state, ensure_ascii=False, indent=2), encoding="utf-8")
-    if git_checkpoint and email_sent:
-        _git_checkpoint_state(tag or "email_alert")
-    return curr_state, {"n_on_sale": len(contexts), "changes": changes, "email_sent": email_sent, "state_path": str(STATE_JSON)}
+    mail_failed = bool(changes and not email_sent)
+    if not mail_failed:
+        save_json(STATE_JSON, curr_state)
+    try:
+        note = record_and_review(curr_state, email_sent, STATE_DIR, MASTER_CSV)
+        if note:
+            print(note)
+    except Exception as exc:
+        print(f"::warning::本轮复盘未完成 {type(exc).__name__}")
+    summary = {"n_on_sale": len(contexts), "changes": changes, "email_sent": email_sent,
+               "mail_failed": mail_failed, "state_path": str(STATE_JSON)}
+    return (prev_state or {}) if mail_failed else curr_state, summary
 
 
 def run_cloud_monitor_cycle(
@@ -1645,8 +1543,8 @@ def run_cloud_monitor_cycle(
     if STATE_JSON.exists():
         try:
             prev_state = json.loads(STATE_JSON.read_text(encoding="utf-8"))
-        except Exception:
-            prev_state = None
+        except (OSError, ValueError) as exc:
+            raise RuntimeError("上轮去重记录不可读，停止发信") from exc
 
     today_et = (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m-%d")
     if not prev_state or prev_state.get("last_data_refresh_et") != today_et:
@@ -1656,7 +1554,8 @@ def run_cloud_monitor_cycle(
             run_audit()
             sync_season_player_boxscores(MASTER_CSV, max_workers=16)
         except Exception as exc:
-            print(f"[cloud_monitor] 增量同步 NBA 完赛数据跳过 ({exc})")
+            print(f"::warning::当日赛果同步未完成 {type(exc).__name__}")
+            today_et = (prev_state or {}).get("last_data_refresh_et", "")
 
     leagues_cfg, aliases_cfg = _load_configs()
     suite, calibrator, final_states, final_lg_state = _fit_production_models()
@@ -1665,74 +1564,41 @@ def run_cloud_monitor_cycle(
     _ = _build_nba_team_fundamentals(MASTER_CSV)
 
     start_mono = time.monotonic()
-    last_ckpt_mono = start_mono
     round_idx = 0
     last_summary: dict = {}
-
+    limit = watch_minutes if watch_minutes > 0 else max_sprint_minutes if sprint_until_cutoff else 0
+    deadline = start_mono + 60 * limit
     while True:
         round_idx += 1
+        started = datetime.now(CST)
         curr_state, last_summary = _execute_single_scan_with_models(
-            min_odds=min_odds,
-            leagues_cfg=leagues_cfg,
-            aliases_cfg=aliases_cfg,
-            suite=suite,
-            calibrator=calibrator,
-            final_states=final_states,
-            final_lg_state=final_lg_state,
-            player_profiles=player_profiles,
-            today_et=today_et,
-            prev_state=prev_state,
-            slate_html_path=slate_html_path,
-            single_html_dir=single_html_dir,
-            force_notify=(force_notify and round_idx == 1),
-            git_checkpoint=git_checkpoint,
-            buy_only=buy_only,
+            min_odds=min_odds, leagues_cfg=leagues_cfg, aliases_cfg=aliases_cfg, suite=suite,
+            calibrator=calibrator, final_states=final_states, final_lg_state=final_lg_state,
+            player_profiles=player_profiles, today_et=today_et, prev_state=prev_state,
+            slate_html_path=slate_html_path, single_html_dir=single_html_dir,
+            force_notify=force_notify and round_idx == 1, buy_only=buy_only,
         )
-        if curr_state:
-            prev_state = curr_state
-
-        now_mono = time.monotonic()
-        if last_summary.get("email_sent"):
-            last_ckpt_mono = now_mono
-        elif git_checkpoint and (now_mono - last_ckpt_mono >= 3600.0):
-            # 长驻守护期间每满 60 分钟做一次静默状态落盘心跳，确保接力容器无缝衔接
-            _git_checkpoint_state("hourly_heartbeat")
-            last_ckpt_mono = now_mono
-
-        is_watch_daemon = watch_minutes > 0
-        if not sprint_until_cutoff and not is_watch_daemon:
+        prev_state = curr_state
+        row = record_scan(STATE_DIR / "scan_health.json", started, last_summary)
+        print(f"[monitor] {row}")
+        if git_checkpoint and not publish("alert" if last_summary.get("email_sent") else "scan"):
+            # 不让下一班从未同步的旧基线继续发信。工作流退出步骤会再尝试一次。
+            raise RuntimeError("本轮未能保存到远端")
+        if not limit:
             break
-
-        now_loop = datetime.now(CST)
-        mins_left = compute_minutes_to_today_cutoff((prev_state or {}).get("matches", {}), now_loop)
-        elapsed_min = (now_mono - start_mono) / 60.0
-        limit_minutes = float(watch_minutes if is_watch_daemon else max_sprint_minutes)
-
-        if (prev_state or {}).get("n_on_sale", 0) == 0:
-            print("[cloud_monitor] 驻留守护：当前无在售场次，正常收工。")
+        now = datetime.now(CST)
+        interval = watch_interval_sec
+        if sprint_until_cutoff and not watch_minutes:
+            left = compute_minutes_to_today_cutoff(prev_state.get("matches", {}), now)
+            if left is not None and not 0 < left <= 120:
+                break
+            interval = sprint_interval_sec
+        wake = next_scan(now, interval, sprint_interval_sec)
+        wait = (wake - now).total_seconds()
+        if time.monotonic() + wait > deadline:
             break
-        if mins_left is not None and 0.0 <= mins_left <= 4.0:
-            print(f"[cloud_monitor] 驻留守护：距今日主档停售仅剩 {mins_left:.1f} 分钟 (<=4.0m)，完成全部临盘巡检安全收工！")
-            break
-        if not is_watch_daemon and mins_left is not None and mins_left > 120.0:
-            print(f"[cloud_monitor] 冲刺守护：距今日主档停售尚有 {mins_left:.1f} 分钟 (>120m)，执行单次巡检即退出。")
-            break
-
-        # 距停售 <= 50 分钟时自动无缝切换为每 3 分钟高频冲刺，平时按每 10 分钟 (watch_interval_sec=600s) 精准巡检！
-        in_final_sprint = (mins_left is not None and 4.0 < mins_left <= 50.0) or (sprint_until_cutoff and not is_watch_daemon)
-        target_interval = int(sprint_interval_sec if in_final_sprint else watch_interval_sec)
-
-        if elapsed_min + (target_interval / 60.0) > limit_minutes + 0.5:
-            print(f"[cloud_monitor] 驻留守护：已满本班接力时长 {limit_minutes:.0f} 分钟（共巡检 {round_idx} 轮），正常退出交棒下一班。")
-            break
-
-        sleep_sec = max(15, target_interval)
-        if mins_left is not None and mins_left > 4.0:
-            max_sleep_to_last_call = max(15, int((mins_left - 4.0) * 60.0))
-            sleep_sec = min(sleep_sec, max_sleep_to_last_call)
-        mode_lbl = "⚡临盘3分钟冲刺" if in_final_sprint else "🛡️全天10分钟驻留"
-        print(f"[cloud_monitor] {mode_lbl}（第 {round_idx} 轮完成，距停售 {mins_left} 分钟），{sleep_sec} 秒后进行下一轮秒级重扫...")
-        time.sleep(sleep_sec)
+        print(f"[monitor] 下一次巡检 {wake:%Y-%m-%d %H:%M:%S} 北京时间")
+        time.sleep(wait)
 
     return last_summary
 
@@ -1751,8 +1617,13 @@ def main() -> None:
     parser.add_argument("--buy-only", action="store_true", help="极简买点静默模式：有正式买点/一缺一铁腿/撤单才发邮件，无买点100%%保持静默")
     parser.add_argument("--watch-minutes", type=int, default=0, help="单容器长驻守护时长（分钟），容器内默认每10分钟巡检并在停售前50分钟自动加密至3分钟")
     parser.add_argument("--watch-interval-sec", type=int, default=600, help="长驻守护常规重扫间隔秒数（默认 600 秒 = 10 分钟）")
+    parser.add_argument("--scheduled", action="store_true", help="按北京时间选择自动班次时长")
     args = parser.parse_args()
-    run_cloud_monitor_cycle(
+    if args.scheduled:
+        args.watch_minutes = scheduled_minutes(datetime.now(CST))
+    if not 0 <= args.watch_minutes <= 265:
+        parser.error("watch-minutes must be 0..265")
+    result = run_cloud_monitor_cycle(
         min_odds=args.min_odds,
         slate_html_path=args.slate_html,
         single_html_dir=args.single_dir,
@@ -1766,6 +1637,8 @@ def main() -> None:
         watch_minutes=args.watch_minutes,
         watch_interval_sec=args.watch_interval_sec,
     )
+    if result.get("error") or result.get("mail_failed") or result.get("test_email_sent") is False:
+        raise SystemExit("最后一轮数据或邮件确认失败，请检查运行记录")
 
 
 if __name__ == "__main__":

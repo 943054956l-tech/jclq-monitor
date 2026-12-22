@@ -279,6 +279,8 @@ def fetch_500_jclq_live(
         cutoff_str = buy_end[5:16] if len(buy_end) >= 16 else buy_end
         if cutoff_str.endswith("22:00"):
             cutoff_str = cutoff_str[:-5] + "21:36"
+        elif cutoff_str.endswith("23:00"):
+            cutoff_str = cutoff_str[:-5] + "22:36"
 
         tip_el = tr.select_one("td.td-endtime span")
         tip_raw = tip_el.get_text(strip=True) if tip_el else ""
@@ -332,13 +334,9 @@ def fetch_500_jclq_live(
                     sfc_map[b_name] = sp_v
 
         subactive = str(tr.get("data-subactive", "")).lower()
-        single_mkts = {"SFC"}
-        if "sfdg:1" in subactive:
-            single_mkts.add("SF")
-        if "rfsfdg:1" in subactive:
-            single_mkts.add("RFSF")
-        if "dxfdg:1" in subactive:
-            single_mkts.add("DXF")
+        # rfsfdg:1 不代表 sfdg:1。逐项解析，未明示开售的玩法不列入单关。
+        enabled = {token.strip().replace(" ", "") for token in subactive.split(",")}
+        single_mkts = {m for m in ("SF", "RFSF", "DXF", "SFC") if f"{m.lower()}dg:1" in enabled}
 
         rows.append(
             {
@@ -392,13 +390,13 @@ def fetch_jclq_live_dual_source(
                 sdir = Path(single_html_dir)
                 smap = {
                     m: str(sdir / f"cpbao_single_{m}.html")
-                    for m in ("SF", "RFSF", "DXF")
+                    for m in ("SF", "RFSF", "DXF", "SFC")
                     if (sdir / f"cpbao_single_{m}.html").exists()
                 }
                 if smap:
                     single_wl = parse_cpbao_single_whitelist(smap)
                     for r in rows:
-                        r["single_allowed_markets"] = sorted(single_wl.get(r["mk"], {"SFC"}))
+                        r["single_allowed_markets"] = sorted(single_wl.get(r["mk"], set()))
             return rows, single_wl, "cpbao.com"
         cpbao_err = f"cpbao 返回在售 0 场 (总行数={len(rows)})"
     except Exception as exc:
@@ -408,7 +406,7 @@ def fetch_jclq_live_dual_source(
     try:
         rows_500 = fetch_500_jclq_live(aliases, include_ended=include_ended)
         if rows_500:
-            single_wl_500 = {r["mk"]: set(r.get("single_allowed_markets", ["SFC"])) for r in rows_500}
+            single_wl_500 = {r["mk"]: set(r.get("single_allowed_markets", [])) for r in rows_500}
             return rows_500, single_wl_500, f"500.com(热备接管·主源:{cpbao_err})"
     except Exception as exc_500:
         raise RuntimeError(f"竞彩双源抓取均失败！主源 cpbao: {cpbao_err} | 热备 500.com: {exc_500}") from exc_500
@@ -727,7 +725,7 @@ def run_live_scan(
     if single_whitelist is not None:
         for r in all_cpbao_rows:
             if "single_allowed_markets" not in r:
-                r["single_allowed_markets"] = sorted(single_whitelist.get(r["mk"], {"SFC"}))
+                r["single_allowed_markets"] = sorted(single_whitelist.get(r["mk"], set()))
 
     archive_jclq_rows_to_history(all_cpbao_rows, snapshot_tag="live_scan")
 
@@ -788,10 +786,7 @@ def run_live_scan(
             data_verified=False,
         )
 
-        if "single_allowed_markets" in r and r["single_allowed_markets"]:
-            ctx.single_allowed_markets = set(r["single_allowed_markets"])
-        elif single_whitelist is not None:
-            ctx.single_allowed_markets = set(single_whitelist.get(r["mk"], {"SFC"}))
+        ctx.single_allowed_markets = set(r.get("single_allowed_markets") or ())
 
         if lg == "NBA" and r["away_abbr"] and r["home_abbr"]:
             a_abbr, h_abbr = r["away_abbr"], r["home_abbr"]
