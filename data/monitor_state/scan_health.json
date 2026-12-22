@@ -58,10 +58,21 @@
       "status": "ok",
       "mail": "silent",
       "run": "51057942014"
+    },
+    {
+      "time_cst": "20:52:00",
+      "on_sale": 7,
+      "coverage": {
+        "official": 0,
+        "external_spread": 3
+      },
+      "status": "ok",
+      "mail": "silent",
+      "run": "51057942014"
     }
   ],
   "last": {
-    "time_cst": "20:49:00",
+    "time_cst": "20:52:00",
     "on_sale": 7,
     "coverage": {
       "official": 0,

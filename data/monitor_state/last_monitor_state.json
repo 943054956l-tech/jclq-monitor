@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 20:49:00 CST",
+  "scan_time_cst": "2026-12-22 20:52:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -9,7 +9,7 @@
     "sniper_watchlist": [
       {
         "key": "周二307:RFSF_AWAY",
-        "status": "SNIPER_NEAR",
+        "status": "WATCHING",
         "code": "周二307",
         "league": "NBA",
         "matchup": "活塞@雷霆",
@@ -18,19 +18,19 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "活塞+3.5(客)",
         "line": -3.5,
-        "sp": 1.7,
-        "curr_vs_ext": "竞彩 活塞+3.5(主-3.5)@1.70 vs 美盘 活塞+1.6(主-1.6)",
+        "sp": 1.65,
+        "curr_vs_ext": "竞彩 活塞+3.5(主-3.5)@1.65 vs 美盘 活塞+1.6(主-1.6)",
         "current_edge_pts": 1.88,
-        "req_edge_pts": 2.0,
-        "shortfall_pts": 0.12,
-        "progress_pct": 94,
-        "us_target_line": -1.5,
+        "req_edge_pts": 2.5,
+        "shortfall_pts": 0.62,
+        "progress_pct": 75,
+        "us_target_line": -1.0,
         "jclq_target_line": -4.5,
-        "trigger_us": "美盘看好客队走强至 活塞+1.5(主-1.5) 及更少受让",
+        "trigger_us": "美盘看好客队走强至 活塞+1.0(主-1.0) 及更少受让",
         "trigger_jclq": "竞彩客队多受让至 活塞+4.5(主-4.5) 及更多(SP≥1.70)",
-        "trigger_formula": "① 美盘看好客队走强至 活塞+1.5(主-1.5) 及更少受让；或 ② 竞彩客队多受让至 活塞+4.5(主-4.5) 及更多(SP≥1.70)",
-        "catalyst_note": "盲测基本面强支撑(+1.7分)",
-        "button_guide": "`周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.70】**（即客队活塞+3.5(客)）"
+        "trigger_formula": "① 美盘看好客队走强至 活塞+1.0(主-1.0) 及更少受让；或 ② 竞彩客队多受让至 活塞+4.5(主-4.5) 及更多(SP≥1.70)",
+        "catalyst_note": "体彩现压低水1.65(门槛+1分)；若升回1.70门槛立减1.0分 ｜ 盲测基本面强支撑(+1.7分)",
+        "button_guide": "`周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.65】**（即客队活塞+3.5(客)）"
       },
       {
         "key": "周二308:RFSF_AWAY",
@@ -78,15 +78,15 @@
   },
   "must_bet": {
     "verdict": "MUST_BET_SAFE_PICK",
-    "signature": "PARLAY_2X1:周二307:RFSF_AWAY:-3.5:1.70|周二308:RFSF_AWAY:-3.5:1.70",
+    "signature": "PARLAY_2X1:周二307:RFSF_AWAY:-3.5:1.65|周二308:RFSF_AWAY:-3.5:1.70",
     "mode": "PARLAY_2X1",
-    "effective_odds": 2.89,
+    "effective_odds": 2.805,
     "tier": "C",
     "stake_units": 0.25,
     "joint_prob": 0.28288,
-    "ev": -0.18247,
-    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.89x | 联合胜率28.3% | EV=-18.25%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.70】**（即客队活塞+3.5(客)） ＋ `周二308` 独行侠@勇士 → 点**【左键 · 让分主负 1.70】**（即客队独行侠+3.5(客)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `289.00 元`（回报 `2.89` 倍，差1分钱即点反！）**",
+    "ev": -0.20651,
+    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.80x | 联合胜率28.3% | EV=-20.65%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周二307` 活塞@雷霆 → 点**【左键 · 让分主负 1.65】**（即客队活塞+3.5(客)） ＋ `周二308` 独行侠@勇士 → 点**【左键 · 让分主负 1.70】**（即客队独行侠+3.5(客)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `280.50 元`（回报 `2.81` 倍，差1分钱即点反！）**",
     "clv_redline": "周二307活塞+3.5(客)：停售前若外围向反向移动>=1.5分撤单；周二308独行侠+3.5(客)：停售前若外围向反向移动>=1.5分撤单",
     "legs": [
       {
@@ -96,9 +96,9 @@
         "pick_code": "RFSF_AWAY",
         "line": -3.5,
         "pick_label": "活塞+3.5(客)",
-        "sp": 1.7,
+        "sp": 1.65,
         "prob": 0.5509,
-        "ev": -0.0634,
+        "ev": -0.0909,
         "ext_edge": 1.88
       },
       {
@@ -352,14 +352,14 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.7,
+          "elapsed_min": 179.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.17,
           "ext_tot_per_hour": 0.06
         },
         "15": {
-          "elapsed_min": 17.2,
+          "elapsed_min": 11.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -434,18 +434,18 @@
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.7,
+          "elapsed_min": 179.7,
           "ext_sp": 0.82,
-          "ext_sp_per_hour": 0.28,
+          "ext_sp_per_hour": 0.27,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 17.2,
+          "elapsed_min": 11.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.1
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -479,8 +479,8 @@
       "open_jclq_spread": -3.5,
       "open_jclq_total": 219.5,
       "jclq_spread": -3.5,
-      "rfsf_away_sp": 1.7,
-      "rfsf_home_sp": 1.7,
+      "rfsf_away_sp": 1.65,
+      "rfsf_home_sp": 1.75,
       "jclq_total": 219.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
@@ -495,7 +495,7 @@
       "ext_book_std": 0.13,
       "blind_margin": 1.83,
       "blind_total": 218.37,
-      "best_unslashed_rfsf_edge": 1.88,
+      "best_unslashed_rfsf_edge": 0.0,
       "best_unslashed_dxf_edge": 0.97,
       "injury_summary": "客老伤已消化(2人) / 主Δ-2.5(Ajay Mitchell(Out, L8均26分, -1.6分),Alex Caruso(Out, L8均18分, -1.4分),Jaylin Williams(主力GTD盲窗, 若休-0.0分))",
       "fund_summary": "16-12(Net+4.5,L8:3-5/-2.3) @ 15-13(Net+2.1,L8:5-3/+4.7)",
@@ -519,16 +519,16 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.7,
+          "elapsed_min": 179.7,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 17.2,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 11.8,
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.2,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
