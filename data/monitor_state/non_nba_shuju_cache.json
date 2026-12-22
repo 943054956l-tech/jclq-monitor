@@ -1,0 +1,182 @@
+{
+  "245488": {
+    "ts": 1797919913.6,
+    "data": {
+      "away": {
+        "n_games": 10,
+        "wins": 7,
+        "win_rate": 0.7,
+        "streak": 5,
+        "days_rest": 4,
+        "is_b2b": false,
+        "is_cross_b2b": false,
+        "last_comp": "欧篮联",
+        "last_date": "2026-12-18",
+        "l5_ppg": 87.4,
+        "l5_opp_ppg": 78.2,
+        "l10_opp_ppg": 82.1,
+        "l5_total_med": 165.0,
+        "net_l10": 7.0,
+        "net_l5": 9.2,
+        "summary": "近10场7-3(5连胜,Net+7.0,休4天)"
+      },
+      "home": {
+        "n_games": 10,
+        "wins": 3,
+        "win_rate": 0.3,
+        "streak": -6,
+        "days_rest": 3,
+        "is_b2b": false,
+        "is_cross_b2b": false,
+        "last_comp": "欧篮联",
+        "last_date": "2026-12-19",
+        "l5_ppg": 76.0,
+        "l5_opp_ppg": 94.4,
+        "l10_opp_ppg": 91.7,
+        "l5_total_med": 164.0,
+        "net_l10": -10.2,
+        "net_l5": -18.4,
+        "summary": "近10场3-7(6连败,Net-10.2,休3天)"
+      },
+      "b2b_tag": "",
+      "fund_summary": "近10场7-3(5连胜,Net+7.0,休4天) @ 近10场3-7(6连败,Net-10.2,休3天)",
+      "mu_margin_blind": -8.63,
+      "mu_total_blind": 168.0
+    }
+  },
+  "245420": {
+    "ts": 1797919913.6,
+    "data": {
+      "away": {
+        "n_games": 10,
+        "wins": 8,
+        "win_rate": 0.8,
+        "streak": 2,
+        "days_rest": 3,
+        "is_b2b": false,
+        "is_cross_b2b": false,
+        "last_comp": "欧篮联",
+        "last_date": "2026-12-19",
+        "l5_ppg": 85.6,
+        "l5_opp_ppg": 75.6,
+        "l10_opp_ppg": 76.1,
+        "l5_total_med": 159.0,
+        "net_l10": 9.8,
+        "net_l5": 10.0,
+        "summary": "近10场8-2(2连胜,Net+9.8,休3天)"
+      },
+      "home": {
+        "n_games": 10,
+        "wins": 5,
+        "win_rate": 0.5,
+        "streak": 1,
+        "days_rest": 2,
+        "is_b2b": false,
+        "is_cross_b2b": false,
+        "last_comp": "德篮甲",
+        "last_date": "2026-12-20",
+        "l5_ppg": 82.2,
+        "l5_opp_ppg": 80.4,
+        "l10_opp_ppg": 85.3,
+        "l5_total_med": 155.0,
+        "net_l10": 1.8,
+        "net_l5": 1.8,
+        "summary": "近10场5-5(上场胜,Net+1.8,休2天)"
+      },
+      "b2b_tag": "",
+      "fund_summary": "近10场8-2(2连胜,Net+9.8,休3天) @ 近10场5-5(上场胜,Net+1.8,休2天)",
+      "mu_margin_blind": -1.6,
+      "mu_total_blind": 161.9
+    }
+  },
+  "245570": {
+    "ts": 1797919913.6,
+    "data": {
+      "away": {
+        "n_games": 10,
+        "wins": 2,
+        "win_rate": 0.2,
+        "streak": -3,
+        "days_rest": 1,
+        "is_b2b": true,
+        "is_cross_b2b": true,
+        "last_comp": "西篮甲",
+        "last_date": "2026-12-21",
+        "l5_ppg": 89.6,
+        "l5_opp_ppg": 88.2,
+        "l10_opp_ppg": 87.3,
+        "l5_total_med": 183.0,
+        "net_l10": 0.0,
+        "net_l5": 1.4,
+        "summary": "近10场2-8(3连败,Net+0.0,跨赛B2B(西篮甲))"
+      },
+      "home": {
+        "n_games": 10,
+        "wins": 2,
+        "win_rate": 0.2,
+        "streak": 1,
+        "days_rest": 2,
+        "is_b2b": false,
+        "is_cross_b2b": false,
+        "last_comp": "法篮甲",
+        "last_date": "2026-12-20",
+        "l5_ppg": 83.6,
+        "l5_opp_ppg": 97.8,
+        "l10_opp_ppg": 97.6,
+        "l5_total_med": 186.0,
+        "net_l10": -12.4,
+        "net_l5": -14.2,
+        "summary": "近10场2-8(上场胜,Net-12.4,休2天)"
+      },
+      "b2b_tag": "客跨赛B2B",
+      "fund_summary": "近10场2-8(3连败,Net+0.0,跨赛B2B(西篮甲)) @ 近10场2-8(上场胜,Net-12.4,休2天)",
+      "mu_margin_blind": -2.35,
+      "mu_total_blind": 179.6
+    }
+  },
+  "245325": {
+    "ts": 1797919913.6,
+    "data": {
+      "away": {
+        "n_games": 10,
+        "wins": 8,
+        "win_rate": 0.8,
+        "streak": 2,
+        "days_rest": 1,
+        "is_b2b": true,
+        "is_cross_b2b": true,
+        "last_comp": "西篮甲",
+        "last_date": "2026-12-21",
+        "l5_ppg": 99.4,
+        "l5_opp_ppg": 93.8,
+        "l10_opp_ppg": 88.8,
+        "l5_total_med": 199.0,
+        "net_l10": 11.7,
+        "net_l5": 5.6,
+        "summary": "近10场8-2(2连胜,Net+11.7,跨赛B2B(西篮甲))"
+      },
+      "home": {
+        "n_games": 10,
+        "wins": 5,
+        "win_rate": 0.5,
+        "streak": 3,
+        "days_rest": 3,
+        "is_b2b": false,
+        "is_cross_b2b": false,
+        "last_comp": "欧篮联",
+        "last_date": "2026-12-19",
+        "l5_ppg": 98.6,
+        "l5_opp_ppg": 88.0,
+        "l10_opp_ppg": 91.0,
+        "l5_total_med": 187.0,
+        "net_l10": 2.1,
+        "net_l5": 10.6,
+        "summary": "近10场5-5(3连胜,Net+2.1,休3天)"
+      },
+      "b2b_tag": "客跨赛B2B",
+      "fund_summary": "近10场8-2(2连胜,Net+11.7,跨赛B2B(西篮甲)) @ 近10场5-5(3连胜,Net+2.1,休3天)",
+      "mu_margin_blind": 3.02,
+      "mu_total_blind": 189.9
+    }
+  }
+}
