@@ -7,10 +7,17 @@
       "status": "ok",
       "mail": "silent",
       "run": "51055852869"
+    },
+    {
+      "time_cst": "20:30:00",
+      "on_sale": 7,
+      "status": "ok",
+      "mail": "silent",
+      "run": "51055852869"
     }
   ],
   "last": {
-    "time_cst": "20:21:06",
+    "time_cst": "20:30:00",
     "on_sale": 7,
     "status": "ok",
     "mail": "silent",
