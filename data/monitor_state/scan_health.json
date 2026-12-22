@@ -124,10 +124,26 @@
         "batch": "1",
         "time_cst": "20:58:00"
       }
+    },
+    {
+      "time_cst": "21:04:00",
+      "on_sale": 7,
+      "coverage": {
+        "official": 0,
+        "external_spread": 3
+      },
+      "status": "ok",
+      "mail": "silent",
+      "run": "51062699642",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "2",
+      "gap_seconds": 180,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "21:01:00",
+    "time_cst": "21:04:00",
     "on_sale": 7,
     "coverage": {
       "official": 0,
@@ -140,12 +156,6 @@
     "attempt": "1",
     "batch": "2",
     "gap_seconds": 180,
-    "delay_seconds": 0,
-    "handoff_from": {
-      "run": "51062699642",
-      "attempt": "1",
-      "batch": "1",
-      "time_cst": "20:58:00"
-    }
+    "delay_seconds": 0
   }
 }

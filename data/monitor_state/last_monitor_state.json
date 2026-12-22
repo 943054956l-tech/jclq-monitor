@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-22 21:01:00 CST",
+  "scan_time_cst": "2026-12-22 21:04:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 7,
@@ -265,7 +265,7 @@
       "b2b_tag": "",
       "open_jclq_spread": 3.5,
       "open_jclq_total": 180.5,
-      "jclq_spread": 6.5,
+      "jclq_spread": 5.5,
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 182.5,
@@ -288,7 +288,7 @@
       "fund_summary": "",
       "flash_news": [],
       "core_injuries": {},
-      "market_diagnosis": "美盘暂未挂牌（背靠背球队刚完赛待提交伤病名单，紧盯下午美盘首开线与竞彩 6.5 的裂口）"
+      "market_diagnosis": "美盘暂未挂牌（背靠背球队刚完赛待提交伤病名单，紧盯下午美盘首开线与竞彩 5.5 的裂口）"
     },
     "20261222-305": {
       "mk": "20261222-305",
@@ -352,7 +352,7 @@
       "mk": "20261222-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 181.5,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
           "ext_tot": 0.17,
@@ -434,9 +434,9 @@
       "mk": "20261222-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 181.5,
           "ext_sp": 0.86,
-          "ext_sp_per_hour": 0.29,
+          "ext_sp_per_hour": 0.28,
           "ext_tot": 0.05,
           "ext_tot_per_hour": 0.02
         },
@@ -519,7 +519,7 @@
       "mk": "20261222-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 181.5,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.03,
@@ -527,8 +527,8 @@
         },
         "15": {
           "elapsed_min": 14.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.16,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
