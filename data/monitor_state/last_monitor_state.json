@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 11:10:00 CST",
+  "scan_time_cst": "2026-12-23 11:20:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 19,
@@ -267,9 +267,9 @@
       "jclq_spread": -9.5,
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
-      "jclq_total": 198.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "jclq_total": 199.5,
+      "dxf_over_sp": 1.62,
+      "dxf_under_sp": 1.78,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_home_win_prob": null,
@@ -326,8 +326,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 166.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_home_win_prob": null,
@@ -465,7 +465,15 @@
     },
     "20261223-305": {
       "mk": "20261223-305",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.05,
+          "ext_tot_per_hour": -0.31
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -500,21 +508,21 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 207.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -3.09,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.5777,
       "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-2.5/MGM:-3.5",
       "ext_spread_move": -0.14,
-      "ext_fair_total": 207.47,
-      "ext_total_move": 2.7,
+      "ext_fair_total": 207.42,
+      "ext_total_move": 2.65,
       "ext_n_books": 6,
       "ext_book_std": 0.21,
       "blind_margin": 4.97,
       "blind_total": 208.2,
       "best_unslashed_rfsf_edge": 0.41,
-      "best_unslashed_dxf_edge": 0.03,
+      "best_unslashed_dxf_edge": 0.08,
       "injury_summary": "客Δ-0.5(Moussa Diabate(Out, L8均28分, -0.5分)) / 主Δ-0.7(Goga Bitadze(Out, L8均25分, -0.8分))",
       "fund_summary": "10-18(Net-5.9,L8:5-3/+4.1) @ 15-13(Net+1.7,L8:5-3/+10.3)",
       "flash_news": [],
@@ -654,7 +662,15 @@
     },
     "20261223-308": {
       "mk": "20261223-308",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -717,7 +733,15 @@
     },
     "20261223-309": {
       "mk": "20261223-309",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -781,7 +805,15 @@
     },
     "20261223-310": {
       "mk": "20261223-310",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -843,7 +875,15 @@
     },
     "20261223-311": {
       "mk": "20261223-311",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -907,7 +947,15 @@
     },
     "20261223-312": {
       "mk": "20261223-312",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -1106,7 +1154,15 @@
     },
     "20261223-315": {
       "mk": "20261223-315",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -1176,7 +1232,15 @@
     },
     "20261223-316": {
       "mk": "20261223-316",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -1314,7 +1378,15 @@
     },
     "20261223-318": {
       "mk": "20261223-318",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
