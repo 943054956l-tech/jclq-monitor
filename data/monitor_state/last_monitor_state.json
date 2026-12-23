@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 18:20:00 CST",
+  "scan_time_cst": "2026-12-23 18:30:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 18,
@@ -24,26 +24,6 @@
         "model_prob": 0.5707,
         "ev": -0.007,
         "button_guide": "`周三313` 猛龙@灰熊 → 点**【小分 1.74】**（总分<220.5）",
-        "status_note": "🟢 单腿已100%达标就位（体彩未开该玩法单关，呈【一缺一】待配对状态，下方任一准买点冲线即可组2串1！）"
-      },
-      {
-        "key": "周三316:DXF_UNDER",
-        "code": "周三316",
-        "league": "NBA",
-        "matchup": "步行者@太阳",
-        "b2b_tag": "",
-        "market": "DXF",
-        "pick_code": "DXF_UNDER",
-        "pick_label": "小227.5",
-        "line": 227.5,
-        "sp": 1.7,
-        "single_allowed": false,
-        "ext_edge_pts": 2.83,
-        "req_edge_pts": 2.5,
-        "blind_edge_pts": 1.32,
-        "model_prob": 0.5575,
-        "ev": -0.0523,
-        "button_guide": "`周三316` 步行者@太阳 → 点**【小分 1.70】**（总分<227.5）",
         "status_note": "🟢 单腿已100%达标就位（体彩未开该玩法单关，呈【一缺一】待配对状态，下方任一准买点冲线即可组2串1！）"
       }
     ],
@@ -134,8 +114,8 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "公牛+9.5(客)",
         "line": -9.5,
-        "sp": 1.7,
-        "curr_vs_ext": "竞彩 公牛+9.5(主-9.5)@1.70 vs 美盘 公牛+8.7(主-8.7)",
+        "sp": 1.75,
+        "curr_vs_ext": "竞彩 公牛+9.5(主-9.5)@1.75 vs 美盘 公牛+8.7(主-8.7)",
         "current_edge_pts": 0.84,
         "req_edge_pts": 2.0,
         "shortfall_pts": 1.16,
@@ -146,7 +126,7 @@
         "trigger_jclq": "竞彩客队多受让至 公牛+11.5(主-11.5) 及更多(SP≥1.70)",
         "trigger_formula": "① 美盘看好客队走强至 公牛+7.5(主-7.5) 及更少受让；或 ② 竞彩客队多受让至 公牛+11.5(主-11.5) 及更多(SP≥1.70)",
         "catalyst_note": "紧盯晚间美盘主力资金流向与首发名单",
-        "button_guide": "`周三310` 公牛@热火 → 点**【左键 · 让分主负 1.70】**（即客队公牛+9.5(客)）"
+        "button_guide": "`周三310` 公牛@热火 → 点**【左键 · 让分主负 1.75】**（即客队公牛+9.5(客)）"
       },
       {
         "key": "周三319:RFSF_HOME",
@@ -174,7 +154,25 @@
         "button_guide": "`周三319` 勇士@快船 → 点**【右键 · 让分主胜 1.75】**（即主队快船+5.5(主)）"
       }
     ],
-    "rush_pair_suggestions": [],
+    "rush_pair_suggestions": [
+      {
+        "leg1_code": "周三313",
+        "leg1_matchup": "猛龙@灰熊",
+        "leg1_label": "DXF 小220.5 @1.74",
+        "leg1_edge_pts": 3.17,
+        "leg1_button": "`周三313` 猛龙@灰熊 → 点**【小分 1.74】**（总分<220.5）",
+        "leg2_code": "周三314",
+        "leg2_matchup": "雷霆@鹈鹕",
+        "leg2_label": "RFSF 鹈鹕+1.5(主) @1.70",
+        "leg2_edge_pts": 2.59,
+        "leg2_shortfall_pts": 0.41,
+        "leg2_my_gtd_pts": 0.0,
+        "leg2_button": "`周三314` 雷霆@鹈鹕 → 点**【右键 · 让分主胜 1.70】**（即主队鹈鹕+1.5(主)）",
+        "combined_odds": 2.958,
+        "payout_50": 147.9,
+        "payout_100": 295.8
+      }
+    ],
     "safe_ml_anchors": [
       {
         "code": "周三312",
@@ -271,16 +269,16 @@
   },
   "must_bet": {
     "verdict": "MUST_BET_SAFE_PICK",
-    "signature": "PARLAY_2X1:周三313:DXF_UNDER:220.5:1.74|周三316:DXF_UNDER:227.5:1.70",
+    "signature": "PARLAY_2X1:周三313:DXF_UNDER:220.5:1.74|周三314:RFSF_HOME:1.5:1.70",
     "mode": "PARLAY_2X1",
     "effective_odds": 2.958,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.31815,
-    "ev": -0.0589,
-    "summary": "MustBet应急最优二串一(DXF+DXF) | 零红队禁区 | 联合赔率2.96x | 联合胜率31.8% | EV=-5.89%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周三313` 猛龙@灰熊 → 点**【小分 1.74】**（总分<220.5） ＋ `周三316` 步行者@太阳 → 点**【小分 1.70】**（总分<227.5） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `295.80 元`（回报 `2.96` 倍，差1分钱即点反！）**",
-    "clv_redline": "周三313小220.5：停售前若外围升破221.0或竞彩跌破219.0撤单；周三316小227.5：停售前若外围升破228.0或竞彩跌破226.0撤单",
+    "joint_prob": 0.31859,
+    "ev": -0.05762,
+    "summary": "MustBet应急最优二串一(DXF+RFSF) | 零红队禁区 | 联合赔率2.96x | 联合胜率31.9% | EV=-5.76%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周三313` 猛龙@灰熊 → 点**【小分 1.74】**（总分<220.5） ＋ `周三314` 雷霆@鹈鹕 → 点**【右键 · 让分主胜 1.70】**（即主队鹈鹕+1.5(主)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `295.80 元`（回报 `2.96` 倍，差1分钱即点反！）**",
+    "clv_redline": "周三313小220.5：停售前若外围升破221.0或竞彩跌破219.0撤单；周三314鹈鹕+1.5(主)：停售前若外围向反向移动>=1.5分撤单",
     "legs": [
       {
         "code": "周三313",
@@ -295,16 +293,16 @@
         "ext_edge": 3.17
       },
       {
-        "code": "周三316",
-        "matchup": "步行者@太阳",
-        "market": "DXF",
-        "pick_code": "DXF_UNDER",
-        "line": 227.5,
-        "pick_label": "小227.5",
+        "code": "周三314",
+        "matchup": "雷霆@鹈鹕",
+        "market": "RFSF",
+        "pick_code": "RFSF_HOME",
+        "line": 1.5,
+        "pick_label": "鹈鹕+1.5(主)",
         "sp": 1.7,
-        "prob": 0.5575,
-        "ev": -0.0523,
-        "ext_edge": 2.83
+        "prob": 0.5582,
+        "ev": -0.051,
+        "ext_edge": 2.59
       }
     ]
   },
@@ -587,10 +585,10 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.11,
-          "ext_sp_per_hour": -0.33,
-          "ext_tot": 0.06,
-          "ext_tot_per_hour": 0.18
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -623,7 +621,7 @@
       "b2b_tag": "主B2B",
       "open_jclq_spread": 4.5,
       "open_jclq_total": 225.5,
-      "jclq_spread": 6.5,
+      "jclq_spread": 7.5,
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 228.5,
@@ -640,7 +638,7 @@
       "ext_book_std": 0.13,
       "blind_margin": -3.69,
       "blind_total": 222.93,
-      "best_unslashed_rfsf_edge": 1.12,
+      "best_unslashed_rfsf_edge": 0.12,
       "best_unslashed_dxf_edge": 1.0,
       "injury_summary": "客Δ-0.0(Peyton Watson(主力GTD盲窗, 若休-0.0分),Jaylon Tyson(主力GTD盲窗, 若休-0.0分)) / 主老伤已消化(1人)",
       "fund_summary": "13-17(Net-2.2,L8:3-5/-6.9) @ 11-19(Net-4.9,L8:4-4/-2.9)",
@@ -650,7 +648,7 @@
         "客:Jaylon Tyson": "GTD(若休-0.0分)",
         "主:Justin Champagnie": "OLD_OUT(连休26场)"
       },
-      "market_diagnosis": "[主B2B] 竞彩初+4.5→现+6.5 ｜ 温和错价 1.1 分，观察晚间美盘是否继续推大"
+      "market_diagnosis": "[主B2B] 竞彩初+4.5→现+7.5 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     },
     "20261223-307": {
       "mk": "20261223-307",
@@ -659,8 +657,8 @@
           "elapsed_min": 179.8,
           "ext_sp": -0.06,
           "ext_sp_per_hour": -0.02,
-          "ext_tot": 0.11,
-          "ext_tot_per_hour": 0.04
+          "ext_tot": 0.25,
+          "ext_tot_per_hour": 0.08
         },
         "60": {
           "elapsed_min": 59.8,
@@ -671,8 +669,8 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.12,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -835,15 +833,15 @@
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.2,
-          "ext_sp_per_hour": 0.2,
+          "ext_sp": 0.13,
+          "ext_sp_per_hour": 0.13,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.13,
-          "ext_sp_per_hour": 0.39,
+          "ext_sp": 0.01,
+          "ext_sp_per_hour": 0.03,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -965,11 +963,11 @@
       "open_jclq_spread": -8.5,
       "open_jclq_total": 236.5,
       "jclq_spread": -9.5,
-      "rfsf_away_sp": 1.7,
-      "rfsf_home_sp": 1.7,
+      "rfsf_away_sp": 1.75,
+      "rfsf_home_sp": 1.65,
       "jclq_total": 237.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -8.66,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.7588,
@@ -991,7 +989,7 @@
         "客:Jalen Smith": "OUT(-0.5分)",
         "客:Noa Essengue": "GTD(若休-0.1分)"
       },
-      "market_diagnosis": "竞彩初-8.5→现-9.5 ｜ 温和错价 0.8 分，观察晚间美盘是否继续推大"
+      "market_diagnosis": "竞彩初-8.5→现-9.5 ｜ 差 0.8 分，但体彩已压低水(1.65)提前设防"
     },
     "20261223-311": {
       "mk": "20261223-311",
@@ -1000,8 +998,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.22,
           "ext_sp_per_hour": 0.07,
-          "ext_tot": -0.17,
-          "ext_tot_per_hour": -0.06
+          "ext_tot": -0.14,
+          "ext_tot_per_hour": -0.05
         },
         "60": {
           "elapsed_min": 59.8,
@@ -1052,8 +1050,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 224.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": 6.52,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.3027,
@@ -1066,7 +1064,7 @@
       "blind_margin": -7.11,
       "blind_total": 222.79,
       "best_unslashed_rfsf_edge": 1.02,
-      "best_unslashed_dxf_edge": 0.14,
+      "best_unslashed_dxf_edge": 0.0,
       "injury_summary": "客Δ-2.3(Jabari Smith Jr.(Out, L8均28分, -2.1分),Tari Eason(主力GTD盲窗, 若休-1.5分),Marcus Smart(主力GTD盲窗, 若休-0.2分)) / 主Δ-2.8(LeBron James(Out, L8均30分, -1.8分),Joel Embiid(Out, L8均24分, -1.8分))",
       "fund_summary": "21-8(Net+9.4,L8:5-3/+6.1) @ 19-10(Net-0.9,L8:3-5/-6.2)",
       "flash_news": [],
@@ -1196,8 +1194,8 @@
       "home_abbr": "MEM",
       "away_abbr": "TOR",
       "single_allowed_markets": [],
-      "sf_home_sp": 1.25,
-      "sf_away_sp": 2.64,
+      "sf_home_sp": 1.22,
+      "sf_away_sp": 2.78,
       "sfc_sp_map": {
         "客胜1-5": 5.75,
         "客胜6-10": 6.0,
@@ -1233,7 +1231,7 @@
       "ext_fair_total": 217.33,
       "ext_total_move": -0.06,
       "ext_n_books": 6,
-      "ext_book_std": 0.31,
+      "ext_book_std": 0.32,
       "blind_margin": 6.07,
       "blind_total": 217.07,
       "best_unslashed_rfsf_edge": 0.41,
@@ -1313,9 +1311,9 @@
       "jclq_spread": 1.5,
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
-      "jclq_total": 227.5,
-      "dxf_over_sp": 1.62,
-      "dxf_under_sp": 1.78,
+      "jclq_total": 228.5,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -1.09,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.5094,
@@ -1328,7 +1326,7 @@
       "blind_margin": -2.77,
       "blind_total": 227.16,
       "best_unslashed_rfsf_edge": 2.59,
-      "best_unslashed_dxf_edge": 0.39,
+      "best_unslashed_dxf_edge": 1.39,
       "injury_summary": "客Δ-2.0(Ajay Mitchell(Out, L8均22分, -1.4分),Alex Caruso(Out, L8均15分, -1.0分),Jaylin Williams(Out, L8均7分, -0.0分)) / 主Δ-0.0(Karlo Matkovic(老伤GTD或复出, ±0.0分))",
       "fund_summary": "15-14(Net+1.6,L8:4-4/+1.5) @ 8-23(Net-6.4,L8:1-7/-4.2)",
       "flash_news": [],
@@ -1363,8 +1361,8 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.06,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1399,9 +1397,9 @@
       "b2b_tag": "",
       "open_jclq_spread": 9.5,
       "open_jclq_total": 229.5,
-      "jclq_spread": 10.5,
-      "rfsf_away_sp": 1.6,
-      "rfsf_home_sp": 1.81,
+      "jclq_spread": 11.5,
+      "rfsf_away_sp": 1.65,
+      "rfsf_home_sp": 1.75,
       "jclq_total": 229.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
@@ -1416,7 +1414,7 @@
       "ext_book_std": 0.19,
       "blind_margin": -11.98,
       "blind_total": 230.37,
-      "best_unslashed_rfsf_edge": 0.12,
+      "best_unslashed_rfsf_edge": 1.12,
       "best_unslashed_dxf_edge": 1.0,
       "injury_summary": "客Δ-1.0(Joan Beringer(Out, L8均8分, -0.2分),Bones Hyland(主力GTD盲窗, 若休-1.6分),Terrence Shannon Jr.(主力GTD盲窗, 若休-0.6分)) / 主Δ-0.1(Tyler Herro(主力GTD盲窗, 若休-0.3分),Nate Ament(主力GTD盲窗, 若休-0.0分))",
       "fund_summary": "20-10(Net+7.6,L8:4-4/+0.1) @ 5-26(Net-9.8,L8:0-8/-15.3)",
@@ -1434,7 +1432,7 @@
         "主:Myles Turner": "OLD_OUT(连休10场)",
         "主:Nate Ament": "GTD(若休-0.0分)"
       },
-      "market_diagnosis": "竞彩初+9.5→现+10.5 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
+      "market_diagnosis": "竞彩初+9.5→现+11.5 ｜ 差 1.1 分，但体彩已压低水(1.65)提前设防"
     },
     "20261223-316": {
       "mk": "20261223-316",
@@ -1443,8 +1441,8 @@
           "elapsed_min": 179.8,
           "ext_sp": -0.05,
           "ext_sp_per_hour": -0.02,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.05,
+          "ext_tot_per_hour": -0.02
         },
         "60": {
           "elapsed_min": 59.8,
@@ -1457,8 +1455,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.08,
-          "ext_tot_per_hour": -0.24
+          "ext_tot": 0.06,
+          "ext_tot_per_hour": 0.18
         }
       },
       "official_id": null,
@@ -1495,8 +1493,8 @@
       "rfsf_away_sp": 1.81,
       "rfsf_home_sp": 1.6,
       "jclq_total": 227.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -3.07,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.5684,
@@ -1623,22 +1621,22 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.01,
+          "ext_sp": -0.41,
+          "ext_sp_per_hour": -0.14,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.02
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.04,
+          "ext_sp": -0.41,
+          "ext_sp_per_hour": -0.41,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.06
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.12,
+          "ext_sp": -0.41,
+          "ext_sp_per_hour": -1.24,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.18
         }
@@ -1679,18 +1677,18 @@
       "jclq_total": 233.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -4.42,
+      "ext_fair_spread": -4.79,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.6311,
       "ext_books_detail": "DK:-4.5/FD:-4.5/BR:-4.5/MGM:-4.5",
-      "ext_spread_move": -0.37,
+      "ext_spread_move": -0.74,
       "ext_fair_total": 233.44,
       "ext_total_move": -2.79,
       "ext_n_books": 6,
-      "ext_book_std": 0.3,
+      "ext_book_std": 0.25,
       "blind_margin": 5.54,
       "blind_total": 230.08,
-      "best_unslashed_rfsf_edge": 0.0,
+      "best_unslashed_rfsf_edge": 0.29,
       "best_unslashed_dxf_edge": 0.06,
       "injury_summary": "客Δ-0.1(Trevon Brazile(Out, L8均16分, -0.1分))",
       "fund_summary": "15-12(Net+1.0,L8:4-4/+3.7) @ 23-6(Net+5.9,L8:7-1/+5.5)",
@@ -1700,7 +1698,7 @@
       "core_injuries": {
         "客:Trevon Brazile": "OUT(-0.1分)"
       },
-      "market_diagnosis": "竞彩与6大美盘定价高度贴合(0错价)"
+      "market_diagnosis": "美盘较初盘动-0.7 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     },
     "20261223-319": {
       "mk": "20261223-319",
@@ -1721,8 +1719,8 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.44,
-          "ext_sp_per_hour": 1.33,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
