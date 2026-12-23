@@ -187,6 +187,61 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-23 20:20:00 CST",
+      "legs": [
+        {
+          "mk": "20261223-312",
+          "league": "NBA",
+          "away_abbr": "SA",
+          "home_abbr": "BKN",
+          "tipoff_utc": "2026-12-24T00:30:00+00:00",
+          "event_id": null,
+          "matchup": "马刺@篮网",
+          "code": "周三312",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 219.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "B首选",
+      "sent_cst": "2026-12-23 20:20:00 CST",
+      "legs": [
+        {
+          "mk": "20261223-308",
+          "league": "NBA",
+          "away_abbr": "POR",
+          "home_abbr": "BOS",
+          "tipoff_utc": "2026-12-24T00:30:00+00:00",
+          "event_id": null,
+          "matchup": "开拓者@凯尔特人",
+          "code": "周三308",
+          "market": "SF",
+          "pick_code": "SF_HOME",
+          "sp": 1.08
+        },
+        {
+          "mk": "20261223-312",
+          "league": "NBA",
+          "away_abbr": "SA",
+          "home_abbr": "BKN",
+          "tipoff_utc": "2026-12-24T00:30:00+00:00",
+          "event_id": null,
+          "matchup": "马刺@篮网",
+          "code": "周三312",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 219.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
