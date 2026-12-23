@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 17:10:00 CST",
+  "scan_time_cst": "2026-12-23 17:20:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 18,
@@ -659,8 +659,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.66,
-          "ext_tot_per_hour": 0.22
+          "ext_tot": 0.44,
+          "ext_tot_per_hour": 0.15
         },
         "60": {
           "elapsed_min": 59.8,
@@ -743,10 +743,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.01,
-          "ext_tot": 0.12,
-          "ext_tot_per_hour": 0.04
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.06,
+          "ext_tot_per_hour": 0.02
         },
         "60": {
           "elapsed_min": 59.8,
@@ -882,8 +882,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 225.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -8.16,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.7404,
@@ -1005,10 +1005,10 @@
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.14,
-          "ext_sp_per_hour": 0.14,
-          "ext_tot": -0.14,
-          "ext_tot_per_hour": -0.14
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
@@ -1091,8 +1091,8 @@
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.08,
-          "ext_sp_per_hour": -0.08,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -1716,8 +1716,8 @@
           "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.25,
-          "ext_tot_per_hour": 0.25
+          "ext_tot": 0.14,
+          "ext_tot_per_hour": 0.14
         },
         "15": {
           "elapsed_min": 19.8,
