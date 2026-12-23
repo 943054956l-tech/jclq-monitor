@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 21:36:00 CST",
+  "scan_time_cst": "2026-12-23 21:40:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 1,
@@ -9,7 +9,7 @@
     "sniper_watchlist": [
       {
         "key": "周三319:RFSF_HOME",
-        "status": "WATCHING",
+        "status": "SNIPER_NEAR",
         "code": "周三319",
         "league": "NBA",
         "matchup": "勇士@快船",
@@ -20,10 +20,10 @@
         "line": 6.5,
         "sp": 1.75,
         "curr_vs_ext": "竞彩 快船+6.5@1.75 vs 美盘 快船+5.0",
-        "current_edge_pts": 1.48,
+        "current_edge_pts": 1.51,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 0.52,
-        "progress_pct": 74,
+        "shortfall_pts": 0.49,
+        "progress_pct": 75,
         "us_target_line": 4.5,
         "jclq_target_line": 7.5,
         "trigger_us": "美盘看好主队走强至 快船+4.5 及更少受让(主≤+4.5)",
@@ -70,23 +70,23 @@
       "mk": "20261223-319",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.03,
+          "elapsed_min": 179.8,
+          "ext_sp": 0.05,
+          "ext_sp_per_hour": 0.02,
           "ext_tot": -0.19,
           "ext_tot_per_hour": -0.06
         },
         "60": {
-          "elapsed_min": 55.5,
-          "ext_sp": 0.03,
-          "ext_sp_per_hour": 0.03,
+          "elapsed_min": 59.5,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.2,
-          "ext_tot_per_hour": 0.22
+          "ext_tot_per_hour": 0.2
         },
         "15": {
-          "elapsed_min": 13.7,
-          "ext_sp": -0.05,
-          "ext_sp_per_hour": -0.22,
+          "elapsed_min": 14.8,
+          "ext_sp": -0.08,
+          "ext_sp_per_hour": -0.33,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -127,18 +127,18 @@
       "jclq_total": 226.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": 5.02,
+      "ext_fair_spread": 4.99,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.3746,
-      "ext_books_detail": "DK:+4.5/FD:+4.5/BR:+4.5/HR:+4.5",
-      "ext_spread_move": 0.52,
+      "ext_books_detail": "DK:+4.5/FD:+4.5/BR:+4.5/MGM:+5.5",
+      "ext_spread_move": 0.49,
       "ext_fair_total": 226.78,
       "ext_total_move": 1.55,
-      "ext_n_books": 5,
-      "ext_book_std": 0.24,
+      "ext_n_books": 6,
+      "ext_book_std": 0.3,
       "blind_margin": 1.9,
       "blind_total": 224.11,
-      "best_unslashed_rfsf_edge": 1.48,
+      "best_unslashed_rfsf_edge": 1.51,
       "best_unslashed_dxf_edge": 0.0,
       "injury_summary": "客Δ-3.1(Stephen Curry(Out, L8均23分, -4.0分),Draymond Green(Out, L8均10分, -0.0分),Al Horford(Out, L8均14分, -0.1分)) / 主Δ-0.2(Keaton Wagler(Out, L8均24分, -0.0分),Isaiah Jackson(Out, L8均12分, -0.2分))",
       "fund_summary": "15-14(Net-0.5,L8:4-4/-0.8) @ 5-23(Net-7.3,L8:0-8/-12.7)",
@@ -154,7 +154,7 @@
         "主:Keaton Wagler": "OUT(-0.0分)",
         "主:Isaiah Jackson": "OUT(-0.2分)"
       },
-      "market_diagnosis": "[客B2B] 竞彩初+3.5→现+6.5 ｜ 美盘较初盘动+0.5 ｜ 差 1.5 分，但体彩已压低水(1.65)提前设防"
+      "market_diagnosis": "[客B2B] 竞彩初+3.5→现+6.5 ｜ 差 1.5 分，但体彩已压低水(1.65)提前设防"
     }
   },
   "coverage": {
