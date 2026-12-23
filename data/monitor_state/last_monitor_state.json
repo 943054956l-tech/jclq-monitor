@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 21:07:00 CST",
+  "scan_time_cst": "2026-12-23 21:10:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 18,
@@ -184,8 +184,8 @@
         "pick_code": "SF_AWAY",
         "pick_label": "马刺胜(客)",
         "sp": 1.05,
-        "true_win_prob": 0.7968,
-        "ev": -0.1633,
+        "true_win_prob": 0.7961,
+        "ev": -0.1641,
         "button_guide": "`周三312` 马刺@篮网 → 点**【左键 · 主负(客胜) 1.05】**",
         "reason": "25-7(Net+8.6,L8:6-2/+5.7) @ 11-18(Net-5.0,L8:5-3/+2.1)"
       },
@@ -487,23 +487,23 @@
       "mk": "20261223-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.56,
           "ext_tot_per_hour": 0.19
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.12,
-          "ext_sp_per_hour": 0.13,
+          "ext_sp_per_hour": 0.12,
           "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.15
+          "ext_tot_per_hour": 0.14
         },
         "15": {
-          "elapsed_min": 14.7,
-          "ext_sp": -0.14,
-          "ext_sp_per_hour": -0.57,
+          "elapsed_min": 14.8,
+          "ext_sp": -0.16,
+          "ext_sp_per_hour": -0.65,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -572,21 +572,21 @@
       "mk": "20261223-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.19,
           "ext_sp_per_hour": 0.06,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.16,
           "ext_tot": 0.0,
@@ -656,21 +656,21 @@
       "mk": "20261223-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": -0.27,
           "ext_sp_per_hour": -0.09,
           "ext_tot": -0.05,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -742,25 +742,25 @@
       "mk": "20261223-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.34,
-          "ext_tot_per_hour": -0.12
+          "ext_tot_per_hour": -0.11
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.02,
           "ext_sp_per_hour": -0.02,
           "ext_tot": -0.17,
-          "ext_tot_per_hour": -0.18
+          "ext_tot_per_hour": -0.17
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.09,
-          "ext_tot_per_hour": -0.37
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -827,23 +827,23 @@
       "mk": "20261223-309",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
-          "ext_sp": 0.47,
-          "ext_sp_per_hour": 0.16,
+          "elapsed_min": 179.8,
+          "ext_sp": 0.95,
+          "ext_sp_per_hour": 0.32,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.8,
-          "ext_sp": 0.48,
-          "ext_sp_per_hour": 0.51,
+          "elapsed_min": 59.8,
+          "ext_sp": 0.96,
+          "ext_sp_per_hour": 0.96,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.7,
-          "ext_sp": 0.46,
-          "ext_sp_per_hour": 1.87,
+          "elapsed_min": 14.8,
+          "ext_sp": 0.94,
+          "ext_sp_per_hour": 3.81,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -884,18 +884,18 @@
       "jclq_total": 229.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
-      "ext_fair_spread": -7.5,
+      "ext_fair_spread": -7.02,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.7255,
-      "ext_books_detail": "DK:-7.5/FD:-7.5/BR:-6.5/HR:-7.5",
-      "ext_spread_move": 0.55,
+      "ext_home_win_prob": 0.7164,
+      "ext_books_detail": "DK:-7.5/FD:-7.5/BR:-6.5/HR:-7.0",
+      "ext_spread_move": 1.03,
       "ext_fair_total": 223.33,
       "ext_total_move": 2.1,
       "ext_n_books": 5,
-      "ext_book_std": 0.19,
+      "ext_book_std": 0.24,
       "blind_margin": 5.63,
       "blind_total": 224.03,
-      "best_unslashed_rfsf_edge": 0.0,
+      "best_unslashed_rfsf_edge": 0.48,
       "best_unslashed_dxf_edge": 6.17,
       "injury_summary": "客Δ-0.1(Darryn Peterson(Out, L8均18分, -0.1分)) / 主Δ-1.6(Landry Shamet(Out, L8均23分, -1.0分),Jalen Brunson(主力GTD盲窗, 若休-2.2分))",
       "fund_summary": "7-23(Net-6.2,L8:2-6/-8.3) @ 15-14(Net+2.1,L8:3-5/-1.8)",
@@ -907,31 +907,31 @@
         "主:Landry Shamet": "OUT(-1.0分)",
         "主:Miles McBride": "OLD_OUT(连休5场)"
       },
-      "market_diagnosis": "美盘较初盘动+0.6 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
+      "market_diagnosis": "美盘较初盘动+1.0 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     },
     "20261223-310": {
       "mk": "20261223-310",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": -0.17,
           "ext_sp_per_hour": -0.06,
           "ext_tot": -0.09,
           "ext_tot_per_hour": -0.03
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.04,
           "ext_tot": -0.09,
-          "ext_tot_per_hour": -0.1
+          "ext_tot_per_hour": -0.09
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.16,
-          "ext_tot": -0.09,
-          "ext_tot_per_hour": -0.37
+          "ext_tot": -0.06,
+          "ext_tot_per_hour": -0.24
         }
       },
       "official_id": null,
@@ -997,21 +997,21 @@
       "mk": "20261223-311",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": -0.08,
           "ext_sp_per_hour": -0.03,
           "ext_tot": 0.11,
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.06,
           "ext_tot_per_hour": 0.06
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1083,23 +1083,23 @@
       "mk": "20261223-312",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 179.8,
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 59.8,
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.7,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.16,
+          "elapsed_min": 14.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1140,15 +1140,15 @@
       "jclq_total": 219.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
-      "ext_fair_spread": 11.38,
+      "ext_fair_spread": 11.34,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.1759,
-      "ext_books_detail": "DK:+11.5/FD:+11.5/BR:+11.5/MGM:+11.5",
-      "ext_spread_move": -0.04,
+      "ext_books_detail": "DK:+11.5/FD:+11.5/BR:+11.5/HR:+11.5",
+      "ext_spread_move": -0.08,
       "ext_fair_total": 216.5,
       "ext_total_move": -2.11,
-      "ext_n_books": 6,
-      "ext_book_std": 0.15,
+      "ext_n_books": 5,
+      "ext_book_std": 0.11,
       "blind_margin": -10.66,
       "blind_total": 215.2,
       "best_unslashed_rfsf_edge": 0.0,
@@ -1162,27 +1162,27 @@
         "主:Day'Ron Sharpe": "GTD(若休-1.5分)",
         "主:Nolan Traore": "OLD_OUT(连休14场)"
       },
-      "market_diagnosis": "差 0.9 分，但体彩已压低水(1.65)提前设防"
+      "market_diagnosis": "差 0.8 分，但体彩已压低水(1.65)提前设防"
     },
     "20261223-313": {
       "mk": "20261223-313",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.13,
           "ext_sp_per_hour": 0.04,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.05,
           "ext_sp_per_hour": 0.05,
           "ext_tot": -0.01,
           "ext_tot_per_hour": -0.01
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1259,23 +1259,23 @@
       "mk": "20261223-314",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.08,
           "ext_tot": -0.11,
-          "ext_tot_per_hour": -0.12
+          "ext_tot_per_hour": -0.11
         },
         "15": {
-          "elapsed_min": 14.7,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 14.8,
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.32,
           "ext_tot": -0.11,
           "ext_tot_per_hour": -0.45
         }
@@ -1348,23 +1348,23 @@
       "mk": "20261223-315",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": -0.08,
-          "ext_sp_per_hour": -0.33,
+          "ext_sp_per_hour": -0.32,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1440,23 +1440,23 @@
       "mk": "20261223-316",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
           "ext_tot": 0.14,
           "ext_tot_per_hour": 0.05
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.08,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.03
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.33,
+          "ext_sp_per_hour": 0.32,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1533,25 +1533,25 @@
       "mk": "20261223-317",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.3,
           "ext_tot_per_hour": -0.1
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.14,
-          "ext_sp_per_hour": -0.15,
+          "ext_sp_per_hour": -0.14,
           "ext_tot": -0.47,
-          "ext_tot_per_hour": -0.5
+          "ext_tot_per_hour": -0.47
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.08,
-          "ext_tot_per_hour": -0.33
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1622,21 +1622,21 @@
       "mk": "20261223-318",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": -0.53,
           "ext_sp_per_hour": -0.18,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.17,
-          "ext_sp_per_hour": -0.18,
+          "ext_sp_per_hour": -0.17,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1706,21 +1706,21 @@
       "mk": "20261223-319",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
           "ext_tot": -0.28,
-          "ext_tot_per_hour": -0.1
+          "ext_tot_per_hour": -0.09
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.01,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.02,
           "ext_tot_per_hour": 0.02
         },
         "15": {
-          "elapsed_min": 14.7,
+          "elapsed_min": 14.8,
           "ext_sp": -0.05,
           "ext_sp_per_hour": -0.2,
           "ext_tot": 0.11,
@@ -1797,5 +1797,5 @@
     "official": 0,
     "external_spread": 15
   },
-  "last_final_digest_date": "2026-12-22"
+  "last_final_digest_date": "2026-12-23"
 }
