@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 12:30:00 CST",
+  "scan_time_cst": "2026-12-23 12:40:00 CST",
   "last_data_refresh_et": "2026-12-22",
   "jclq_source": "cpbao.com",
   "n_on_sale": 19,
@@ -66,10 +66,10 @@
         "line": 10.5,
         "sp": 1.7,
         "curr_vs_ext": "竞彩 马刺-10.5(主+10.5)@1.70 vs 美盘 马刺-11.4(主+11.4)",
-        "current_edge_pts": 0.94,
+        "current_edge_pts": 0.92,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.06,
-        "progress_pct": 47,
+        "shortfall_pts": 1.08,
+        "progress_pct": 46,
         "us_target_line": 12.5,
         "jclq_target_line": 8.5,
         "trigger_us": "美盘看好客队走强至 马刺-12.5(主+12.5) 及更深",
@@ -182,8 +182,8 @@
         "pick_code": "SF_AWAY",
         "pick_label": "马刺胜(客)",
         "sp": 1.05,
-        "true_win_prob": 0.7992,
-        "ev": -0.1608,
+        "true_win_prob": 0.7989,
+        "ev": -0.1611,
         "button_guide": "`周三312` 马刺@篮网 → 点**【左键 · 主负(客胜) 1.05】**",
         "reason": "25-7(Net+8.6,L8:6-2/+5.7) @ 11-18(Net-5.0,L8:5-3/+2.1)"
       },
@@ -225,11 +225,11 @@
         "leg2_league": "NBA",
         "leg2_matchup": "马刺@篮网",
         "leg2_label": "SF(独赢不让分) 马刺胜(客) @1.05",
-        "leg2_win_prob": 0.7992,
+        "leg2_win_prob": 0.7989,
         "leg2_reason": "25-7(Net+8.6,L8:6-2/+5.7) @ 11-18(Net-5.0,L8:5-3/+2.1)",
         "leg2_button": "`周三312` 马刺@篮网 → 点**【左键 · 主负(客胜) 1.05】**",
         "combined_odds": 1.869,
-        "joint_prob": 0.4418,
+        "joint_prob": 0.4416,
         "payout_50": 93.45,
         "payout_100": 186.9
       },
@@ -601,7 +601,7 @@
       "ext_fair_total": 207.42,
       "ext_total_move": 2.65,
       "ext_n_books": 6,
-      "ext_book_std": 0.21,
+      "ext_book_std": 0.2,
       "blind_margin": 4.97,
       "blind_total": 208.2,
       "best_unslashed_rfsf_edge": 0.41,
@@ -620,12 +620,19 @@
     "20261223-306": {
       "mk": "20261223-306",
       "moves_minutes": {
+        "60": {
+          "elapsed_min": 59.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 1.13,
+          "ext_tot_per_hour": 1.13
+        },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": -0.02,
           "ext_sp_per_hour": -0.06,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.28,
+          "ext_tot_per_hour": -0.85
         }
       },
       "official_id": null,
@@ -638,18 +645,18 @@
       "sf_home_sp": 2.48,
       "sf_away_sp": 1.29,
       "sfc_sp_map": {
-        "客胜1-5": 4.1,
-        "客胜6-10": 3.75,
-        "客胜11-15": 5.4,
-        "客胜16-20": 8.0,
-        "客胜21-25": 12.0,
-        "客胜26+": 14.0,
-        "主胜1-5": 5.6,
-        "主胜6-10": 6.0,
-        "主胜11-15": 13.0,
-        "主胜16-20": 21.0,
-        "主胜21-25": 38.0,
-        "主胜26+": 44.0
+        "客胜1-5": 4.3,
+        "客胜6-10": 3.65,
+        "客胜11-15": 5.0,
+        "客胜16-20": 7.2,
+        "客胜21-25": 10.5,
+        "客胜26+": 12.0,
+        "主胜1-5": 6.2,
+        "主胜6-10": 6.5,
+        "主胜11-15": 15.0,
+        "主胜16-20": 23.0,
+        "主胜21-25": 42.0,
+        "主胜26+": 48.0
       },
       "code": "周三306",
       "league": "NBA",
@@ -659,8 +666,8 @@
       "open_jclq_spread": 4.5,
       "open_jclq_total": 225.5,
       "jclq_spread": 5.5,
-      "rfsf_away_sp": 1.65,
-      "rfsf_home_sp": 1.75,
+      "rfsf_away_sp": 1.7,
+      "rfsf_home_sp": 1.7,
       "jclq_total": 225.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
@@ -669,13 +676,13 @@
       "ext_home_win_prob": 0.253,
       "ext_books_detail": "DK:+7.5/FD:+7.5/BR:+7.5/MGM:+7.5",
       "ext_spread_move": 0.0,
-      "ext_fair_total": 227.36,
-      "ext_total_move": 1.41,
+      "ext_fair_total": 227.08,
+      "ext_total_move": 1.13,
       "ext_n_books": 6,
       "ext_book_std": 0.19,
       "blind_margin": -2.07,
       "blind_total": 222.43,
-      "best_unslashed_rfsf_edge": 0.0,
+      "best_unslashed_rfsf_edge": 2.0,
       "best_unslashed_dxf_edge": 0.0,
       "injury_summary": "客Δ-0.0(Peyton Watson(主力GTD盲窗, 若休-0.0分),Jaylon Tyson(主力GTD盲窗, 若休-0.0分)) / 主老伤已消化(1人)",
       "fund_summary": "13-17(Net-2.2,L8:3-5/-6.9) @ 10-19(Net-5.3,L8:3-5/-4.6)",
@@ -692,8 +699,8 @@
       "moves_minutes": {
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.06,
+          "ext_sp": -0.02,
+          "ext_sp_per_hour": -0.06,
           "ext_tot": -0.11,
           "ext_tot_per_hour": -0.33
         }
@@ -734,19 +741,19 @@
       "jclq_total": 219.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -1.48,
+      "ext_fair_spread": -1.5,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.5257,
+      "ext_home_win_prob": 0.5245,
       "ext_books_detail": "DK:-1.5/FD:-1.5/BR:-1.5/MGM:-1.5",
-      "ext_spread_move": 0.47,
-      "ext_fair_total": 217.47,
-      "ext_total_move": 0.24,
+      "ext_spread_move": 0.45,
+      "ext_fair_total": 217.39,
+      "ext_total_move": 0.16,
       "ext_n_books": 6,
       "ext_book_std": 0.05,
       "blind_margin": 0.14,
       "blind_total": 219.1,
-      "best_unslashed_rfsf_edge": 0.02,
-      "best_unslashed_dxf_edge": 2.03,
+      "best_unslashed_rfsf_edge": 0.0,
+      "best_unslashed_dxf_edge": 2.11,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.7(Aaron Wiggins(Out, L8均21分, -0.8分))",
       "fund_summary": "16-12(Net+4.5,L8:3-5/-2.3) @ 17-11(Net+1.2,L8:4-4/-3.4)",
       "flash_news": [],
@@ -771,10 +778,10 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.12,
-          "ext_sp_per_hour": 0.36,
-          "ext_tot": -1.33,
-          "ext_tot_per_hour": -4.04
+          "ext_sp": 0.07,
+          "ext_sp_per_hour": 0.21,
+          "ext_tot": 0.31,
+          "ext_tot_per_hour": 0.94
         }
       },
       "official_id": null,
@@ -930,8 +937,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.17,
-          "ext_tot_per_hour": -0.52
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1005,10 +1012,10 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.39,
-          "ext_sp_per_hour": 1.18,
-          "ext_tot": 0.17,
-          "ext_tot_per_hour": 0.52
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1077,15 +1084,15 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.04,
+          "ext_sp": -0.06,
+          "ext_sp_per_hour": -0.06,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.12,
+          "ext_sp": -0.06,
+          "ext_sp_per_hour": -0.18,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1126,18 +1133,18 @@
       "jclq_total": 216.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": 11.44,
+      "ext_fair_spread": 11.42,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.167,
-      "ext_books_detail": "DK:+11.5/FD:+11.5/BR:+10.5/MGM:+11.5",
-      "ext_spread_move": 0.02,
+      "ext_books_detail": "DK:+11.5/FD:+11.5/MGM:+11.5/HR:+11.5",
+      "ext_spread_move": 0.0,
       "ext_fair_total": 216.14,
       "ext_total_move": -2.47,
-      "ext_n_books": 6,
-      "ext_book_std": 0.49,
+      "ext_n_books": 5,
+      "ext_book_std": 0.12,
       "blind_margin": -10.68,
       "blind_total": 215.02,
-      "best_unslashed_rfsf_edge": 0.94,
+      "best_unslashed_rfsf_edge": 0.92,
       "best_unslashed_dxf_edge": 0.36,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.5(Day'Ron Sharpe(主力GTD盲窗, 若休-1.5分))",
       "fund_summary": "25-7(Net+8.6,L8:6-2/+5.7) @ 11-18(Net-5.0,L8:5-3/+2.1)",
@@ -1157,8 +1164,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.18
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1171,18 +1178,18 @@
       "sf_home_sp": 1.33,
       "sf_away_sp": 2.34,
       "sfc_sp_map": {
-        "客胜1-5": 5.7,
+        "客胜1-5": 5.75,
         "客胜6-10": 6.0,
         "客胜11-15": 13.0,
         "客胜16-20": 22.0,
         "客胜21-25": 36.0,
         "客胜26+": 42.0,
-        "主胜1-5": 4.1,
-        "主胜6-10": 3.8,
+        "主胜1-5": 4.15,
+        "主胜6-10": 4.1,
         "主胜11-15": 5.6,
         "主胜16-20": 8.0,
         "主胜21-25": 11.0,
-        "主胜26+": 13.0
+        "主胜26+": 10.0
       },
       "code": "周三313",
       "league": "NBA",
@@ -1232,10 +1239,10 @@
       "moves_minutes": {
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.06,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.09
         }
       },
       "official_id": null,
@@ -1316,8 +1323,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -1.14,
-          "ext_tot_per_hour": -3.46
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1478,8 +1485,8 @@
       "moves_minutes": {
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.24,
           "ext_tot": 0.71,
           "ext_tot_per_hour": 2.15
         }
@@ -1555,8 +1562,8 @@
           "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.39,
-          "ext_tot_per_hour": -0.39
+          "ext_tot": -0.25,
+          "ext_tot_per_hour": -0.25
         },
         "15": {
           "elapsed_min": 19.8,
@@ -1580,11 +1587,11 @@
         "客胜6-10": 5.8,
         "客胜11-15": 12.0,
         "客胜16-20": 20.0,
-        "客胜21-25": 36.0,
+        "客胜21-25": 28.0,
         "客胜26+": 30.0,
         "主胜1-5": 4.05,
-        "主胜6-10": 3.85,
-        "主胜11-15": 5.6,
+        "主胜6-10": 3.95,
+        "主胜11-15": 5.65,
         "主胜16-20": 8.4,
         "主胜21-25": 13.0,
         "主胜26+": 15.0
