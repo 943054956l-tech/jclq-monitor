@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 16:50:00 CST",
+  "scan_time_cst": "2026-12-23 17:00:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 18,
@@ -486,10 +486,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.1,
+          "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
-          "ext_tot": 0.23,
-          "ext_tot_per_hour": 0.08
+          "ext_tot": 0.09,
+          "ext_tot_per_hour": 0.03
         },
         "60": {
           "elapsed_min": 59.8,
@@ -571,8 +571,8 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.01,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.31,
           "ext_tot_per_hour": 0.1
         },
@@ -657,8 +657,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.97,
-          "ext_tot_per_hour": 0.32
+          "ext_tot": 0.66,
+          "ext_tot_per_hour": 0.22
         },
         "60": {
           "elapsed_min": 59.8,
@@ -741,8 +741,8 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.01,
           "ext_tot": 0.12,
           "ext_tot_per_hour": 0.04
         },
@@ -912,10 +912,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.31,
-          "ext_tot_per_hour": 0.1
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.01,
+          "ext_tot": 0.23,
+          "ext_tot_per_hour": 0.08
         },
         "60": {
           "elapsed_min": 59.8,
@@ -926,8 +926,8 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.12,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1082,10 +1082,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": -0.02,
-          "ext_sp_per_hour": -0.01,
-          "ext_tot": 0.36,
-          "ext_tot_per_hour": 0.12
+          "ext_sp": 0.04,
+          "ext_sp_per_hour": 0.01,
+          "ext_tot": 0.28,
+          "ext_tot_per_hour": 0.09
         },
         "60": {
           "elapsed_min": 59.8,
@@ -1167,15 +1167,15 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": -0.1,
-          "ext_sp_per_hour": -0.03,
+          "ext_sp": -0.15,
+          "ext_sp_per_hour": -0.05,
           "ext_tot": 0.56,
           "ext_tot_per_hour": 0.19
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.02,
-          "ext_sp_per_hour": -0.02,
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.02,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -1534,13 +1534,13 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.01,
-          "ext_tot": 0.28,
-          "ext_tot_per_hour": 0.09
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.02,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -1582,9 +1582,9 @@
       "b2b_tag": "客B2B",
       "open_jclq_spread": 7.5,
       "open_jclq_total": 226.5,
-      "jclq_spread": 6.5,
-      "rfsf_away_sp": 1.6,
-      "rfsf_home_sp": 1.81,
+      "jclq_spread": 7.5,
+      "rfsf_away_sp": 1.65,
+      "rfsf_home_sp": 1.75,
       "jclq_total": 227.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
@@ -1599,7 +1599,7 @@
       "ext_book_std": 0.12,
       "blind_margin": -10.36,
       "blind_total": 228.56,
-      "best_unslashed_rfsf_edge": 0.9,
+      "best_unslashed_rfsf_edge": 1.9,
       "best_unslashed_dxf_edge": 1.28,
       "injury_summary": "客Δ-0.7(Kyrie Irving(Out, L8均15分, -0.7分)) / 主Δ-0.2(Keegan Murray(Out, L8均14分, -0.0分),Leaky Black(Doubtful, L8均15分, -0.0分),Domantas Sabonis(主力GTD盲窗, 若休-0.5分))",
       "fund_summary": "17-11(Net+2.7,L8:5-3/+9.7) @ 4-24(Net-12.1,L8:2-6/-9.0)",
@@ -1614,7 +1614,7 @@
         "主:Keegan Murray": "OUT(-0.0分)",
         "主:Leaky Black": "OUT(-0.0分)"
       },
-      "market_diagnosis": "[客B2B] 竞彩初+7.5→现+6.5 ｜ 差 0.9 分，但体彩已压低水(1.60)提前设防"
+      "market_diagnosis": "[客B2B] 美盘先行变盘体彩滞后 1.9 分(主队受让/浅让偏优)"
     },
     "20261223-318": {
       "mk": "20261223-318",
@@ -1707,13 +1707,13 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 1.47,
-          "ext_tot_per_hour": 0.49
+          "ext_tot": 1.41,
+          "ext_tot_per_hour": 0.47
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.14,
-          "ext_sp_per_hour": -0.14,
+          "ext_sp": -0.08,
+          "ext_sp_per_hour": -0.08,
           "ext_tot": 1.27,
           "ext_tot_per_hour": 1.27
         },
