@@ -263,6 +263,27 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-23 21:25:00 CST",
+      "legs": [
+        {
+          "mk": "20261223-310",
+          "league": "NBA",
+          "away_abbr": "CHI",
+          "home_abbr": "MIA",
+          "tipoff_utc": "2026-12-24T00:30:00+00:00",
+          "event_id": null,
+          "matchup": "公牛@热火",
+          "code": "周三310",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 239.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
