@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 17:20:00 CST",
+  "scan_time_cst": "2026-12-23 17:30:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 18,
@@ -490,8 +490,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
-          "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.05
+          "ext_tot": 0.11,
+          "ext_tot_per_hour": 0.04
         },
         "60": {
           "elapsed_min": 59.8,
@@ -504,8 +504,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.24
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -626,9 +626,9 @@
       "jclq_spread": 6.5,
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
-      "jclq_total": 227.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "jclq_total": 228.5,
+      "dxf_over_sp": 1.7,
+      "dxf_under_sp": 1.7,
       "ext_fair_spread": 7.54,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.254,
@@ -641,7 +641,7 @@
       "blind_margin": -3.69,
       "blind_total": 222.93,
       "best_unslashed_rfsf_edge": 0.0,
-      "best_unslashed_dxf_edge": 0.11,
+      "best_unslashed_dxf_edge": 1.11,
       "injury_summary": "客Δ-0.0(Peyton Watson(主力GTD盲窗, 若休-0.0分),Jaylon Tyson(主力GTD盲窗, 若休-0.0分)) / 主老伤已消化(1人)",
       "fund_summary": "13-17(Net-2.2,L8:3-5/-6.9) @ 11-19(Net-4.9,L8:4-4/-2.9)",
       "flash_news": [],
@@ -659,8 +659,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.44,
-          "ext_tot_per_hour": 0.15
+          "ext_tot": 0.29,
+          "ext_tot_per_hour": 0.1
         },
         "60": {
           "elapsed_min": 59.8,
@@ -745,8 +745,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.06,
-          "ext_tot_per_hour": 0.02
+          "ext_tot": -0.27,
+          "ext_tot_per_hour": -0.09
         },
         "60": {
           "elapsed_min": 59.8,
@@ -807,7 +807,7 @@
       "ext_fair_total": 216.56,
       "ext_total_move": -1.67,
       "ext_n_books": 6,
-      "ext_book_std": 0.15,
+      "ext_book_std": 0.17,
       "blind_margin": 9.96,
       "blind_total": 217.85,
       "best_unslashed_rfsf_edge": 0.0,
@@ -828,22 +828,22 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": -0.03,
-          "ext_sp_per_hour": -0.01,
+          "ext_sp": 0.04,
+          "ext_sp_per_hour": 0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.07,
+          "ext_sp_per_hour": 0.07,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.07,
+          "ext_sp_per_hour": 0.21,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -884,18 +884,18 @@
       "jclq_total": 225.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -8.16,
+      "ext_fair_spread": -8.09,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.7404,
-      "ext_books_detail": "DK:-8.5/FD:-8.5/BR:-7.5/MGM:-7.5",
-      "ext_spread_move": -0.11,
+      "ext_books_detail": "DK:-8.5/FD:-8.5/BR:-7.5/MGM:-8.5",
+      "ext_spread_move": -0.04,
       "ext_fair_total": 223.33,
       "ext_total_move": 2.1,
       "ext_n_books": 6,
-      "ext_book_std": 0.16,
+      "ext_book_std": 0.17,
       "blind_margin": 5.63,
       "blind_total": 224.03,
-      "best_unslashed_rfsf_edge": 0.34,
+      "best_unslashed_rfsf_edge": 0.41,
       "best_unslashed_dxf_edge": 2.17,
       "injury_summary": "客Δ-0.1(Darryn Peterson(Out, L8均18分, -0.1分)) / 主Δ-1.6(Landry Shamet(Out, L8均23分, -1.0分),Jalen Brunson(主力GTD盲窗, 若休-2.2分))",
       "fund_summary": "7-23(Net-6.2,L8:2-6/-8.3) @ 15-14(Net+2.1,L8:3-5/-1.8)",
@@ -1176,8 +1176,8 @@
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.02,
-          "ext_sp_per_hour": -0.02,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -1262,8 +1262,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.01,
-          "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.05
+          "ext_tot": 0.06,
+          "ext_tot_per_hour": 0.02
         },
         "60": {
           "elapsed_min": 59.8,
@@ -1407,8 +1407,8 @@
       "dxf_under_sp": 1.74,
       "ext_fair_spread": 10.36,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.1939,
-      "ext_books_detail": "DK:+10.5/FD:+10.5/BR:+10.5/MGM:+10.5",
+      "ext_home_win_prob": 0.195,
+      "ext_books_detail": "DK:+10.5/FD:+10.5/BR:+9.5/MGM:+10.5",
       "ext_spread_move": 0.45,
       "ext_fair_total": 228.5,
       "ext_total_move": -1.27,
@@ -1716,8 +1716,8 @@
           "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.14
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
