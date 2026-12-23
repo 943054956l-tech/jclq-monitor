@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-23 18:30:00 CST",
+  "scan_time_cst": "2026-12-23 18:40:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 18,
@@ -499,7 +499,7 @@
           "ext_tot_per_hour": 0.08
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -584,7 +584,7 @@
           "ext_tot_per_hour": 0.11
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -657,8 +657,8 @@
           "elapsed_min": 179.8,
           "ext_sp": -0.06,
           "ext_sp_per_hour": -0.02,
-          "ext_tot": 0.25,
-          "ext_tot_per_hour": 0.08
+          "ext_tot": 0.33,
+          "ext_tot_per_hour": 0.11
         },
         "60": {
           "elapsed_min": 59.8,
@@ -668,7 +668,7 @@
           "ext_tot_per_hour": 0.39
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -754,7 +754,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -839,9 +839,9 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
-          "ext_sp": 0.01,
-          "ext_sp_per_hour": 0.03,
+          "elapsed_min": 19.7,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -880,8 +880,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 226.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -7.96,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.7384,
@@ -925,7 +925,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -996,20 +996,20 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.22,
-          "ext_sp_per_hour": 0.07,
+          "ext_sp": 0.24,
+          "ext_sp_per_hour": 0.08,
           "ext_tot": -0.14,
           "ext_tot_per_hour": -0.05
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.04,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1095,7 +1095,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1180,7 +1180,7 @@
           "ext_tot_per_hour": 0.19
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1271,7 +1271,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1360,7 +1360,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1452,11 +1452,11 @@
           "ext_tot_per_hour": -0.05
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.06,
-          "ext_tot_per_hour": 0.18
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1545,9 +1545,9 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.06,
+          "elapsed_min": 19.7,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1634,11 +1634,11 @@
           "ext_tot_per_hour": -0.06
         },
         "15": {
-          "elapsed_min": 19.8,
-          "ext_sp": -0.41,
-          "ext_sp_per_hour": -1.24,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.18
+          "elapsed_min": 19.7,
+          "ext_sp": -0.37,
+          "ext_sp_per_hour": -1.12,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1679,7 +1679,7 @@
       "dxf_under_sp": 1.74,
       "ext_fair_spread": -4.79,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.6311,
+      "ext_home_win_prob": 0.6325,
       "ext_books_detail": "DK:-4.5/FD:-4.5/BR:-4.5/MGM:-4.5",
       "ext_spread_move": -0.74,
       "ext_fair_total": 233.44,
@@ -1718,7 +1718,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
