@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "alerts": [
+    {
+      "kind": "正式",
+      "sent_cst": "2026-12-23 12:10:00 CST",
+      "legs": [
+        {
+          "mk": "20261223-313",
+          "league": "NBA",
+          "away_abbr": "TOR",
+          "home_abbr": "MEM",
+          "tipoff_utc": "2026-12-24T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "猛龙@灰熊",
+          "code": "周三313",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 219.5,
+          "sp": 1.74
+        },
+        {
+          "mk": "20261223-314",
+          "league": "NBA",
+          "away_abbr": "OKC",
+          "home_abbr": "NO",
+          "tipoff_utc": "2026-12-24T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "雷霆@鹈鹕",
+          "code": "周三314",
+          "market": "SF",
+          "pick_code": "SF_HOME",
+          "line": 0.0,
+          "sp": 2.03
+        }
+      ],
+      "result": "待核"
+    }
+  ]
+}
