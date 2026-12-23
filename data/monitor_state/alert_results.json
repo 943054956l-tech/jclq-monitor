@@ -166,6 +166,27 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-23 17:10:00 CST",
+      "legs": [
+        {
+          "mk": "20261223-316",
+          "league": "NBA",
+          "away_abbr": "IND",
+          "home_abbr": "PHX",
+          "tipoff_utc": "2026-12-24T02:00:00+00:00",
+          "event_id": null,
+          "matchup": "步行者@太阳",
+          "code": "周三316",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 227.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
