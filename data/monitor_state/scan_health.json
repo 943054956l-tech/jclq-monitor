@@ -182,10 +182,26 @@
       "batch": "5",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "12:20:00",
+      "on_sale": 19,
+      "coverage": {
+        "official": 0,
+        "external_spread": 15
+      },
+      "status": "ok",
+      "mail": "accepted",
+      "run": "51068788027",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "5",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "12:10:00",
+    "time_cst": "12:20:00",
     "on_sale": 19,
     "coverage": {
       "official": 0,
