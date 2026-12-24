@@ -284,6 +284,61 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-24 13:20:00 CST",
+      "legs": [
+        {
+          "mk": "20261225-303",
+          "league": "NBA",
+          "away_abbr": "PHI",
+          "home_abbr": "LAL",
+          "tipoff_utc": "2026-12-25T22:00:00+00:00",
+          "event_id": null,
+          "matchup": "76人@湖人",
+          "code": "周五303",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 226.5,
+          "sp": 1.74
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "B首选",
+      "sent_cst": "2026-12-24 13:20:00 CST",
+      "legs": [
+        {
+          "mk": "20261225-302",
+          "league": "NBA",
+          "away_abbr": "MIA",
+          "home_abbr": "BOS",
+          "tipoff_utc": "2026-12-25T19:30:00+00:00",
+          "event_id": null,
+          "matchup": "热火@凯尔特人",
+          "code": "周五302",
+          "market": "SF",
+          "pick_code": "SF_HOME",
+          "sp": 1.29
+        },
+        {
+          "mk": "20261225-303",
+          "league": "NBA",
+          "away_abbr": "PHI",
+          "home_abbr": "LAL",
+          "tipoff_utc": "2026-12-25T22:00:00+00:00",
+          "event_id": null,
+          "matchup": "76人@湖人",
+          "code": "周五303",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 226.5,
+          "sp": 1.74
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
