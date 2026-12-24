@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 17:20:00 CST",
+  "scan_time_cst": "2026-12-24 17:30:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -43,8 +43,8 @@
         "pick_code": "DXF_UNDER",
         "pick_label": "小215.5",
         "line": 215.5,
-        "sp": 1.78,
-        "curr_vs_ext": "竞彩小215.5@1.78 vs 美盘214.6",
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩小215.5@1.70 vs 美盘214.6",
         "current_edge_pts": 0.92,
         "req_edge_pts": 2.5,
         "shortfall_pts": 1.58,
@@ -55,7 +55,7 @@
         "trigger_jclq": "竞彩总分升至 ≥ 217.5(SP≥1.70)",
         "trigger_formula": "① 美盘总分降至 ≤ 213.0；或 ② 竞彩总分升至 ≥ 217.5(SP≥1.70)",
         "catalyst_note": "盲测基本面强支撑(+3.3分)",
-        "button_guide": "`周五301` 马刺@尼克斯 → 点**【小分 1.78】**（总分<215.5）"
+        "button_guide": "`周五301` 马刺@尼克斯 → 点**【小分 1.70】**（总分<215.5）"
       },
       {
         "key": "周五302:DXF_UNDER",
@@ -167,29 +167,17 @@
   },
   "must_bet": {
     "verdict": "MUST_BET_SAFE_PICK",
-    "signature": "PARLAY_2X1:周五301:DXF_UNDER:215.5:1.78|周五305:RFSF_HOME:3.5:1.75",
+    "signature": "PARLAY_2X1:周五302:DXF_UNDER:228.5:1.78|周五305:RFSF_HOME:3.5:1.75",
     "mode": "PARLAY_2X1",
     "effective_odds": 3.115,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.27526,
-    "ev": -0.14257,
-    "summary": "MustBet应急最优二串一(DXF+RFSF) | 零红队禁区 | 联合赔率3.12x | 联合胜率27.5% | EV=-14.26%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五301` 马刺@尼克斯 → 点**【小分 1.78】**（总分<215.5） ＋ `周五305` 掘金@勇士 → 点**【右键 · 让分主胜 1.75】**（即主队勇士+3.5(主)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `311.50 元`（回报 `3.12` 倍，差1分钱即点反！）**",
-    "clv_redline": "周五301小215.5：停售前若外围升破216.0或竞彩跌破214.0撤单；周五305勇士+3.5(主)：停售前若外围向反向移动>=1.5分撤单",
+    "joint_prob": 0.27159,
+    "ev": -0.15399,
+    "summary": "MustBet应急最优二串一(RFSF+DXF) | 零红队禁区 | 联合赔率3.12x | 联合胜率27.2% | EV=-15.40%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五305` 掘金@勇士 → 点**【右键 · 让分主胜 1.75】**（即主队勇士+3.5(主)） ＋ `周五302` 热火@凯尔特人 → 点**【小分 1.78】**（总分<228.5） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `311.50 元`（回报 `3.12` 倍，差1分钱即点反！）**",
+    "clv_redline": "周五305勇士+3.5(主)：停售前若外围向反向移动>=1.5分撤单；周五302小228.5：停售前若外围升破229.0或竞彩跌破227.0撤单",
     "legs": [
-      {
-        "code": "周五301",
-        "matchup": "马刺@尼克斯",
-        "market": "DXF",
-        "pick_code": "DXF_UNDER",
-        "line": 215.5,
-        "pick_label": "小215.5",
-        "sp": 1.78,
-        "prob": 0.5358,
-        "ev": -0.0463,
-        "ext_edge": 0.92
-      },
       {
         "code": "周五305",
         "matchup": "掘金@勇士",
@@ -201,6 +189,18 @@
         "prob": 0.5137,
         "ev": -0.1009,
         "ext_edge": 0.59
+      },
+      {
+        "code": "周五302",
+        "matchup": "热火@凯尔特人",
+        "market": "DXF",
+        "pick_code": "DXF_UNDER",
+        "line": 228.5,
+        "pick_label": "小228.5",
+        "sp": 1.78,
+        "prob": 0.5287,
+        "ev": -0.059,
+        "ext_edge": 0.89
       }
     ]
   },
@@ -210,22 +210,22 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.47,
-          "ext_sp_per_hour": 0.16,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.08,
+          "ext_tot_per_hour": 0.03
         },
         "60": {
           "elapsed_min": 59.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.08
+          "ext_tot": 0.05,
+          "ext_tot_per_hour": 0.05
         },
         "15": {
           "elapsed_min": 19.9,
-          "ext_sp": 0.13,
-          "ext_sp_per_hour": 0.39,
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.24,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -264,8 +264,8 @@
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
       "jclq_total": 215.5,
-      "dxf_over_sp": 1.62,
-      "dxf_under_sp": 1.78,
+      "dxf_over_sp": 1.7,
+      "dxf_under_sp": 1.7,
       "ext_fair_spread": 4.3,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.3721,
@@ -304,8 +304,8 @@
           "elapsed_min": 59.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.06
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.9,
@@ -551,10 +551,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.37,
-          "ext_sp_per_hour": 0.12,
-          "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.05
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.03,
+          "ext_tot": 0.03,
+          "ext_tot_per_hour": 0.01
         },
         "60": {
           "elapsed_min": 59.9,
