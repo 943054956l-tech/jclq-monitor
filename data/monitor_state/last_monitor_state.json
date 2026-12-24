@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 18:40:00 CST",
+  "scan_time_cst": "2026-12-24 18:50:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -224,10 +224,10 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.08,
-          "ext_sp_per_hour": -0.24,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.09
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -461,10 +461,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.9,
-          "ext_sp": -0.87,
-          "ext_sp_per_hour": -0.29,
-          "ext_tot": -0.22,
-          "ext_tot_per_hour": -0.07
+          "ext_sp": -0.31,
+          "ext_sp_per_hour": -0.1,
+          "ext_tot": -0.39,
+          "ext_tot_per_hour": -0.13
         },
         "60": {
           "elapsed_min": 59.9,
@@ -475,10 +475,10 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.09,
-          "ext_sp_per_hour": 0.27,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.09
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -512,8 +512,8 @@
       "open_jclq_spread": -3.5,
       "open_jclq_total": 226.5,
       "jclq_spread": -5.5,
-      "rfsf_away_sp": 1.7,
-      "rfsf_home_sp": 1.7,
+      "rfsf_away_sp": 1.75,
+      "rfsf_home_sp": 1.65,
       "jclq_total": 226.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
