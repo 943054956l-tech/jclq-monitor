@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 16:10:00 CST",
+  "scan_time_cst": "2026-12-24 16:20:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -45,10 +45,10 @@
         "line": 215.5,
         "sp": 1.78,
         "curr_vs_ext": "竞彩小215.5@1.78 vs 美盘214.5",
-        "current_edge_pts": 0.97,
+        "current_edge_pts": 1.0,
         "req_edge_pts": 2.5,
-        "shortfall_pts": 1.53,
-        "progress_pct": 39,
+        "shortfall_pts": 1.5,
+        "progress_pct": 40,
         "us_target_line": 213.0,
         "jclq_target_line": 217.5,
         "trigger_us": "美盘总分降至 ≤ 213.0",
@@ -172,9 +172,9 @@
     "effective_odds": 3.115,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.27892,
-    "ev": -0.13116,
-    "summary": "MustBet应急最优二串一(DXF+RFSF) | 零红队禁区 | 联合赔率3.12x | 联合胜率27.9% | EV=-13.12%",
+    "joint_prob": 0.27915,
+    "ev": -0.13045,
+    "summary": "MustBet应急最优二串一(DXF+RFSF) | 零红队禁区 | 联合赔率3.12x | 联合胜率27.9% | EV=-13.05%",
     "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五301` 马刺@尼克斯 → 点**【小分 1.78】**（总分<215.5） ＋ `周五305` 掘金@勇士 → 点**【右键 · 让分主胜 1.75】**（即主队勇士+3.5(主)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `311.50 元`（回报 `3.12` 倍，差1分钱即点反！）**",
     "clv_redline": "周五301小215.5：停售前若外围升破216.0或竞彩跌破214.0撤单；周五305勇士+3.5(主)：停售前若外围向反向移动>=1.5分撤单",
     "legs": [
@@ -186,9 +186,9 @@
         "line": 215.5,
         "pick_label": "小215.5",
         "sp": 1.78,
-        "prob": 0.5388,
-        "ev": -0.0409,
-        "ext_edge": 0.97
+        "prob": 0.5393,
+        "ev": -0.0401,
+        "ext_edge": 1.0
       },
       {
         "code": "周五305",
@@ -212,22 +212,22 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.51,
           "ext_sp_per_hour": 0.17,
-          "ext_tot": -0.14,
-          "ext_tot_per_hour": -0.05
+          "ext_tot": -0.08,
+          "ext_tot_per_hour": -0.03
         },
         "60": {
           "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.03
         },
         "15": {
           "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.09
         }
       },
       "official_id": null,
@@ -237,8 +237,8 @@
       "home_abbr": "NY",
       "away_abbr": "SA",
       "single_allowed_markets": [],
-      "sf_home_sp": 2.06,
-      "sf_away_sp": 1.44,
+      "sf_home_sp": 2.15,
+      "sf_away_sp": 1.4,
       "sfc_sp_map": {
         "客胜1-5": 3.9,
         "客胜6-10": 3.95,
@@ -271,14 +271,14 @@
       "ext_home_win_prob": 0.3749,
       "ext_books_detail": "DK:+4.5/FD:+4.5/BR:+4.5/MGM:+4.5",
       "ext_spread_move": 3.13,
-      "ext_fair_total": 214.53,
-      "ext_total_move": -13.8,
+      "ext_fair_total": 214.5,
+      "ext_total_move": -13.83,
       "ext_n_books": 6,
       "ext_book_std": 0.23,
       "blind_margin": -5.03,
       "blind_total": 211.9,
       "best_unslashed_rfsf_edge": 0.2,
-      "best_unslashed_dxf_edge": 0.97,
+      "best_unslashed_dxf_edge": 1.0,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.9(Landry Shamet(Out, L8均23分, -1.0分))",
       "fund_summary": "25-7(Net+8.6,L8:6-2/+5.7) @ 15-14(Net+2.1,L8:3-5/-1.8)",
       "flash_news": [],
@@ -302,10 +302,10 @@
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.06,
-          "ext_sp_per_hour": -0.06,
-          "ext_tot": -0.08,
-          "ext_tot_per_hour": -0.08
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.9,
@@ -375,10 +375,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 1.43,
-          "ext_sp_per_hour": 0.48,
-          "ext_tot": -1.64,
-          "ext_tot_per_hour": -0.55
+          "ext_sp": 0.17,
+          "ext_sp_per_hour": 0.06,
+          "ext_tot": -0.05,
+          "ext_tot_per_hour": -0.02
         },
         "60": {
           "elapsed_min": 59.8,
@@ -475,10 +475,10 @@
         },
         "15": {
           "elapsed_min": 19.9,
-          "ext_sp": -0.1,
-          "ext_sp_per_hour": -0.3,
-          "ext_tot": -0.28,
-          "ext_tot_per_hour": -0.85
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.33,
+          "ext_tot_per_hour": -1.0
         }
       },
       "official_id": null,
@@ -551,15 +551,15 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 1.04,
-          "ext_sp_per_hour": 0.35,
-          "ext_tot": 0.39,
-          "ext_tot_per_hour": 0.13
+          "ext_sp": 1.1,
+          "ext_sp_per_hour": 0.37,
+          "ext_tot": 0.25,
+          "ext_tot_per_hour": 0.08
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.15,
-          "ext_sp_per_hour": 0.15,
+          "ext_sp": 0.1,
+          "ext_sp_per_hour": 0.1,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
