@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 19:40:00 CST",
+  "scan_time_cst": "2026-12-24 19:50:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -461,7 +461,7 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.9,
-          "ext_sp": -0.08,
+          "ext_sp": -0.1,
           "ext_sp_per_hour": -0.03,
           "ext_tot": -0.08,
           "ext_tot_per_hour": -0.03
