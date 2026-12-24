@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 21:40:00 CST",
+  "scan_time_cst": "2026-12-24 21:50:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -216,14 +216,14 @@
           "ext_tot_per_hour": -0.01
         },
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 60.9,
           "ext_sp": 0.1,
           "ext_sp_per_hour": 0.1,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.03
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 15.8,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.08,
           "ext_tot": 0.0,
@@ -301,16 +301,16 @@
           "ext_tot_per_hour": -0.06
         },
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 60.9,
           "ext_sp": -0.02,
           "ext_sp_per_hour": -0.02,
           "ext_tot": -0.17,
           "ext_tot_per_hour": -0.17
         },
         "15": {
-          "elapsed_min": 14.8,
-          "ext_sp": -0.02,
-          "ext_sp_per_hour": -0.08,
+          "elapsed_min": 15.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -381,16 +381,16 @@
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 60.9,
           "ext_sp": -0.17,
           "ext_sp_per_hour": -0.17,
           "ext_tot": -0.05,
           "ext_tot_per_hour": -0.05
         },
         "15": {
-          "elapsed_min": 14.8,
-          "ext_sp": -0.17,
-          "ext_sp_per_hour": -0.69,
+          "elapsed_min": 15.8,
+          "ext_sp": -0.11,
+          "ext_sp_per_hour": -0.42,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -461,24 +461,24 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.12,
-          "ext_sp_per_hour": 0.04,
-          "ext_tot": 0.03,
-          "ext_tot_per_hour": 0.01
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.03,
+          "ext_tot": 0.11,
+          "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 59.8,
-          "ext_sp": 0.12,
-          "ext_sp_per_hour": 0.12,
-          "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.08
+          "elapsed_min": 60.9,
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.08,
+          "ext_tot": 0.16,
+          "ext_tot_per_hour": 0.16
         },
         "15": {
-          "elapsed_min": 14.8,
-          "ext_sp": 0.1,
-          "ext_sp_per_hour": 0.41,
-          "ext_tot": 0.11,
-          "ext_tot_per_hour": 0.45
+          "elapsed_min": 15.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.19,
+          "ext_tot_per_hour": 0.72
         }
       },
       "official_id": null,
@@ -517,19 +517,19 @@
       "jclq_total": 226.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
-      "ext_fair_spread": -5.05,
+      "ext_fair_spread": -5.09,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.6501,
-      "ext_books_detail": "DK:-5.5/FD:-5.5/BR:-5.5/HR:-5.5",
-      "ext_spread_move": -9.55,
-      "ext_fair_total": 225.75,
-      "ext_total_move": -7.75,
+      "ext_books_detail": "DK:-5.5/FD:-5.5/BR:-4.5/HR:-5.5",
+      "ext_spread_move": -9.59,
+      "ext_fair_total": 225.83,
+      "ext_total_move": -7.67,
       "ext_n_books": 5,
-      "ext_book_std": 0.16,
+      "ext_book_std": 0.11,
       "blind_margin": 4.02,
       "blind_total": 224.51,
-      "best_unslashed_rfsf_edge": 1.45,
-      "best_unslashed_dxf_edge": 0.75,
+      "best_unslashed_rfsf_edge": 1.41,
+      "best_unslashed_dxf_edge": 0.67,
       "injury_summary": "客Δ-0.9(Ajay Mitchell(Out, L8均18分, -0.9分),Jaylin Williams(Out, L8均7分, -0.0分)) / 主Δ-0.2(Terrence Shannon Jr.(Out, L8均10分, -0.2分))",
       "fund_summary": "16-14(Net+1.9,L8:5-3/+3.3) @ 21-10(Net+7.6,L8:4-4/+0.8)",
       "flash_news": [],
@@ -544,7 +544,7 @@
         "主:Joan Beringer": "OLD_OUT(连休4场)",
         "主:Terrence Shannon Jr.": "OUT(-0.2分)"
       },
-      "market_diagnosis": "竞彩初-3.5→现-6.5 ｜ 美盘较初盘动-9.6 ｜ 温和错价 1.5 分，观察晚间美盘是否继续推大"
+      "market_diagnosis": "竞彩初-3.5→现-6.5 ｜ 美盘较初盘动-9.6 ｜ 温和错价 1.4 分，观察晚间美盘是否继续推大"
     },
     "20261225-305": {
       "mk": "20261225-305",
@@ -557,16 +557,16 @@
           "ext_tot_per_hour": -0.01
         },
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 60.9,
           "ext_sp": -0.06,
           "ext_sp_per_hour": -0.06,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.8,
-          "ext_sp": -0.06,
-          "ext_sp_per_hour": -0.24,
+          "elapsed_min": 15.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
