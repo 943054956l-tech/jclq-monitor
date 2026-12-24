@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 16:00:00 CST",
+  "scan_time_cst": "2026-12-24 16:10:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -19,11 +19,11 @@
         "pick_label": "勇士+3.5(主)",
         "line": 3.5,
         "sp": 1.75,
-        "curr_vs_ext": "竞彩 勇士+3.5@1.75 vs 美盘 勇士+2.8",
-        "current_edge_pts": 0.69,
+        "curr_vs_ext": "竞彩 勇士+3.5@1.75 vs 美盘 勇士+2.9",
+        "current_edge_pts": 0.59,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.31,
-        "progress_pct": 34,
+        "shortfall_pts": 1.41,
+        "progress_pct": 29,
         "us_target_line": 1.5,
         "jclq_target_line": 5.5,
         "trigger_us": "美盘看好主队走强至 勇士+1.5 及更少受让(主≤+1.5)",
@@ -142,10 +142,10 @@
         "market": "SF",
         "pick_code": "SF_HOME",
         "pick_label": "凯尔特人胜(主)",
-        "sp": 1.29,
+        "sp": 1.25,
         "true_win_prob": 0.6735,
-        "ev": -0.1312,
-        "button_guide": "`周五302` 热火@凯尔特人 → 点**【右键 · 主胜 1.29】**",
+        "ev": -0.1582,
+        "button_guide": "`周五302` 热火@凯尔特人 → 点**【右键 · 主胜 1.25】**",
         "reason": "外盘顺势深拉+1.0分 ｜ 20-9(Net+2.9,L8:6-2/+7.2) @ 22-8(Net+8.5,L8:8-0/+13.1)"
       }
     ],
@@ -172,24 +172,12 @@
     "effective_odds": 3.115,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.28018,
-    "ev": -0.12724,
-    "summary": "MustBet应急最优二串一(RFSF+DXF) | 零红队禁区 | 联合赔率3.12x | 联合胜率28.0% | EV=-12.72%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五305` 掘金@勇士 → 点**【右键 · 让分主胜 1.75】**（即主队勇士+3.5(主)） ＋ `周五301` 马刺@尼克斯 → 点**【小分 1.78】**（总分<215.5） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `311.50 元`（回报 `3.12` 倍，差1分钱即点反！）**",
-    "clv_redline": "周五305勇士+3.5(主)：停售前若外围向反向移动>=1.5分撤单；周五301小215.5：停售前若外围升破216.0或竞彩跌破214.0撤单",
+    "joint_prob": 0.27892,
+    "ev": -0.13116,
+    "summary": "MustBet应急最优二串一(DXF+RFSF) | 零红队禁区 | 联合赔率3.12x | 联合胜率27.9% | EV=-13.12%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五301` 马刺@尼克斯 → 点**【小分 1.78】**（总分<215.5） ＋ `周五305` 掘金@勇士 → 点**【右键 · 让分主胜 1.75】**（即主队勇士+3.5(主)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `311.50 元`（回报 `3.12` 倍，差1分钱即点反！）**",
+    "clv_redline": "周五301小215.5：停售前若外围升破216.0或竞彩跌破214.0撤单；周五305勇士+3.5(主)：停售前若外围向反向移动>=1.5分撤单",
     "legs": [
-      {
-        "code": "周五305",
-        "matchup": "掘金@勇士",
-        "market": "RFSF",
-        "pick_code": "RFSF_HOME",
-        "line": 3.5,
-        "pick_label": "勇士+3.5(主)",
-        "sp": 1.75,
-        "prob": 0.52,
-        "ev": -0.09,
-        "ext_edge": 0.69
-      },
       {
         "code": "周五301",
         "matchup": "马刺@尼克斯",
@@ -201,6 +189,18 @@
         "prob": 0.5388,
         "ev": -0.0409,
         "ext_edge": 0.97
+      },
+      {
+        "code": "周五305",
+        "matchup": "掘金@勇士",
+        "market": "RFSF",
+        "pick_code": "RFSF_HOME",
+        "line": 3.5,
+        "pick_label": "勇士+3.5(主)",
+        "sp": 1.75,
+        "prob": 0.5177,
+        "ev": -0.0941,
+        "ext_edge": 0.59
       }
     ]
   },
@@ -210,10 +210,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.58,
-          "ext_sp_per_hour": 0.19,
-          "ext_tot": -0.19,
-          "ext_tot_per_hour": -0.06
+          "ext_sp": 0.51,
+          "ext_sp_per_hour": 0.17,
+          "ext_tot": -0.14,
+          "ext_tot_per_hour": -0.05
         },
         "60": {
           "elapsed_min": 59.8,
@@ -268,13 +268,13 @@
       "dxf_under_sp": 1.78,
       "ext_fair_spread": 4.3,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.3816,
-      "ext_books_detail": "DK:+4.5/FD:+4.5/BR:+3.5/MGM:+4.5",
+      "ext_home_win_prob": 0.3749,
+      "ext_books_detail": "DK:+4.5/FD:+4.5/BR:+4.5/MGM:+4.5",
       "ext_spread_move": 3.13,
       "ext_fair_total": 214.53,
       "ext_total_move": -13.8,
       "ext_n_books": 6,
-      "ext_book_std": 0.31,
+      "ext_book_std": 0.23,
       "blind_margin": -5.03,
       "blind_total": 211.9,
       "best_unslashed_rfsf_edge": 0.2,
@@ -322,8 +322,8 @@
       "home_abbr": "BOS",
       "away_abbr": "MIA",
       "single_allowed_markets": [],
-      "sf_home_sp": 1.29,
-      "sf_away_sp": 2.48,
+      "sf_home_sp": 1.25,
+      "sf_away_sp": 2.64,
       "sfc_sp_map": {
         "客胜1-5": 6.4,
         "客胜6-10": 7.0,
@@ -375,10 +375,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 3.43,
-          "ext_sp_per_hour": 1.14,
-          "ext_tot": -4.19,
-          "ext_tot_per_hour": -1.4
+          "ext_sp": 1.43,
+          "ext_sp_per_hour": 0.48,
+          "ext_tot": -1.64,
+          "ext_tot_per_hour": -0.55
         },
         "60": {
           "elapsed_min": 59.8,
@@ -463,22 +463,22 @@
           "elapsed_min": 179.8,
           "ext_sp": -0.66,
           "ext_sp_per_hour": -0.22,
-          "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.03
+          "ext_tot": -0.25,
+          "ext_tot_per_hour": -0.08
         },
         "60": {
           "elapsed_min": 59.8,
           "ext_sp": -0.66,
           "ext_sp_per_hour": -0.66,
-          "ext_tot": 0.22,
-          "ext_tot_per_hour": 0.22
+          "ext_tot": -0.11,
+          "ext_tot_per_hour": -0.11
         },
         "15": {
           "elapsed_min": 19.9,
-          "ext_sp": -0.66,
-          "ext_sp_per_hour": -1.99,
-          "ext_tot": 0.22,
-          "ext_tot_per_hour": 0.66
+          "ext_sp": -0.1,
+          "ext_sp_per_hour": -0.3,
+          "ext_tot": -0.28,
+          "ext_tot_per_hour": -0.85
         }
       },
       "official_id": null,
@@ -522,14 +522,14 @@
       "ext_home_win_prob": 0.6273,
       "ext_books_detail": "DK:-4.5/FD:-5.5/BR:-4.5/MGM:-4.5",
       "ext_spread_move": -9.46,
-      "ext_fair_total": 226.16,
-      "ext_total_move": -7.34,
+      "ext_fair_total": 225.83,
+      "ext_total_move": -7.67,
       "ext_n_books": 6,
-      "ext_book_std": 0.3,
+      "ext_book_std": 0.32,
       "blind_margin": 5.12,
       "blind_total": 225.96,
       "best_unslashed_rfsf_edge": 0.0,
-      "best_unslashed_dxf_edge": 0.34,
+      "best_unslashed_dxf_edge": 0.67,
       "injury_summary": "客Δ-2.0(Ajay Mitchell(Out, L8均22分, -1.4分),Alex Caruso(Out, L8均15分, -1.0分),Jaylin Williams(Out, L8均7分, -0.0分)) / 主Δ-0.6(Terrence Shannon Jr.(Out, L8均14分, -0.4分),Joan Beringer(Out, L8均8分, -0.2分))",
       "fund_summary": "15-14(Net+1.6,L8:4-4/+1.5) @ 20-10(Net+7.6,L8:4-4/+0.1)",
       "flash_news": [],
@@ -551,22 +551,22 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 1.35,
-          "ext_sp_per_hour": 0.45,
-          "ext_tot": 0.59,
-          "ext_tot_per_hour": 0.2
+          "ext_sp": 1.04,
+          "ext_sp_per_hour": 0.35,
+          "ext_tot": 0.39,
+          "ext_tot_per_hour": 0.13
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.05,
-          "ext_sp_per_hour": 0.05,
-          "ext_tot": 0.11,
-          "ext_tot_per_hour": 0.11
+          "ext_sp": 0.15,
+          "ext_sp_per_hour": 0.15,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.9,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.1,
+          "ext_sp_per_hour": 0.3,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -607,18 +607,18 @@
       "jclq_total": 235.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
-      "ext_fair_spread": 2.81,
+      "ext_fair_spread": 2.91,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.4359,
       "ext_books_detail": "DK:+2.5/FD:+2.5/BR:+2.5/MGM:+2.5",
-      "ext_spread_move": 0.31,
+      "ext_spread_move": 0.41,
       "ext_fair_total": 235.89,
       "ext_total_move": -0.95,
       "ext_n_books": 6,
-      "ext_book_std": 0.09,
+      "ext_book_std": 0.14,
       "blind_margin": -0.79,
       "blind_total": 231.46,
-      "best_unslashed_rfsf_edge": 0.69,
+      "best_unslashed_rfsf_edge": 0.59,
       "best_unslashed_dxf_edge": 0.39,
       "injury_summary": "客Δ-0.1(Trevon Brazile(Out, L8均16分, -0.1分)) / 主老伤已消化(1人)",
       "fund_summary": "15-12(Net+1.0,L8:4-4/+3.7) @ 15-14(Net-0.5,L8:4-4/-0.8)",
