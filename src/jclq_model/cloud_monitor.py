@@ -926,7 +926,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
           <b style="color:#065f46;font-size:14px;">🟢 已100%达标就位单腿（【一缺一】铁腿，谨防体彩随时调盘补洞）：</b>
           <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#1f2937;">{r_items_html}</ul>
           {rush_pair_box}
-          {f"<div style='margin-top:8px;background:#f0fdf4;padding:9px 12px;border:1px dashed #15803d;border-radius:4px;font-size:13px;color:#14532d;'><b>🛡️ V4.0 B预案（一缺一错价主腿 × 零B2B硬基本面不让分独赢稳胆 · {plan_b_pairs[0]['combined_odds']:.2f} 倍）：</b><br>• 主腿（盘口错价）：{html.escape(plan_b_pairs[0]['leg1_button'])}<br>• 稳胆搭子（赢1分即中，真实胜率 {plan_b_pairs[0]['leg2_win_prob']*100:.1f}%）：{html.escape(plan_b_pairs[0]['leg2_button'])}<br><span style='font-size:12px;color:#166534;'>依据：{html.escape(plan_b_pairs[0]['leg2_reason'])}</span><br>• <b>奖金防呆校验码：投 50元(25倍) = <code>{plan_b_pairs[0]['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{plan_b_pairs[0]['payout_100']:.2f} 元</code></b></div>" if plan_b_pairs else ""}
+          {f"<div style='margin-top:8px;background:#f0fdf4;padding:9px 12px;border:1px dashed #15803d;border-radius:4px;font-size:13px;color:#14532d;'><b>🛡️ V4.2 B预案（一缺一错价主腿 × 零B2B硬基本面不让分独赢稳胆 · {plan_b_pairs[0]['combined_odds']:.2f} 倍 · {plan_b_pairs[0].get('recommended_tier', 'B')}级 {plan_b_pairs[0].get('recommended_stake_units', 0.5):.2f}U）：</b><br><span style='color:#b91c1c;font-weight:bold;'>{html.escape(plan_b_pairs[0].get('stake_cap_note', ''))}</span><br>• 主腿（盘口错价）：{html.escape(plan_b_pairs[0]['leg1_button'])}<br>• 稳胆搭子（赢1分即中，真实胜率 {plan_b_pairs[0]['leg2_win_prob']*100:.1f}%）：{html.escape(plan_b_pairs[0]['leg2_button'])}<br><span style='font-size:12px;color:#166534;'>依据：{html.escape(plan_b_pairs[0]['leg2_reason'])}</span><br>• <b>奖金防呆校验码：投 50元(25倍) = <code>{plan_b_pairs[0]['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{plan_b_pairs[0]['payout_100']:.2f} 元</code></b></div>" if plan_b_pairs else ""}
         </div>
         """
     elif safe_anchors and strict["signature"] == "PASS":
@@ -1343,6 +1343,8 @@ def _execute_single_scan_with_models(
             ctx.creator_wipeout_flag = bool(h_inj.creator_wipeout or a_inj.creator_wipeout)
             ctx.home_gtd_exposure_pts = h_inj.gtd_exposure_pts
             ctx.away_gtd_exposure_pts = a_inj.gtd_exposure_pts
+            ctx.away_fresh_injury_loss_pts = round(max(0.0, -float(a_inj.delta_team_margin_pts)), 2)
+            ctx.home_fresh_injury_loss_pts = round(max(0.0, -float(h_inj.delta_team_margin_pts)), 2)
 
             inj_parts = [s for s in (a_inj.format_side_summary("客", 3), h_inj.format_side_summary("主", 3)) if s]
             ctx.injury_summary = " / ".join(inj_parts) if inj_parts else "无核心新伤"

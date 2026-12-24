@@ -108,6 +108,8 @@ class MatchMarketContext:
     home_l10_win_rate: Optional[float] = None
     away_b2b: bool = False
     home_b2b: bool = False
+    away_fresh_injury_loss_pts: float = 0.0
+    home_fresh_injury_loss_pts: float = 0.0
     fund_summary: str = ""
     flash_news_notes: List[str] = field(default_factory=list)
 
@@ -258,6 +260,18 @@ def _classify_edge_and_vetoes_total(
         ):
             vetoes.append(
                 f"趋势与庄防双重背离（双L5中位{ctx.a_l5_total_med:.1f}/{ctx.h_l5_total_med:.1f}>{ctx.total_line}且庄低水{opp_sp:.2f}防大）"
+            )
+
+        # V4.2 新增：背靠背核心残阵防线崩盘买小禁区（B2B + 新增主力伤停净损 >= 1.8 分，易演变为30+分惨案与第四节替补无脑互刷破小）
+        is_a_b2b = bool(ctx.away_b2b or "客" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
+        is_h_b2b = bool(ctx.home_b2b or "主" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
+        if is_a_b2b and ctx.away_fresh_injury_loss_pts >= 1.8:
+            vetoes.append(
+                f"背靠背核心残阵买小禁区（客队B2B且新伤净损-{ctx.away_fresh_injury_loss_pts:.1f}分>=1.8分，防线易崩盘致惨案替补互刷）"
+            )
+        if is_h_b2b and ctx.home_fresh_injury_loss_pts >= 1.8:
+            vetoes.append(
+                f"背靠背核心残阵买小禁区（主队B2B且新伤净损-{ctx.home_fresh_injury_loss_pts:.1f}分>=1.8分，防线易崩盘致惨案替补互刷）"
             )
 
         # V3.1 新增：双高罚球率（双方 FTr >= 27.0%）+ 中浅盘（|让分| <= 5.5）买小护盾
@@ -591,9 +605,11 @@ def _resonance_bonus(leg: CandidateLeg) -> float:
         base = -0.020
     else:
         base = -0.045
-    # V3.1 物理方差红利：让分标准差(13.8)较大小分(18.8)窄 27%，同线差下确定性显著更高
+    # V3.1/V4.2 物理方差红利与小分高脆弱度惩罚：让分(13.8)抗垃圾时间互刷显著优于小分(18.8)
     if leg.market == "RFSF":
-        base += 0.015
+        base += 0.035
+    elif leg.pick_code == "DXF_UNDER":
+        base -= 0.015
     # V3.2 多源持牌庄家高度一致共振加分（>=3家主流盘且离散度<=0.35分）
     if leg.ext_n_books >= 3 and leg.ext_book_std <= 0.35:
         base += 0.006
@@ -693,25 +709,31 @@ def _assign_tier_and_stake(
     legs: List[CandidateLeg],
     joint_ev: float,
 ) -> Tuple[str, float]:
-    """V3.1 仓位梯度（A:1.00U / B:0.50U / C:0.25U / D:0.10U；严格正 EV 模式下不达标直接空仓）。"""
+    """V3.1/V4.2 仓位梯度（A:1.00U / B:0.50U / C:0.25U / D:0.10U；含小分腿硬性封顶 C级 0.25U / 50元轻仓）。"""
+    has_under = any(lg.pick_code == "DXF_UNDER" for lg in legs)
     strong_n = sum(1 for lg in legs if _is_strong_resonant_leg(lg))
     if len(legs) == 1:
         lg = legs[0]
         if strong_n == 1 and ((lg.ext_edge_pts or 0.0) >= 3.0 or joint_ev >= 0.02):
-            return "A", 1.00
-        if strong_n == 1 and joint_ev >= -0.01:
-            return "B", 0.50
-        if strong_n == 1:
-            return "C", 0.25
-        return "D", 0.10
+            tier, stake = "A", 1.00
+        elif strong_n == 1 and joint_ev >= -0.01:
+            tier, stake = "B", 0.50
+        elif strong_n == 1:
+            tier, stake = "C", 0.25
+        else:
+            tier, stake = "D", 0.10
+    elif strong_n == 2 and joint_ev >= 0.02:
+        tier, stake = "A", 1.00
+    elif strong_n == 2 and joint_ev >= -0.02:
+        tier, stake = "B", 0.50
+    elif strong_n >= 1 and joint_ev >= -0.03:
+        tier, stake = "C", 0.25
+    else:
+        tier, stake = "D", 0.10
 
-    if strong_n == 2 and joint_ev >= 0.02:
-        return "A", 1.00
-    if strong_n == 2 and joint_ev >= -0.02:
-        return "B", 0.50
-    if strong_n >= 1 and joint_ev >= -0.03:
+    if has_under and stake > 0.25:
         return "C", 0.25
-    return "D", 0.10
+    return tier, stake
 
 
 def format_leg_button_instruction(lg: CandidateLeg) -> str:
@@ -788,7 +810,10 @@ def build_buy_trigger_watchlist(
         for lg in legs_pool
         if is_v31_qualified_leg(lg) and lg.model_prob >= 0.35 and lg.sp <= 3.20
     ]
-    ready_legs_objs.sort(key=lambda g: (g.ev + _resonance_bonus(g)), reverse=True)
+    ready_legs_objs.sort(
+        key=lambda g: (1 if g.market == "RFSF" else 0, g.ev + _resonance_bonus(g)),
+        reverse=True,
+    )
 
     ready_single_legs: List[dict] = []
     ready_code_markets: Set[Tuple[str, str]] = set()
@@ -833,6 +858,7 @@ def build_buy_trigger_watchlist(
         "趋势与庄防双重背离",
         "创造者全灭便秘禁区",
         "非NBA跨赛背靠背连败让分暗雷",
+        "背靠背核心残阵买小禁区",
     )
 
     best_seed_per_market: Dict[Tuple[str, str], Tuple[Tuple[int, float, int, float], dict]] = {}
@@ -1208,10 +1234,13 @@ def build_buy_trigger_watchlist(
             if comb_b < min_odds - 1e-9 or comb_b > 4.50:
                 continue
             jp_b = round(float(r0["model_prob"]) * float(anc["true_win_prob"]), 4)
+            is_under_b = r0.get("pick_code") == "DXF_UNDER"
             plan_b_anchor_pairs.append(
                 {
                     "leg1_code": r0["code"],
                     "leg1_matchup": r0["matchup"],
+                    "leg1_market": r0["market"],
+                    "leg1_pick_code": r0["pick_code"],
                     "leg1_label": f"{r0['market']} {r0['pick_label']} @{r0['sp']:.2f}",
                     "leg1_edge_pts": r0["ext_edge_pts"],
                     "leg1_button": r0["button_guide"],
@@ -1224,6 +1253,13 @@ def build_buy_trigger_watchlist(
                     "leg2_button": anc["button_guide"],
                     "combined_odds": comb_b,
                     "joint_prob": jp_b,
+                    "recommended_tier": "C" if is_under_b else "B",
+                    "recommended_stake_units": 0.25 if is_under_b else 0.50,
+                    "stake_cap_note": (
+                        "⚠️ 小分高波动玩法：硬性封顶 C级轻仓（0.25U / 上限 50元 套利，严禁下主力重仓！）"
+                        if is_under_b
+                        else "🟢 让分核心主腿：建议 B/A级主力仓位（0.50U~1.00U / 100~200元）"
+                    ),
                     "payout_50": round(50.0 * comb_b, 2),
                     "payout_100": round(100.0 * comb_b, 2),
                 }
@@ -1290,6 +1326,9 @@ def optimize_tickets_over_min_odds(
             continue
         tier, stake = _assign_tier_and_stake(n_on_sale, n_nba_verified, [lg], lg.ev)
         score = lg.ev + _resonance_bonus(lg) + 0.05 * (lg.model_prob - 0.55)
+        w_single = list(lg.warnings)
+        if lg.pick_code == "DXF_UNDER":
+            w_single.append("⚠️ 小分高波动玩法：已硬性封顶 C级轻仓(0.25U / 上限50元，严禁下主力重仓)")
         tkt = RecommendedTicket(
             mode="SINGLE",
             effective_odds=round(lg.sp, 4),
@@ -1301,7 +1340,7 @@ def optimize_tickets_over_min_odds(
             legs=[lg],
             clv_redline=_build_clv_redline([lg]),
             rationale=f"单关精选({lg.market}) | {lg.edge_tag} | 胜率{lg.model_prob*100:.1f}% vs 保本{100.0/lg.sp:.1f}% | EV={lg.ev*100:+.2f}%",
-            warnings=list(lg.warnings),
+            warnings=w_single,
         )
         assert tkt.effective_odds >= min_odds - 1e-9
         single_candidates.append((score, tkt))
@@ -1331,6 +1370,8 @@ def optimize_tickets_over_min_odds(
         warns = list(dict.fromkeys(ordered[0].warnings + ordered[1].warnings))
         if corr_pen > 0:
             warns.append("同非NBA联赛同向组合已施加相关性惩罚")
+        if any(g.pick_code == "DXF_UNDER" for g in ordered):
+            warns.append("⚠️ 含小分高波动腿：已硬性封顶 C级轻仓(0.25U / 上限50元，严禁下主力重仓)")
 
         tkt = RecommendedTicket(
             mode="PARLAY_2X1",

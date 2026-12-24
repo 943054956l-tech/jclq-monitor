@@ -831,6 +831,8 @@ def run_live_scan(
             ctx.creator_wipeout_flag = bool(h_inj.creator_wipeout or a_inj.creator_wipeout)
             ctx.home_gtd_exposure_pts = h_inj.gtd_exposure_pts
             ctx.away_gtd_exposure_pts = a_inj.gtd_exposure_pts
+            ctx.away_fresh_injury_loss_pts = round(max(0.0, -float(a_inj.delta_team_margin_pts)), 2)
+            ctx.home_fresh_injury_loss_pts = round(max(0.0, -float(h_inj.delta_team_margin_pts)), 2)
 
             inj_parts = [s for s in (a_inj.format_side_summary("客", 3), h_inj.format_side_summary("主", 3)) if s]
             ctx.injury_summary = " / ".join(inj_parts) if inj_parts else "无核心新伤"
@@ -978,8 +980,10 @@ def run_live_scan(
         wl_rep = opt.get("buy_watchlist") or {}
         if wl_rep.get("plan_b_anchor_pairs"):
             pb = wl_rep["plan_b_anchor_pairs"][0]
+            cap_note = pb.get("stake_cap_note", "")
             md.append(
-                f"> **🛡️ B预案（一缺一核心主腿 × 硬基本面不让分独赢稳胆 · `{pb['combined_odds']:.2f}x`）**：\n"
+                f"> **🛡️ B预案（一缺一核心主腿 × 硬基本面不让分独赢稳胆 · `{pb['combined_odds']:.2f}x` · 评级 `{pb.get('recommended_tier', 'B')}` 级 `{pb.get('recommended_stake_units', 0.5):.2f}U`）**：\n"
+                f"> - **仓位纪律**：{cap_note}\n"
                 f"> - 主腿：{pb['leg1_button']}（外围优 `{pb['leg1_edge_pts']:+.1f}` 分）\n"
                 f"> - 稳胆搭子：{pb['leg2_button']}（真实胜率 `{pb['leg2_win_prob']*100:.1f}%` ｜ {pb['leg2_reason']}）\n"
                 f"> - 防呆校验码：投 `50元` = `{pb['payout_50']:.2f}元` ｜ 投 `100元` = `{pb['payout_100']:.2f}元`\n"

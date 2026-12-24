@@ -611,7 +611,51 @@ def run_v32_tests() -> None:
     )
     assert optimize_tickets_over_min_odds([g_neutral_blind], min_odds=1.70)["verdict"] == "BET_QUALIFIED"
 
-    print("V4.0 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (EURO_ASIA_8BOOKS + CROSS_B2B_FILTER + PLAN_B_ANCHOR + HEARTBEAT + CALIBRATED_GATES): PASS!")
+    # 9E. V4.2 双补丁验证：① 背靠背核心残阵(新伤>=1.8分)买小分一票否决；② 纯净小分达标单硬性封顶 C级(0.25U / 50元)
+    tor_mem_b2b_depleted = MatchMarketContext(
+        code="周三313", league="NBA", away_team="猛龙", home_team="灰熊",
+        tip_cst="12-24 09:00", cutoff_cst="12-23 21:36",
+        spread_home=-6.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        total_line=220.5, dxf_over_sp=1.66, dxf_under_sp=1.74,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-6.9, ext_fair_total=216.6, ext_total_move=-0.8,
+        mu_margin_blind=3.6, mu_margin_cal=6.5, mu_total_blind=218.2, mu_total_cal=217.0,
+        away_b2b=True, b2b_tag="客B2B", away_fresh_injury_loss_pts=2.2,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    sa_bkn_clean_under = MatchMarketContext(
+        code="周三312", league="NBA", away_team="马刺", home_team="篮网",
+        tip_cst="12-24 08:30", cutoff_cst="12-23 21:36",
+        sf_away_sp=1.05, sf_home_sp=4.40, spread_home=10.5, rfsf_away_sp=1.65, rfsf_home_sp=1.75,
+        total_line=219.5, dxf_over_sp=1.70, dxf_under_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=11.3, ext_fair_total=215.8, ext_total_move=-2.8,
+        mu_margin_blind=-10.7, mu_margin_cal=-11.2, mu_total_blind=215.0, mu_total_cal=215.7,
+        away_b2b=False, home_b2b=False,
+        single_allowed_markets={"DXF", "SFC"}, data_verified=True,
+    )
+    bos_clean_anchor = MatchMarketContext(
+        code="周三308", league="NBA", away_team="开拓者", home_team="凯尔特人",
+        tip_cst="12-24 08:30", cutoff_cst="12-23 21:36",
+        sf_away_sp=3.95, sf_home_sp=1.08, spread_home=-9.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-9.9, ext_home_win_prob=0.80,
+        mu_margin_blind=10.0, mu_margin_cal=9.9,
+        away_b2b=False, home_b2b=False, single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_v42 = optimize_tickets_over_min_odds([tor_mem_b2b_depleted, sa_bkn_clean_under, bos_clean_anchor], min_odds=1.70)
+    vetoed_313 = [lg for lg in res_v42["vetoed_legs"] if lg.code == "周三313" and lg.pick_code == "DXF_UNDER"]
+    assert len(vetoed_313) == 1 and "背靠背核心残阵买小禁区" in " ".join(vetoed_313[0].veto_reasons)
+    assert res_v42["verdict"] == "BET_QUALIFIED"
+    prim_v42 = res_v42["primary_recommendation"]
+    assert prim_v42 is not None and prim_v42.tier == "C" and prim_v42.stake_units == 0.25, f"小分单必须封顶C级0.25U: {prim_v42}"
+
+    # 验证小分一缺一 B 预案同样硬性封顶 C 级 0.25U
+    sa_bkn_no_single = copy.deepcopy(sa_bkn_clean_under)
+    sa_bkn_no_single.single_allowed_markets = {"SFC"}
+    res_v42_b = optimize_tickets_over_min_odds([tor_mem_b2b_depleted, sa_bkn_no_single, bos_clean_anchor], min_odds=1.70)
+    pb_v42 = res_v42_b["buy_watchlist"]["plan_b_anchor_pairs"][0]
+    assert pb_v42["leg1_code"] == "周三312" and pb_v42["recommended_tier"] == "C" and pb_v42["recommended_stake_units"] == 0.25
+    assert "50元" in pb_v42["stake_cap_note"]
+
+    print("V4.2 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (EURO_ASIA_8BOOKS + CROSS_B2B_FILTER + PLAN_B_ANCHOR + B2B_DEPLETED_UNDER_VETO + UNDER_50RMB_CAP): PASS!")
 
 
 if __name__ == "__main__":
