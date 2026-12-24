@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 12:40:00 CST",
+  "scan_time_cst": "2026-12-24 12:50:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 6,
@@ -58,31 +58,6 @@
         "button_guide": "`周五304` 雷霆@森林狼 → 点**【右键 · 让分主胜 1.60】**（即主队森林狼-3.5(主)）"
       },
       {
-        "key": "周五301:RFSF_AWAY",
-        "status": "WATCHING",
-        "code": "周五301",
-        "league": "NBA",
-        "matchup": "马刺@尼克斯",
-        "b2b_tag": "",
-        "market": "RFSF",
-        "pick_code": "RFSF_AWAY",
-        "pick_label": "马刺-3.5(客)",
-        "line": 3.5,
-        "sp": 1.7,
-        "curr_vs_ext": "竞彩 马刺-3.5(主+3.5)@1.70 vs 美盘 马刺-3.8(主+3.8)",
-        "current_edge_pts": 0.29,
-        "req_edge_pts": 2.0,
-        "shortfall_pts": 1.71,
-        "progress_pct": 15,
-        "us_target_line": 5.5,
-        "jclq_target_line": 1.5,
-        "trigger_us": "美盘看好客队走强至 马刺-5.5(主+5.5) 及更深",
-        "trigger_jclq": "竞彩客队让更少至 马刺-1.5(主+1.5) 及更浅(SP≥1.70)",
-        "trigger_formula": "① 美盘看好客队走强至 马刺-5.5(主+5.5) 及更深；或 ② 竞彩客队让更少至 马刺-1.5(主+1.5) 及更浅(SP≥1.70)",
-        "catalyst_note": "盲测基本面强支撑(+1.5分)",
-        "button_guide": "`周五301` 马刺@尼克斯 → 点**【左键 · 让分主负 1.70】**（即客队马刺-3.5(客)）"
-      },
-      {
         "key": "周五302:RFSF_AWAY",
         "status": "WATCHING",
         "code": "周五302",
@@ -108,6 +83,31 @@
         "button_guide": "`周五302` 热火@凯尔特人 → 点**【左键 · 让分主负 1.70】**（即客队热火+6.5(客)）"
       },
       {
+        "key": "周五301:RFSF_AWAY",
+        "status": "WATCHING",
+        "code": "周五301",
+        "league": "NBA",
+        "matchup": "马刺@尼克斯",
+        "b2b_tag": "",
+        "market": "RFSF",
+        "pick_code": "RFSF_AWAY",
+        "pick_label": "马刺-3.5(客)",
+        "line": 3.5,
+        "sp": 1.65,
+        "curr_vs_ext": "竞彩 马刺-3.5(主+3.5)@1.65 vs 美盘 马刺-3.8(主+3.8)",
+        "current_edge_pts": 0.29,
+        "req_edge_pts": 2.5,
+        "shortfall_pts": 2.21,
+        "progress_pct": 12,
+        "us_target_line": 6.0,
+        "jclq_target_line": 1.5,
+        "trigger_us": "美盘看好客队走强至 马刺-6.0(主+6.0) 及更深",
+        "trigger_jclq": "竞彩客队让更少至 马刺-1.5(主+1.5) 及更浅(SP≥1.70)",
+        "trigger_formula": "① 美盘看好客队走强至 马刺-6.0(主+6.0) 及更深；或 ② 竞彩客队让更少至 马刺-1.5(主+1.5) 及更浅(SP≥1.70)",
+        "catalyst_note": "体彩现压低水1.65(门槛+1分)；若升回1.70门槛立减1.0分 ｜ 盲测基本面强支撑(+1.5分)",
+        "button_guide": "`周五301` 马刺@尼克斯 → 点**【左键 · 让分主负 1.65】**（即客队马刺-3.5(客)）"
+      },
+      {
         "key": "周五303:RFSF_HOME",
         "status": "WATCHING",
         "code": "周五303",
@@ -120,9 +120,9 @@
         "line": -7.5,
         "sp": 1.7,
         "curr_vs_ext": "竞彩 湖人-7.5@1.70 vs 美盘 湖人-7.2",
-        "current_edge_pts": -0.27,
+        "current_edge_pts": -0.33,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 2.27,
+        "shortfall_pts": 2.33,
         "progress_pct": 0,
         "us_target_line": -9.5,
         "jclq_target_line": -4.5,
@@ -156,8 +156,8 @@
         "pick_code": "SF_HOME",
         "pick_label": "湖人胜(主)",
         "sp": 1.16,
-        "true_win_prob": 0.6985,
-        "ev": -0.1897,
+        "true_win_prob": 0.6974,
+        "ev": -0.191,
         "button_guide": "`周五303` 76人@湖人 → 点**【右键 · 主胜 1.16】**",
         "reason": "外盘顺势深拉+6.1分 ｜ 19-10(Net-0.9,L8:3-5/-6.2) @ 23-6(Net+5.9,L8:7-1/+5.5)"
       }
@@ -180,16 +180,16 @@
   },
   "must_bet": {
     "verdict": "MUST_BET_SAFE_PICK",
-    "signature": "PARLAY_2X1:周五301:RFSF_AWAY:3.5:1.70|周五305:RFSF_HOME:2.5:1.70",
+    "signature": "PARLAY_2X1:周五303:DXF_UNDER:226.5:1.78|周五305:RFSF_HOME:2.5:1.70",
     "mode": "PARLAY_2X1",
-    "effective_odds": 2.89,
+    "effective_odds": 3.026,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.2691,
-    "ev": -0.22229,
-    "summary": "MustBet应急最优二串一(RFSF+RFSF) | 零红队禁区 | 联合赔率2.89x | 联合胜率26.9% | EV=-22.23%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五305` 掘金@勇士 → 点**【右键 · 让分主胜 1.70】**（即主队勇士+2.5(主)） ＋ `周五301` 马刺@尼克斯 → 点**【左键 · 让分主负 1.70】**（即客队马刺-3.5(客)） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `289.00 元`（回报 `2.89` 倍，差1分钱即点反！）**",
-    "clv_redline": "周五305勇士+2.5(主)：停售前若外围向反向移动>=1.5分撤单；周五301马刺-3.5(客)：停售前若外围向反向移动>=1.5分撤单",
+    "joint_prob": 0.27341,
+    "ev": -0.17265,
+    "summary": "MustBet应急最优二串一(RFSF+DXF) | 零红队禁区 | 联合赔率3.03x | 联合胜率27.3% | EV=-17.27%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五305` 掘金@勇士 → 点**【右键 · 让分主胜 1.70】**（即主队勇士+2.5(主)） ＋ `周五303` 76人@湖人 → 点**【小分 1.78】**（总分<226.5） ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `302.60 元`（回报 `3.03` 倍，差1分钱即点反！）**",
+    "clv_redline": "周五305勇士+2.5(主)：停售前若外围向反向移动>=1.5分撤单；周五303小226.5：停售前若外围升破227.0或竞彩跌破225.0撤单",
     "legs": [
       {
         "code": "周五305",
@@ -204,16 +204,16 @@
         "ext_edge": 1.0
       },
       {
-        "code": "周五301",
-        "matchup": "马刺@尼克斯",
-        "market": "RFSF",
-        "pick_code": "RFSF_AWAY",
-        "line": 3.5,
-        "pick_label": "马刺-3.5(客)",
-        "sp": 1.7,
-        "prob": 0.5127,
-        "ev": -0.1285,
-        "ext_edge": 0.29
+        "code": "周五303",
+        "matchup": "76人@湖人",
+        "market": "DXF",
+        "pick_code": "DXF_UNDER",
+        "line": 226.5,
+        "pick_label": "小226.5",
+        "sp": 1.78,
+        "prob": 0.5209,
+        "ev": -0.0728,
+        "ext_edge": -0.89
       }
     ]
   },
@@ -281,17 +281,17 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.35,
-          "ext_sp_per_hour": 0.35,
-          "ext_tot": -0.33,
-          "ext_tot_per_hour": -0.33
+          "ext_sp": 0.31,
+          "ext_sp_per_hour": 0.31,
+          "ext_tot": -0.17,
+          "ext_tot_per_hour": -0.17
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.17,
-          "ext_sp_per_hour": 0.52,
-          "ext_tot": -0.17,
-          "ext_tot_per_hour": -0.52
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.08,
+          "ext_tot_per_hour": -0.24
         }
       },
       "official_id": null,
@@ -325,14 +325,14 @@
       "open_jclq_spread": 2.5,
       "open_jclq_total": 214.5,
       "jclq_spread": 3.5,
-      "rfsf_away_sp": 1.7,
-      "rfsf_home_sp": 1.7,
+      "rfsf_away_sp": 1.65,
+      "rfsf_home_sp": 1.75,
       "jclq_total": 214.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
       "ext_fair_spread": 3.79,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.3959,
+      "ext_home_win_prob": 0.3967,
       "ext_books_detail": "DK:+3.5/FD:+3.5/BR:+3.5/MGM:+3.5",
       "ext_spread_move": 2.62,
       "ext_fair_total": 214.72,
@@ -341,7 +341,7 @@
       "ext_book_std": 0.1,
       "blind_margin": -5.03,
       "blind_total": 211.9,
-      "best_unslashed_rfsf_edge": 0.29,
+      "best_unslashed_rfsf_edge": 0.0,
       "best_unslashed_dxf_edge": 0.0,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.9(Landry Shamet(Out, L8均23分, -1.0分))",
       "fund_summary": "25-7(Net+8.6,L8:6-2/+5.7) @ 15-14(Net+2.1,L8:3-5/-1.8)",
@@ -432,15 +432,15 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.19,
-          "ext_sp_per_hour": 0.19,
+          "ext_sp": 0.25,
+          "ext_sp_per_hour": 0.25,
           "ext_tot": -0.08,
           "ext_tot_per_hour": -0.08
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.06,
+          "ext_sp_per_hour": 0.18,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -481,18 +481,18 @@
       "jclq_total": 226.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
-      "ext_fair_spread": -7.23,
+      "ext_fair_spread": -7.17,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.7162,
       "ext_books_detail": "DK:-7.5/FD:-7.5/BR:-7.5/MGM:-7.5",
-      "ext_spread_move": -6.14,
+      "ext_spread_move": -6.08,
       "ext_fair_total": 227.39,
       "ext_total_move": -9.77,
       "ext_n_books": 6,
-      "ext_book_std": 0.08,
+      "ext_book_std": 0.15,
       "blind_margin": 11.91,
       "blind_total": 220.31,
-      "best_unslashed_rfsf_edge": 0.27,
+      "best_unslashed_rfsf_edge": 0.33,
       "best_unslashed_dxf_edge": 0.0,
       "injury_summary": "客Δ-2.8(LeBron James(Out, L8均30分, -1.8分),Joel Embiid(Out, L8均24分, -1.8分))",
       "fund_summary": "19-10(Net-0.9,L8:3-5/-6.2) @ 23-6(Net+5.9,L8:7-1/+5.5)",
@@ -508,15 +508,15 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.09,
-          "ext_sp_per_hour": -0.09,
-          "ext_tot": -0.09,
-          "ext_tot_per_hour": -0.09
+          "ext_sp": -0.15,
+          "ext_sp_per_hour": -0.15,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.24,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -559,7 +559,7 @@
       "dxf_under_sp": 1.74,
       "ext_fair_spread": -4.3,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.6108,
+      "ext_home_win_prob": 0.61,
       "ext_books_detail": "DK:-4.5/FD:-4.5/BR:-4.5/MGM:-4.5",
       "ext_spread_move": -8.8,
       "ext_fair_total": 226.08,
