@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 12:00:00 CST",
+  "scan_time_cst": "2026-12-24 12:10:00 CST",
   "last_data_refresh_et": "2026-12-23",
   "jclq_source": "cpbao.com",
   "n_on_sale": 6,
@@ -19,11 +19,11 @@
         "pick_label": "森林狼-3.5(主)",
         "line": -3.5,
         "sp": 1.6,
-        "curr_vs_ext": "竞彩 森林狼-3.5@1.60 vs 美盘 森林狼-4.3",
-        "current_edge_pts": 0.78,
+        "curr_vs_ext": "竞彩 森林狼-3.5@1.60 vs 美盘 森林狼-4.4",
+        "current_edge_pts": 0.88,
         "req_edge_pts": 2.5,
-        "shortfall_pts": 1.72,
-        "progress_pct": 31,
+        "shortfall_pts": 1.62,
+        "progress_pct": 35,
         "us_target_line": -6.0,
         "jclq_target_line": -1.5,
         "trigger_us": "美盘看好主队走强至 森林狼-6.0 及更深(主≤-6.0)",
@@ -279,12 +279,19 @@
     "20261225-301": {
       "mk": "20261225-301",
       "moves_minutes": {
+        "60": {
+          "elapsed_min": 59.8,
+          "ext_sp": 0.04,
+          "ext_sp_per_hour": 0.04,
+          "ext_tot": -0.08,
+          "ext_tot_per_hour": -0.08
+        },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.06,
-          "ext_sp_per_hour": 0.18,
-          "ext_tot": -0.08,
-          "ext_tot_per_hour": -0.24
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.06,
+          "ext_tot": 0.08,
+          "ext_tot_per_hour": 0.24
         }
       },
       "official_id": null,
@@ -350,12 +357,19 @@
     "20261225-302": {
       "mk": "20261225-302",
       "moves_minutes": {
+        "60": {
+          "elapsed_min": 59.8,
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.02,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.05,
+          "ext_tot_per_hour": 0.15
         }
       },
       "official_id": null,
@@ -399,8 +413,8 @@
       "ext_home_win_prob": 0.676,
       "ext_books_detail": "DK:-6.5/FD:-6.5/BR:-6.5/MGM:-6.5",
       "ext_spread_move": -0.96,
-      "ext_fair_total": 227.67,
-      "ext_total_move": -2.83,
+      "ext_fair_total": 227.72,
+      "ext_total_move": -2.78,
       "ext_n_books": 6,
       "ext_book_std": 0.08,
       "blind_margin": 5.46,
@@ -416,6 +430,13 @@
     "20261225-303": {
       "mk": "20261225-303",
       "moves_minutes": {
+        "60": {
+          "elapsed_min": 59.8,
+          "ext_sp": 0.19,
+          "ext_sp_per_hour": 0.19,
+          "ext_tot": -0.08,
+          "ext_tot_per_hour": -0.08
+        },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.19,
@@ -485,12 +506,19 @@
     "20261225-304": {
       "mk": "20261225-304",
       "moves_minutes": {
+        "60": {
+          "elapsed_min": 59.8,
+          "ext_sp": -0.17,
+          "ext_sp_per_hour": -0.17,
+          "ext_tot": -0.09,
+          "ext_tot_per_hour": -0.09
+        },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.07,
-          "ext_sp_per_hour": -0.21,
-          "ext_tot": -0.09,
-          "ext_tot_per_hour": -0.27
+          "ext_sp": -0.23,
+          "ext_sp_per_hour": -0.7,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -529,15 +557,15 @@
       "jclq_total": 226.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -4.28,
+      "ext_fair_spread": -4.38,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.6061,
-      "ext_books_detail": "DK:-3.5/FD:-4.5/BR:-4.5/MGM:-4.5",
-      "ext_spread_move": -8.78,
+      "ext_home_win_prob": 0.6127,
+      "ext_books_detail": "DK:-4.5/FD:-4.5/BR:-4.5/MGM:-4.5",
+      "ext_spread_move": -8.88,
       "ext_fair_total": 226.08,
       "ext_total_move": -7.42,
       "ext_n_books": 6,
-      "ext_book_std": 0.19,
+      "ext_book_std": 0.18,
       "blind_margin": 5.12,
       "blind_total": 225.96,
       "best_unslashed_rfsf_edge": 0.0,
@@ -556,11 +584,18 @@
         "主:Terrence Shannon Jr.": "OUT(-0.4分)",
         "主:Joan Beringer": "OUT(-0.2分)"
       },
-      "market_diagnosis": "美盘较初盘动-8.8 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
+      "market_diagnosis": "美盘较初盘动-8.9 ｜ 差 0.9 分，但体彩已压低水(1.60)提前设防"
     },
     "20261225-305": {
       "mk": "20261225-305",
       "moves_minutes": {
+        "60": {
+          "elapsed_min": 59.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
