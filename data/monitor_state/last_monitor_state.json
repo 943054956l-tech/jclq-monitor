@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 17:10:00 CST",
+  "scan_time_cst": "2026-12-24 17:20:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -210,22 +210,22 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.39,
-          "ext_sp_per_hour": 0.13,
-          "ext_tot": 0.05,
-          "ext_tot_per_hour": 0.02
+          "ext_sp": 0.47,
+          "ext_sp_per_hour": 0.16,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "60": {
           "elapsed_min": 59.9,
-          "ext_sp": -0.08,
-          "ext_sp_per_hour": -0.08,
-          "ext_tot": 0.05,
-          "ext_tot_per_hour": 0.05
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.08,
+          "ext_tot_per_hour": 0.08
         },
         "15": {
           "elapsed_min": 19.9,
-          "ext_sp": 0.05,
-          "ext_sp_per_hour": 0.15,
+          "ext_sp": 0.13,
+          "ext_sp_per_hour": 0.39,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -266,18 +266,18 @@
       "jclq_total": 215.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
-      "ext_fair_spread": 4.22,
+      "ext_fair_spread": 4.3,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.3736,
+      "ext_home_win_prob": 0.3721,
       "ext_books_detail": "DK:+4.5/FD:+4.5/BR:+4.5/MGM:+4.5",
-      "ext_spread_move": 3.05,
+      "ext_spread_move": 3.13,
       "ext_fair_total": 214.58,
       "ext_total_move": -13.75,
       "ext_n_books": 6,
       "ext_book_std": 0.25,
       "blind_margin": -5.98,
       "blind_total": 212.19,
-      "best_unslashed_rfsf_edge": 0.28,
+      "best_unslashed_rfsf_edge": 0.2,
       "best_unslashed_dxf_edge": 0.92,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.7(Landry Shamet(Out, L8均20分, -0.7分))",
       "fund_summary": "26-7(Net+8.6,L8:6-2/+4.6) @ 15-15(Net+1.8,L8:3-5/-1.6)",
@@ -288,7 +288,7 @@
         "主:Landry Shamet": "OUT(-0.7分)",
         "主:Miles McBride": "OLD_OUT(连休6场)"
       },
-      "market_diagnosis": "竞彩初+2.5→现+4.5 ｜ 美盘较初盘动+3.0 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
+      "market_diagnosis": "竞彩初+2.5→现+4.5 ｜ 美盘较初盘动+3.1 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     },
     "20261225-302": {
       "mk": "20261225-302",
@@ -297,8 +297,8 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.2,
-          "ext_tot_per_hour": -0.07
+          "ext_tot": -0.11,
+          "ext_tot_per_hour": -0.04
         },
         "60": {
           "elapsed_min": 59.9,
@@ -463,8 +463,8 @@
           "elapsed_min": 179.8,
           "ext_sp": -0.77,
           "ext_sp_per_hour": -0.26,
-          "ext_tot": -0.37,
-          "ext_tot_per_hour": -0.12
+          "ext_tot": -0.14,
+          "ext_tot_per_hour": -0.05
         },
         "60": {
           "elapsed_min": 59.9,
@@ -477,8 +477,8 @@
           "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.05,
-          "ext_tot_per_hour": 0.15
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -551,8 +551,8 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.47,
-          "ext_sp_per_hour": 0.16,
+          "ext_sp": 0.37,
+          "ext_sp_per_hour": 0.12,
           "ext_tot": 0.14,
           "ext_tot_per_hour": 0.05
         },
