@@ -17,7 +17,12 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 219.5,
-          "sp": 1.74
+          "sp": 1.74,
+          "final_source": "nba_master",
+          "final_event_id": "401910180",
+          "away_pts": 104,
+          "home_pts": 141,
+          "result": "黑"
         },
         {
           "mk": "20261223-314",
@@ -31,10 +36,16 @@
           "market": "SF",
           "pick_code": "SF_HOME",
           "line": 0.0,
-          "sp": 2.03
+          "sp": 2.03,
+          "final_source": "nba_master",
+          "final_event_id": "401910182",
+          "away_pts": 108,
+          "home_pts": 98,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -52,10 +63,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 219.5,
-          "sp": 1.74
+          "sp": 1.74,
+          "final_source": "nba_master",
+          "final_event_id": "401910180",
+          "away_pts": 104,
+          "home_pts": 141,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "B首选",
@@ -72,7 +89,12 @@
           "code": "周三312",
           "market": "SF",
           "pick_code": "SF_AWAY",
-          "sp": 1.05
+          "sp": 1.05,
+          "final_source": "nba_master",
+          "final_event_id": "401910176",
+          "away_pts": 94,
+          "home_pts": 90,
+          "result": "红"
         },
         {
           "mk": "20261223-313",
@@ -86,10 +108,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 219.5,
-          "sp": 1.74
+          "sp": 1.74,
+          "final_source": "nba_master",
+          "final_event_id": "401910180",
+          "away_pts": 104,
+          "home_pts": 141,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -107,10 +135,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 220.5,
-          "sp": 1.74
+          "sp": 1.74,
+          "final_source": "nba_master",
+          "final_event_id": "401910180",
+          "away_pts": 104,
+          "home_pts": 141,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -128,10 +162,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 219.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910175",
+          "away_pts": 104,
+          "home_pts": 107,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "B首选",
@@ -148,7 +188,12 @@
           "code": "周三312",
           "market": "SF",
           "pick_code": "SF_AWAY",
-          "sp": 1.05
+          "sp": 1.05,
+          "final_source": "nba_master",
+          "final_event_id": "401910176",
+          "away_pts": 94,
+          "home_pts": 90,
+          "result": "红"
         },
         {
           "mk": "20261223-313",
@@ -162,10 +207,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 220.5,
-          "sp": 1.74
+          "sp": 1.74,
+          "final_source": "nba_master",
+          "final_event_id": "401910180",
+          "away_pts": 104,
+          "home_pts": 141,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -183,10 +234,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 227.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910183",
+          "away_pts": 111,
+          "home_pts": 82,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -204,10 +261,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 219.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910176",
+          "away_pts": 94,
+          "home_pts": 90,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "B首选",
@@ -224,7 +287,12 @@
           "code": "周三308",
           "market": "SF",
           "pick_code": "SF_HOME",
-          "sp": 1.08
+          "sp": 1.08,
+          "final_source": "nba_master",
+          "final_event_id": "401910175",
+          "away_pts": 104,
+          "home_pts": 107,
+          "result": "红"
         },
         {
           "mk": "20261223-312",
@@ -238,10 +306,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 219.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910176",
+          "away_pts": 94,
+          "home_pts": 90,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -259,10 +333,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 228.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910183",
+          "away_pts": 111,
+          "home_pts": 82,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -280,10 +360,16 @@
           "market": "DXF",
           "pick_code": "DXF_UNDER",
           "line": 239.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910177",
+          "away_pts": 143,
+          "home_pts": 110,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-24 16:30:00 CST"
     },
     {
       "kind": "一缺一",
