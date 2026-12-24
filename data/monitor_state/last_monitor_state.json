@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 20:55:00 CST",
+  "scan_time_cst": "2026-12-24 20:58:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -58,6 +58,31 @@
         "button_guide": "`周五302` 热火@凯尔特人 → 点**【小分 1.78】**（总分<229.5）"
       },
       {
+        "key": "周五303:DXF_UNDER",
+        "status": "WATCHING",
+        "code": "周五303",
+        "league": "NBA",
+        "matchup": "76人@湖人",
+        "b2b_tag": "",
+        "market": "DXF",
+        "pick_code": "DXF_UNDER",
+        "pick_label": "小225.5",
+        "line": 225.5,
+        "sp": 1.74,
+        "curr_vs_ext": "竞彩小225.5@1.74 vs 美盘223.3",
+        "current_edge_pts": 2.22,
+        "req_edge_pts": 3.0,
+        "shortfall_pts": 0.78,
+        "progress_pct": 74,
+        "us_target_line": 222.5,
+        "jclq_target_line": 226.5,
+        "trigger_us": "美盘总分降至 ≤ 222.5",
+        "trigger_jclq": "竞彩总分升至 ≥ 226.5(SP≥1.70)",
+        "trigger_formula": "① 美盘总分降至 ≤ 222.5；或 ② 竞彩总分升至 ≥ 226.5(SP≥1.70)",
+        "catalyst_note": "盲测基本面强支撑(+5.0分)",
+        "button_guide": "`周五303` 76人@湖人 → 点**【小分 1.74】**（总分<225.5）"
+      },
+      {
         "key": "周五301:DXF_UNDER",
         "status": "WATCHING",
         "code": "周五301",
@@ -81,31 +106,6 @@
         "trigger_formula": "① 美盘总分降至 ≤ 213.0；或 ② 竞彩总分升至 ≥ 217.5(SP≥1.70)",
         "catalyst_note": "盲测基本面强支撑(+3.3分)",
         "button_guide": "`周五301` 马刺@尼克斯 → 点**【小分 1.74】**（总分<215.5）"
-      },
-      {
-        "key": "周五303:DXF_UNDER",
-        "status": "WATCHING",
-        "code": "周五303",
-        "league": "NBA",
-        "matchup": "76人@湖人",
-        "b2b_tag": "",
-        "market": "DXF",
-        "pick_code": "DXF_UNDER",
-        "pick_label": "小224.5",
-        "line": 224.5,
-        "sp": 1.74,
-        "curr_vs_ext": "竞彩小224.5@1.74 vs 美盘223.3",
-        "current_edge_pts": 1.17,
-        "req_edge_pts": 3.0,
-        "shortfall_pts": 1.83,
-        "progress_pct": 39,
-        "us_target_line": 221.5,
-        "jclq_target_line": 226.5,
-        "trigger_us": "美盘总分降至 ≤ 221.5",
-        "trigger_jclq": "竞彩总分升至 ≥ 226.5(SP≥1.70)",
-        "trigger_formula": "① 美盘总分降至 ≤ 221.5；或 ② 竞彩总分升至 ≥ 226.5(SP≥1.70)",
-        "catalyst_note": "盲测基本面强支撑(+4.0分)",
-        "button_guide": "`周五303` 76人@湖人 → 点**【小分 1.74】**（总分<224.5）"
       },
       {
         "key": "周五302:RFSF_HOME",
@@ -209,21 +209,21 @@
       "mk": "20261225-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 184.9,
+          "elapsed_min": 177.9,
           "ext_sp": 0.1,
           "ext_sp_per_hour": 0.03,
           "ext_tot": -0.05,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 64.8,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 17.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -294,21 +294,21 @@
       "mk": "20261225-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 184.9,
+          "elapsed_min": 177.9,
           "ext_sp": 0.06,
           "ext_sp_per_hour": 0.02,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 64.8,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 17.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -374,25 +374,25 @@
       "mk": "20261225-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 184.9,
+          "elapsed_min": 177.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.02
+          "ext_tot": -0.11,
+          "ext_tot_per_hour": -0.04
         },
         "60": {
-          "elapsed_min": 64.8,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.05,
+          "ext_tot_per_hour": -0.05
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 17.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.05,
+          "ext_tot_per_hour": -0.17
         }
       },
       "official_id": null,
@@ -428,7 +428,7 @@
       "jclq_spread": -4.5,
       "rfsf_away_sp": 1.75,
       "rfsf_home_sp": 1.65,
-      "jclq_total": 224.5,
+      "jclq_total": 225.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
       "ext_fair_spread": -3.66,
@@ -436,14 +436,14 @@
       "ext_home_win_prob": 0.5848,
       "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-3.5/MGM:-3.5",
       "ext_spread_move": -2.57,
-      "ext_fair_total": 223.33,
-      "ext_total_move": -13.83,
+      "ext_fair_total": 223.28,
+      "ext_total_move": -13.88,
       "ext_n_books": 5,
       "ext_book_std": 0.05,
       "blind_margin": 10.39,
       "blind_total": 220.5,
       "best_unslashed_rfsf_edge": 0.84,
-      "best_unslashed_dxf_edge": 1.17,
+      "best_unslashed_dxf_edge": 2.22,
       "injury_summary": "客Δ-2.3(Joel Embiid(Out, L8均20分, -1.2分),LeBron James(Out, L8均25分, -1.5分)) / 主Δ-1.2(Luka Doncic(主力GTD盲窗, 若休-3.4分))",
       "fund_summary": "19-11(Net-1.6,L8:2-6/-10.1) @ 23-7(Net+5.0,L8:6-2/+1.7)",
       "flash_news": [
@@ -460,21 +460,21 @@
       "mk": "20261225-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 184.9,
+          "elapsed_min": 177.9,
           "ext_sp": -0.1,
           "ext_sp_per_hour": -0.03,
           "ext_tot": -0.13,
           "ext_tot_per_hour": -0.04
         },
         "60": {
-          "elapsed_min": 64.8,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 17.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -550,21 +550,21 @@
       "mk": "20261225-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 184.9,
+          "elapsed_min": 177.9,
           "ext_sp": 0.1,
           "ext_sp_per_hour": 0.03,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "60": {
-          "elapsed_min": 64.8,
-          "ext_sp": 0.1,
-          "ext_sp_per_hour": 0.09,
+          "elapsed_min": 57.8,
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.08,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 17.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
