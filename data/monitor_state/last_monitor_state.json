@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 21:19:00 CST",
+  "scan_time_cst": "2026-12-24 21:22:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -209,23 +209,23 @@
       "mk": "20261225-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 58.9,
+          "elapsed_min": 61.9,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.08,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.03
         },
         "15": {
-          "elapsed_min": 14.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.16,
+          "elapsed_min": 14.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -294,25 +294,25 @@
       "mk": "20261225-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.17,
           "ext_tot_per_hour": -0.06
         },
         "60": {
-          "elapsed_min": 58.9,
+          "elapsed_min": 61.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.17,
-          "ext_tot_per_hour": -0.17
+          "ext_tot_per_hour": -0.16
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 14.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.17,
-          "ext_tot_per_hour": -0.69
+          "ext_tot": -0.06,
+          "ext_tot_per_hour": -0.24
         }
       },
       "official_id": null,
@@ -374,21 +374,21 @@
       "mk": "20261225-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.11,
           "ext_tot_per_hour": -0.04
         },
         "60": {
-          "elapsed_min": 58.9,
+          "elapsed_min": 61.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.05,
           "ext_tot_per_hour": -0.05
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 14.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -460,25 +460,25 @@
       "mk": "20261225-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
-          "ext_sp": 0.09,
-          "ext_sp_per_hour": 0.03,
+          "elapsed_min": 181.8,
+          "ext_sp": 0.11,
+          "ext_sp_per_hour": 0.04,
           "ext_tot": -0.11,
           "ext_tot_per_hour": -0.04
         },
         "60": {
-          "elapsed_min": 58.9,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 61.9,
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.02,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.03
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 14.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.12
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -517,18 +517,18 @@
       "jclq_total": 226.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
-      "ext_fair_spread": -5.17,
+      "ext_fair_spread": -5.15,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.6449,
       "ext_books_detail": "DK:-5.5/FD:-5.5/BR:-5.5/MGM:-5.5",
-      "ext_spread_move": -9.67,
+      "ext_spread_move": -9.65,
       "ext_fair_total": 225.64,
       "ext_total_move": -7.86,
       "ext_n_books": 6,
-      "ext_book_std": 0.16,
+      "ext_book_std": 0.15,
       "blind_margin": 4.02,
       "blind_total": 224.51,
-      "best_unslashed_rfsf_edge": 1.33,
+      "best_unslashed_rfsf_edge": 1.35,
       "best_unslashed_dxf_edge": 0.86,
       "injury_summary": "客Δ-0.9(Ajay Mitchell(Out, L8均18分, -0.9分),Jaylin Williams(Out, L8均7分, -0.0分)) / 主Δ-0.2(Terrence Shannon Jr.(Out, L8均10分, -0.2分))",
       "fund_summary": "16-14(Net+1.9,L8:5-3/+3.3) @ 21-10(Net+7.6,L8:4-4/+0.8)",
@@ -550,21 +550,21 @@
       "mk": "20261225-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.1,
           "ext_sp_per_hour": 0.03,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.01
         },
         "60": {
-          "elapsed_min": 58.8,
+          "elapsed_min": 61.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 14.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
