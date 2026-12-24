@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-24 17:30:00 CST",
+  "scan_time_cst": "2026-12-24 17:40:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -212,20 +212,20 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.03
+          "ext_tot": 0.05,
+          "ext_tot_per_hour": 0.02
         },
         "60": {
           "elapsed_min": 59.9,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.05,
-          "ext_tot_per_hour": 0.05
+          "ext_sp": 0.13,
+          "ext_sp_per_hour": 0.13,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.9,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.24,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -295,8 +295,8 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": -0.02,
+          "ext_sp_per_hour": -0.01,
           "ext_tot": -0.11,
           "ext_tot_per_hour": -0.04
         },
@@ -468,10 +468,10 @@
         },
         "60": {
           "elapsed_min": 59.9,
-          "ext_sp": -0.11,
-          "ext_sp_per_hour": -0.11,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.03
+          "ext_sp": 0.02,
+          "ext_sp_per_hour": 0.02,
+          "ext_tot": 0.05,
+          "ext_tot_per_hour": 0.05
         },
         "15": {
           "elapsed_min": 19.9,
@@ -551,10 +551,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.03,
-          "ext_tot": 0.03,
-          "ext_tot_per_hour": 0.01
+          "ext_sp": 0.12,
+          "ext_sp_per_hour": 0.04,
+          "ext_tot": 0.09,
+          "ext_tot_per_hour": 0.03
         },
         "60": {
           "elapsed_min": 59.9,
