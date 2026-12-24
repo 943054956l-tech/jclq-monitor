@@ -38,10 +38,26 @@
       "batch": "9",
       "gap_seconds": 599,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "11:20:00",
+      "on_sale": 6,
+      "coverage": {
+        "official": 0,
+        "external_spread": 5
+      },
+      "status": "ok",
+      "mail": "silent",
+      "run": "51068788027",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "9",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "11:10:00",
+    "time_cst": "11:20:00",
     "on_sale": 6,
     "coverage": {
       "official": 0,
@@ -53,7 +69,7 @@
     "event": "workflow_run",
     "attempt": "1",
     "batch": "9",
-    "gap_seconds": 599,
+    "gap_seconds": 600,
     "delay_seconds": 0
   }
 }
