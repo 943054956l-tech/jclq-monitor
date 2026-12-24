@@ -655,7 +655,72 @@ def run_v32_tests() -> None:
     assert pb_v42["leg1_code"] == "周三312" and pb_v42["recommended_tier"] == "C" and pb_v42["recommended_stake_units"] == 0.25
     assert "50元" in pb_v42["stake_cap_note"]
 
-    print("V4.2 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (EURO_ASIA_8BOOKS + CROSS_B2B_FILTER + PLAN_B_ANCHOR + B2B_DEPLETED_UNDER_VETO + UNDER_50RMB_CAP): PASS!")
+    # 9F. V4.3 四大漏洞修复验证：
+    # ① 强队(让分方)B2B轮休2.0分得分手不误杀真小分；受让弱队B2B挂下午GTD(3.2分*0.6=1.92>=1.8)照样拦截！
+    fav_b2b_scorer_rest = MatchMarketContext(
+        code="测试431", league="NBA", away_team="马刺", home_team="篮网",
+        tip_cst="12-25 08:30", cutoff_cst="12-24 21:36",
+        spread_home=5.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,  # 客队马刺是让分强队(-5.5)
+        total_line=218.5, dxf_over_sp=1.70, dxf_under_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=5.5, ext_fair_total=214.8, ext_total_move=-2.5,
+        mu_margin_blind=-6.0, mu_margin_cal=-5.6, mu_total_blind=214.5, mu_total_cal=215.0,
+        away_b2b=True, b2b_tag="客B2B", away_fresh_injury_loss_pts=2.0,  # 强队轮休2.0分得分手(<3.2)不应误杀！
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    dog_b2b_gtd_blind = copy.deepcopy(tor_mem_b2b_depleted)
+    dog_b2b_gtd_blind.code = "测试432"
+    dog_b2b_gtd_blind.away_fresh_injury_loss_pts = 0.5
+    dog_b2b_gtd_blind.away_gtd_exposure_pts = 2.5  # 0.5 + 0.6*2.5 = 2.0 >= 1.8，下午GTD盲窗同样拦截！
+    res_fav_vs_dog = optimize_tickets_over_min_odds([fav_b2b_scorer_rest, dog_b2b_gtd_blind, bos_clean_anchor], min_odds=1.70)
+    assert any(lg.code == "测试431" and lg.pick_code == "DXF_UNDER" for lg in res_fav_vs_dog["qualified_legs"]), "强队B2B轮休真小分不应被误杀！"
+    assert any(lg.code == "测试432" and lg.pick_code == "DXF_UNDER" for lg in res_fav_vs_dog["vetoed_legs"]), "受让弱队下午GTD盲窗买小必须被拦截！"
+
+    # ② 236.5+ 超高跑轰刷分盘买小分门槛+1.0分（公牛@热火 239.5 仅优2.6分 < 3.5分被拒） & 严禁组“小分×小分”双小分串关！
+    high_pace_chi_mia = MatchMarketContext(
+        code="周三310", league="NBA", away_team="公牛", home_team="热火",
+        tip_cst="12-24 08:30", cutoff_cst="12-23 21:36",
+        spread_home=-9.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        total_line=239.5, dxf_over_sp=1.70, dxf_under_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-8.8, ext_fair_total=236.9, ext_total_move=-1.0,
+        mu_margin_blind=9.8, mu_margin_cal=9.0, mu_total_blind=237.1, mu_total_cal=236.9,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_no_high_pace = optimize_tickets_over_min_odds([high_pace_chi_mia], min_odds=1.70)
+    assert not any(lg.code == "周三310" and lg.pick_code == "DXF_UNDER" for lg in res_no_high_pace["qualified_legs"]), "239.5跑轰盘仅+2.6分差不得准入！"
+
+    second_clean_under = copy.deepcopy(sa_bkn_no_single)
+    second_clean_under.code = "测试433"
+    second_clean_under.dxf_under_sp = 1.78
+    sa_bkn_high_sp = copy.deepcopy(sa_bkn_no_single)
+    sa_bkn_high_sp.dxf_under_sp = 1.78
+    res_no_dual_under = optimize_tickets_over_min_odds([sa_bkn_high_sp, second_clean_under, bos_clean_anchor], min_odds=1.70)
+    assert len(res_no_dual_under["best_parlays"]) == 0, "严禁组小分×小分双小分二串一！"
+    assert len(res_no_dual_under["buy_watchlist"]["plan_b_anchor_pairs"]) >= 1, "双小分不互串但应自动走B预案配绿军独赢稳胆！"
+
+    # ③ 圣诞真单关(single_allowed=True)被砍水至 1.65 (<1.70) 但手握 +2.7 分大优势 => 自动转入 B预案配湖人独赢稳胆！
+    xmas_gsw_slashed_single = MatchMarketContext(
+        code="周五305", league="NBA", away_team="掘金", home_team="勇士",
+        tip_cst="12-26 11:30", cutoff_cst="12-26 11:05",
+        sf_away_sp=1.81, sf_home_sp=1.60, spread_home=1.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-1.2, ext_spread_move=-2.5,
+        mu_margin_blind=1.8, mu_margin_cal=1.3,
+        single_allowed_markets={"SF", "RFSF", "DXF", "SFC"}, data_verified=True,
+    )
+    xmas_lal_anchor = MatchMarketContext(
+        code="周五303", league="NBA", away_team="76人", home_team="湖人",
+        tip_cst="12-26 06:00", cutoff_cst="12-25 21:36",
+        sf_away_sp=3.15, sf_home_sp=1.16, spread_home=-7.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-7.4, ext_spread_move=-5.0, ext_home_win_prob=0.73,
+        mu_margin_blind=11.9, mu_margin_cal=7.6,
+        away_b2b=False, home_b2b=False, single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_xmas = optimize_tickets_over_min_odds([xmas_gsw_slashed_single, xmas_lal_anchor], min_odds=1.70)
+    assert res_xmas["verdict"] == "PASS_NO_BET"  # 1.65 单买不到 1.70x
+    pb_xmas = res_xmas["buy_watchlist"]["plan_b_anchor_pairs"]
+    assert len(pb_xmas) >= 1 and pb_xmas[0]["leg1_code"] == "周五305" and pb_xmas[0]["leg2_code"] == "周五303"
+    assert pb_xmas[0]["combined_odds"] >= 1.90 and pb_xmas[0]["recommended_tier"] == "B"
+
+    print("V4.3 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (UNDERDOG_B2B_GTD_UNDER_VETO + NO_DUAL_UNDER + HIGH_PACE_236_GATE + SLASHED_SINGLE_TO_PLAN_B): PASS!")
 
 
 if __name__ == "__main__":

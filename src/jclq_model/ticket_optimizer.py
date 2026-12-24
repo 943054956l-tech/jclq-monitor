@@ -262,16 +262,27 @@ def _classify_edge_and_vetoes_total(
                 f"趋势与庄防双重背离（双L5中位{ctx.a_l5_total_med:.1f}/{ctx.h_l5_total_med:.1f}>{ctx.total_line}且庄低水{opp_sp:.2f}防大）"
             )
 
-        # V4.2 新增：背靠背核心残阵防线崩盘买小禁区（B2B + 新增主力伤停净损 >= 1.8 分，易演变为30+分惨案与第四节替补无脑互刷破小）
+        # V4.3 精准校准：仅当【受让弱队(受让>=4.0分)或极端残阵(有效伤损>=3.2分)】打背靠背且(新伤净损 + 0.60*GTD敞口 >= 1.8分)时否决小分，
+        # 既防住下午GTD未转Out的盲窗与35分惨案替补互刷，又绝不误杀强队轮休得分手的焦灼真小分！
         is_a_b2b = bool(ctx.away_b2b or "客" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
         is_h_b2b = bool(ctx.home_b2b or "主" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
-        if is_a_b2b and ctx.away_fresh_injury_loss_pts >= 1.8:
+        jc_sp_h = float(ctx.spread_home) if (ctx.spread_home is not None and math.isfinite(ctx.spread_home)) else 0.0
+        ex_sp_h = (
+            float(ctx.ext_fair_spread_home)
+            if (ctx.ext_fair_spread_home is not None and math.isfinite(ctx.ext_fair_spread_home))
+            else jc_sp_h
+        )
+        away_dog_pts = max(-jc_sp_h, -ex_sp_h)
+        home_dog_pts = max(jc_sp_h, ex_sp_h)
+        a_eff_loss = ctx.away_fresh_injury_loss_pts + 0.60 * ctx.away_gtd_exposure_pts
+        h_eff_loss = ctx.home_fresh_injury_loss_pts + 0.60 * ctx.home_gtd_exposure_pts
+        if is_a_b2b and a_eff_loss >= 1.8 and (away_dog_pts >= 4.0 or a_eff_loss >= 3.2):
             vetoes.append(
-                f"背靠背核心残阵买小禁区（客队B2B且新伤净损-{ctx.away_fresh_injury_loss_pts:.1f}分>=1.8分，防线易崩盘致惨案替补互刷）"
+                f"背靠背核心残阵买小禁区（客队受让+{away_dog_pts:.1f}分B2B且有效伤损-{a_eff_loss:.1f}分>=1.8分，防线易崩盘致惨案替补互刷）"
             )
-        if is_h_b2b and ctx.home_fresh_injury_loss_pts >= 1.8:
+        if is_h_b2b and h_eff_loss >= 1.8 and (home_dog_pts >= 4.0 or h_eff_loss >= 3.2):
             vetoes.append(
-                f"背靠背核心残阵买小禁区（主队B2B且新伤净损-{ctx.home_fresh_injury_loss_pts:.1f}分>=1.8分，防线易崩盘致惨案替补互刷）"
+                f"背靠背核心残阵买小禁区（主队受让+{home_dog_pts:.1f}分B2B且有效伤损-{h_eff_loss:.1f}分>=1.8分，防线易崩盘致惨案替补互刷）"
             )
 
         # V3.1 新增：双高罚球率（双方 FTr >= 27.0%）+ 中浅盘（|让分| <= 5.5）买小护盾
@@ -652,7 +663,9 @@ def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
             return base_req + 1.0
         return None
     if leg.market == "DXF":
-        base_req = (3.0 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.2) else 2.5) + water_slash_add
+        dxf_slash_add = 1.0 if leg.sp < 1.69 else 0.0
+        high_pace_add = 1.0 if (leg.pick_code == "DXF_UNDER" and leg.line is not None and float(leg.line) >= 236.5) else 0.0
+        base_req = (3.0 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.2) else 2.5) + dxf_slash_add + high_pace_add
         if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
             return base_req
         if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -2.0:
@@ -894,7 +907,8 @@ def build_buy_trigger_watchlist(
                 )
                 else 0.0
             )
-            base_unslashed = (2.0 if lg.market == "RFSF" else 2.5) + std_add
+            high_pace_add = 1.0 if (lg.pick_code == "DXF_UNDER" and lg.line is not None and float(lg.line) >= 236.5) else 0.0
+            base_unslashed = (2.0 if lg.market == "RFSF" else (2.5 + high_pace_add)) + std_add
             if lg.blind_edge_pts is None or lg.blind_edge_pts >= -0.45:
                 blind_mode = "盲测同向"
                 req_edge = max(base_unslashed + water_slash_add, min_req_override)
@@ -1073,14 +1087,20 @@ def build_buy_trigger_watchlist(
     ranked_seeds = sorted(best_seed_per_market.values(), key=lambda x: x[0])
     sniper_watchlist = [it for _, it in ranked_seeds[:max_watch_items]]
 
-    # V3.7 新增：当处于【一缺一】（已有 1 条未开单关的达标铁腿）时，自动筛选『我方 GTD 零下行敞口优先』的最稳先手抢盘第二腿配对建议
+    # V3.7/V4.3 新增：当处于【一缺一】（已有达标铁腿，但未开单关或单关砍水<1.70无法直出）时，自动筛选最稳第二腿（严禁双小分互串）
+    has_direct_single = any(r["single_allowed"] and float(r["sp"]) >= min_odds - 1e-9 for r in ready_single_legs)
+    needs_partner_legs = [
+        r for r in ready_single_legs if (not r["single_allowed"] or float(r["sp"]) < min_odds - 1e-9)
+    ]
     rush_pair_suggestions: List[dict] = []
-    if len(ready_single_legs) == 1 and not ready_single_legs[0]["single_allowed"]:
-        r0 = ready_single_legs[0]
+    if not has_direct_single and len(needs_partner_legs) == 1:
+        r0 = needs_partner_legs[0]
         partner_pool: List[Tuple[Tuple[int, float, int, float], dict]] = []
         for _, cand in ranked_seeds:
             if cand["code"] == r0["code"] or cand.get("status") == "WAIT_US_OPEN":
                 continue
+            if r0.get("pick_code") == "DXF_UNDER" and cand.get("pick_code") == "DXF_UNDER":
+                continue  # V4.3 严禁双小分互串
             comb_odds = round(float(r0["sp"]) * float(cand["sp"]), 4)
             if comb_odds < min_odds - 1e-9 or comb_odds > 4.50:
                 continue
@@ -1223,10 +1243,10 @@ def build_buy_trigger_watchlist(
     anchor_ranked.sort(key=lambda x: x[0], reverse=True)
     safe_ml_anchors = [a for _, a in anchor_ranked[:3]]
 
-    # 当存在【一缺一】满格达标主腿时，自动生成『B预案：一缺一核心错价主腿 × 硬基本面不让分独赢稳胆 (>=1.70x)』
+    # 当存在【一缺一】满格达标主腿（含虽开单关但被体彩砍水至<1.70无法直出单关的强错价腿）时，自动生成『B预案：核心错价主腿 × 硬基本面独赢稳胆 (>=1.70x)』
     plan_b_anchor_pairs: List[dict] = []
-    if ready_single_legs and not ready_single_legs[0]["single_allowed"] and safe_ml_anchors:
-        r0 = ready_single_legs[0]
+    if not has_direct_single and needs_partner_legs and safe_ml_anchors:
+        r0 = needs_partner_legs[0]
         for anc in safe_ml_anchors:
             if anc["code"] == r0["code"]:
                 continue
@@ -1354,6 +1374,8 @@ def optimize_tickets_over_min_odds(
     for l1, l2 in combinations(parlay_pool, 2):
         if l1.code == l2.code:
             continue  # 严禁同场串关
+        if l1.pick_code == "DXF_UNDER" and l2.pick_code == "DXF_UNDER":
+            continue  # V4.3 命中率优先铁律：严禁组“小分×小分”双高波动二串一
         comb_sp = l1.sp * l2.sp
         if comb_sp < min_odds - 1e-9 or comb_sp > max_parlay_odds:
             continue
@@ -1532,6 +1554,8 @@ def optimize_tickets_over_min_odds(
                 )
         for l1, l2 in combinations(safe_legs, 2):
             if l1.code == l2.code:
+                continue
+            if l1.pick_code == "DXF_UNDER" and l2.pick_code == "DXF_UNDER":
                 continue
             comb_sp = l1.sp * l2.sp
             if comb_sp < min_odds - 1e-9 or comb_sp > max_parlay_odds:
