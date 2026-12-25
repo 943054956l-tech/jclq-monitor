@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 12:10:00 CST",
+  "scan_time_cst": "2026-12-25 12:20:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -41,10 +41,10 @@
         "line": 215.5,
         "sp": 1.7,
         "curr_vs_ext": "竞彩小215.5@1.70 vs 美盘213.7",
-        "current_edge_pts": 1.81,
+        "current_edge_pts": 1.78,
         "req_edge_pts": 2.5,
-        "shortfall_pts": 0.69,
-        "progress_pct": 72,
+        "shortfall_pts": 0.72,
+        "progress_pct": 71,
         "us_target_line": 213.0,
         "jclq_target_line": 216.5,
         "trigger_us": "美盘总分降至 ≤ 213.0",
@@ -223,18 +223,18 @@
       "mk": "20261225-301",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.02,
-          "ext_tot_per_hour": 0.02
+          "ext_tot": 0.11,
+          "ext_tot_per_hour": 0.11
         },
         "15": {
-          "elapsed_min": 19.9,
+          "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.03,
+          "ext_tot_per_hour": 0.09
         }
       },
       "official_id": null,
@@ -278,14 +278,14 @@
       "ext_home_win_prob": 0.3397,
       "ext_books_detail": "DK:+5.5/FD:+4.5/BR:+5.5/HR:+5.5",
       "ext_spread_move": 4.01,
-      "ext_fair_total": 213.69,
-      "ext_total_move": -14.64,
+      "ext_fair_total": 213.72,
+      "ext_total_move": -14.61,
       "ext_n_books": 5,
       "ext_book_std": 0.12,
       "blind_margin": -5.98,
       "blind_total": 212.19,
       "best_unslashed_rfsf_edge": 0.0,
-      "best_unslashed_dxf_edge": 1.81,
+      "best_unslashed_dxf_edge": 1.78,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.7(Landry Shamet(Out, L8均20分, -0.7分))",
       "fund_summary": "26-7(Net+8.6,L8:6-2/+4.6) @ 15-15(Net+1.8,L8:3-5/-1.6)",
       "flash_news": [
@@ -304,14 +304,14 @@
       "mk": "20261225-302",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.9,
+          "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -377,14 +377,14 @@
       "mk": "20261225-303",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.9,
+          "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -458,14 +458,14 @@
       "mk": "20261225-304",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.9,
+          "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -546,14 +546,14 @@
       "mk": "20261225-305",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.9,
+          "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
