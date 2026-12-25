@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 19:40:00 CST",
+  "scan_time_cst": "2026-12-25 19:50:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -43,8 +43,8 @@
         "pick_code": "DXF_UNDER",
         "pick_label": "小228.5",
         "line": 228.5,
-        "sp": 1.74,
-        "curr_vs_ext": "竞彩小228.5@1.74 vs 美盘227.1",
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩小228.5@1.70 vs 美盘227.1",
         "current_edge_pts": 1.42,
         "req_edge_pts": 2.5,
         "shortfall_pts": 1.08,
@@ -55,7 +55,7 @@
         "trigger_jclq": "竞彩总分升至 ≥ 230.5(SP≥1.70)",
         "trigger_formula": "① 美盘总分降至 ≤ 226.0；或 ② 竞彩总分升至 ≥ 230.5(SP≥1.70)",
         "catalyst_note": "盲测基本面强支撑(+2.1分)",
-        "button_guide": "`周五302` 热火@凯尔特人 → 点**【小分 1.74】**（总分<228.5）"
+        "button_guide": "`周五302` 热火@凯尔特人 → 点**【小分 1.70】**（总分<228.5）"
       },
       {
         "key": "周五301:DXF_UNDER",
@@ -223,11 +223,11 @@
           "ext_tot_per_hour": -0.08
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": -0.08,
           "ext_sp_per_hour": -0.24,
-          "ext_tot": -0.22,
-          "ext_tot_per_hour": -0.67
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -311,7 +311,7 @@
           "ext_tot_per_hour": 0.19
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -352,8 +352,8 @@
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
       "jclq_total": 228.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "dxf_over_sp": 1.7,
+      "dxf_under_sp": 1.7,
       "ext_fair_spread": -6.5,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.6754,
@@ -391,7 +391,7 @@
           "ext_tot_per_hour": 0.13
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -479,7 +479,7 @@
           "ext_tot_per_hour": 0.02
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -574,7 +574,7 @@
           "ext_tot_per_hour": 0.25
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.06,
