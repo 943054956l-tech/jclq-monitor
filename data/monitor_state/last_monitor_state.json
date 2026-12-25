@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 18:20:00 CST",
+  "scan_time_cst": "2026-12-25 18:30:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -69,16 +69,16 @@
         "pick_label": "小213.5",
         "line": 213.5,
         "sp": 1.74,
-        "curr_vs_ext": "竞彩小213.5@1.74 vs 美盘213.0",
-        "current_edge_pts": 0.5,
+        "curr_vs_ext": "竞彩小213.5@1.74 vs 美盘213.1",
+        "current_edge_pts": 0.42,
         "req_edge_pts": 2.5,
-        "shortfall_pts": 2.0,
-        "progress_pct": 20,
+        "shortfall_pts": 2.08,
+        "progress_pct": 17,
         "us_target_line": 211.0,
-        "jclq_target_line": 215.5,
+        "jclq_target_line": 216.5,
         "trigger_us": "美盘总分降至 ≤ 211.0",
-        "trigger_jclq": "竞彩总分升至 ≥ 215.5(SP≥1.70)",
-        "trigger_formula": "① 美盘总分降至 ≤ 211.0；或 ② 竞彩总分升至 ≥ 215.5(SP≥1.70)",
+        "trigger_jclq": "竞彩总分升至 ≥ 216.5(SP≥1.70)",
+        "trigger_formula": "① 美盘总分降至 ≤ 211.0；或 ② 竞彩总分升至 ≥ 216.5(SP≥1.70)",
         "catalyst_note": "紧盯晚间美盘主力资金流向与首发名单",
         "button_guide": "`周五301` 马刺@尼克斯 → 点**【小分 1.74】**（总分<213.5）"
       },
@@ -209,25 +209,25 @@
       "mk": "20261225-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.9,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.01
+          "ext_tot": 0.05,
+          "ext_tot_per_hour": 0.02
         },
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
-          "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.08
+          "ext_tot": 0.16,
+          "ext_tot_per_hour": 0.16
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.08,
+          "ext_tot_per_hour": 0.24
         }
       },
       "official_id": null,
@@ -271,14 +271,14 @@
       "ext_home_win_prob": 0.3344,
       "ext_books_detail": "DK:+5.5/FD:+5.5/BR:+5.5/HR:+5.5",
       "ext_spread_move": 4.0,
-      "ext_fair_total": 213.0,
-      "ext_total_move": -15.33,
+      "ext_fair_total": 213.08,
+      "ext_total_move": -15.25,
       "ext_n_books": 5,
       "ext_book_std": 0.03,
       "blind_margin": -5.98,
       "blind_total": 212.19,
       "best_unslashed_rfsf_edge": 0.33,
-      "best_unslashed_dxf_edge": 0.5,
+      "best_unslashed_dxf_edge": 0.42,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.7(Landry Shamet(Out, L8均20分, -0.7分))",
       "fund_summary": "26-7(Net+8.6,L8:6-2/+4.6) @ 15-15(Net+1.8,L8:3-5/-1.6)",
       "flash_news": [
@@ -297,21 +297,21 @@
       "mk": "20261225-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.9,
           "ext_sp": -0.16,
           "ext_sp_per_hour": -0.05,
           "ext_tot": -0.14,
           "ext_tot_per_hour": -0.05
         },
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": -0.16,
           "ext_sp_per_hour": -0.16,
           "ext_tot": -0.14,
           "ext_tot_per_hour": -0.14
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.03,
@@ -377,21 +377,21 @@
       "mk": "20261225-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.14,
           "ext_tot_per_hour": 0.05
         },
         "60": {
-          "elapsed_min": 59.8,
-          "ext_sp": 0.24,
-          "ext_sp_per_hour": 0.24,
+          "elapsed_min": 59.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.14,
           "ext_tot_per_hour": 0.14
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -465,23 +465,23 @@
       "mk": "20261225-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.9,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -0.11,
           "ext_tot_per_hour": -0.04
         },
         "60": {
-          "elapsed_min": 59.8,
+          "elapsed_min": 59.9,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.12,
+          "elapsed_min": 19.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -530,7 +530,7 @@
       "ext_fair_total": 223.56,
       "ext_total_move": -9.94,
       "ext_n_books": 5,
-      "ext_book_std": 0.08,
+      "ext_book_std": 0.09,
       "blind_margin": 2.28,
       "blind_total": 223.98,
       "best_unslashed_rfsf_edge": 1.33,
@@ -560,21 +560,21 @@
       "mk": "20261225-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.9,
           "ext_sp": 0.41,
           "ext_sp_per_hour": 0.14,
           "ext_tot": -0.22,
           "ext_tot_per_hour": -0.07
         },
         "60": {
-          "elapsed_min": 59.8,
-          "ext_sp": 0.17,
-          "ext_sp_per_hour": 0.17,
+          "elapsed_min": 59.9,
+          "ext_sp": -0.11,
+          "ext_sp_per_hour": -0.11,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
