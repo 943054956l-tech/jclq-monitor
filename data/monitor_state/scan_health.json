@@ -984,10 +984,26 @@
       "batch": "16",
       "gap_seconds": 360,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "20:49:00",
+      "on_sale": 5,
+      "coverage": {
+        "official": 0,
+        "external_spread": 5
+      },
+      "status": "ok",
+      "mail": "silent",
+      "run": "51068788027",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "16",
+      "gap_seconds": 180,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "20:46:00",
+    "time_cst": "20:49:00",
     "on_sale": 5,
     "coverage": {
       "official": 0,
@@ -999,7 +1015,7 @@
     "event": "workflow_run",
     "attempt": "1",
     "batch": "16",
-    "gap_seconds": 360,
+    "gap_seconds": 180,
     "delay_seconds": 0
   }
 }
