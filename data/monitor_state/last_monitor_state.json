@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 21:40:00 CST",
+  "scan_time_cst": "2026-12-25 21:50:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 1,
@@ -51,14 +51,14 @@
           "ext_tot_per_hour": 0.08
         },
         "60": {
-          "elapsed_min": 59.9,
+          "elapsed_min": 60.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.8,
+          "elapsed_min": 15.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -96,8 +96,8 @@
       "open_jclq_spread": 1.5,
       "open_jclq_total": 235.5,
       "jclq_spread": 5.5,
-      "rfsf_away_sp": 1.65,
-      "rfsf_home_sp": 1.75,
+      "rfsf_away_sp": 1.7,
+      "rfsf_home_sp": 1.7,
       "jclq_total": 234.5,
       "dxf_over_sp": 1.74,
       "dxf_under_sp": 1.66,
