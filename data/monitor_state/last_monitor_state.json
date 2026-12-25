@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 21:04:00 CST",
+  "scan_time_cst": "2026-12-25 21:07:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -81,6 +81,31 @@
         "trigger_formula": "① 美盘看好主队走强至 凯尔特人-7.5 及更深(主≤-7.5)；或 ② 竞彩主队让更少至 凯尔特人-3.5 及更浅(主≥-3.5, SP≥1.70)",
         "catalyst_note": "紧盯晚间美盘主力资金流向与首发名单",
         "button_guide": "`周五302` 热火@凯尔特人 → 点**【右键 · 让分主胜 1.75】**（即主队凯尔特人-5.5(主)）"
+      },
+      {
+        "key": "周五304:DXF_UNDER",
+        "status": "WATCHING",
+        "code": "周五304",
+        "league": "NBA",
+        "matchup": "雷霆@森林狼",
+        "b2b_tag": "",
+        "market": "DXF",
+        "pick_code": "DXF_UNDER",
+        "pick_label": "小224.5",
+        "line": 224.5,
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩小224.5@1.70 vs 美盘223.6",
+        "current_edge_pts": 0.92,
+        "req_edge_pts": 2.5,
+        "shortfall_pts": 1.58,
+        "progress_pct": 37,
+        "us_target_line": 222.0,
+        "jclq_target_line": 226.5,
+        "trigger_us": "美盘总分降至 ≤ 222.0",
+        "trigger_jclq": "竞彩总分升至 ≥ 226.5(SP≥1.70)",
+        "trigger_formula": "① 美盘总分降至 ≤ 222.0；或 ② 竞彩总分升至 ≥ 226.5(SP≥1.70)",
+        "catalyst_note": "紧盯晚间美盘主力资金流向与首发名单",
+        "button_guide": "`周五304` 雷霆@森林狼 → 点**【小分 1.70】**（总分<224.5）"
       },
       {
         "key": "周五301:RFSF_AWAY",
@@ -184,21 +209,21 @@
       "mk": "20261225-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.8,
+          "elapsed_min": 176.9,
           "ext_sp": -0.24,
           "ext_sp_per_hour": -0.08,
           "ext_tot": 0.11,
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 63.9,
+          "elapsed_min": 56.9,
           "ext_sp": -0.16,
-          "ext_sp_per_hour": -0.15,
-          "ext_tot": 0.11,
-          "ext_tot_per_hour": 0.1
+          "ext_sp_per_hour": -0.17,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.9,
+          "elapsed_min": 14.8,
           "ext_sp": -0.16,
           "ext_sp_per_hour": -0.65,
           "ext_tot": 0.0,
@@ -243,7 +268,7 @@
       "dxf_under_sp": 1.74,
       "ext_fair_spread": 4.93,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.3414,
+      "ext_home_win_prob": 0.3475,
       "ext_books_detail": "DK:+5.5/FD:+5.5/BR:+5.5/HR:+5.5",
       "ext_spread_move": 3.76,
       "ext_fair_total": 213.11,
@@ -272,21 +297,21 @@
       "mk": "20261225-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.8,
+          "elapsed_min": 176.9,
           "ext_sp": 0.16,
           "ext_sp_per_hour": 0.05,
           "ext_tot": 0.22,
           "ext_tot_per_hour": 0.07
         },
         "60": {
-          "elapsed_min": 63.9,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.08,
+          "elapsed_min": 56.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.9,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -305,15 +330,15 @@
       "sfc_sp_map": {
         "客胜1-5": 6.2,
         "客胜6-10": 7.0,
-        "客胜11-15": 14.0,
+        "客胜11-15": 12.0,
         "客胜16-20": 19.0,
         "客胜21-25": 30.0,
         "客胜26+": 33.0,
         "主胜1-5": 4.6,
         "主胜6-10": 3.9,
         "主胜11-15": 5.0,
-        "主胜16-20": 7.3,
-        "主胜21-25": 10.0,
+        "主胜16-20": 7.7,
+        "主胜21-25": 10.5,
         "主胜26+": 11.0
       },
       "code": "周五302",
@@ -352,21 +377,21 @@
       "mk": "20261225-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.8,
+          "elapsed_min": 176.9,
           "ext_sp": -0.16,
           "ext_sp_per_hour": -0.05,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 63.9,
+          "elapsed_min": 56.9,
           "ext_sp": -0.16,
-          "ext_sp_per_hour": -0.15,
-          "ext_tot": -0.13,
-          "ext_tot_per_hour": -0.12
+          "ext_sp_per_hour": -0.17,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.9,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.08,
@@ -440,21 +465,21 @@
       "mk": "20261225-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.8,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.01,
+          "elapsed_min": 176.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.02,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 63.9,
+          "elapsed_min": 56.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.9,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -495,8 +520,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 224.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "dxf_over_sp": 1.7,
+      "dxf_under_sp": 1.7,
       "ext_fair_spread": -5.17,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.6543,
@@ -535,21 +560,21 @@
       "mk": "20261225-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 183.8,
+          "elapsed_min": 176.9,
           "ext_sp": 0.11,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.25,
           "ext_tot_per_hour": 0.08
         },
         "60": {
-          "elapsed_min": 63.9,
-          "ext_sp": 0.11,
-          "ext_sp_per_hour": 0.1,
+          "elapsed_min": 56.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 14.9,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
