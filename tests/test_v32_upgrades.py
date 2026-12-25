@@ -790,7 +790,43 @@ def run_v32_tests() -> None:
     res_drift = optimize_tickets_over_min_odds([passive_drift_under], min_odds=1.70)
     assert len(res_drift["qualified_legs"]) == 0, "美盘未动、体彩孤立微涨2.58分且无聪明钱背书的擦边虚小应被+0.5分垫过滤！"
 
-    print("V4.4 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (HELIOCENTRIC_STAR + POS_VACUUM + MIN_LIMIT + SHARP_MONEY + TRUE_LAG + KEY_NUMBERS): PASS!")
+    # ④ V4.4.1 反误判回归测试：
+    # (a) 头号超巨控卫(如SGA级 35mpg/32ppg)健康在场时，两名替补后卫缺阵绝不误叠加“同位连伤真空”惩罚！
+    okc_profs = {
+        "sga alpha": PlayerRollingProfile(
+            "2", "SGA Alpha", "OKC", "PG", 26, 28, 35.2, 31.8, 6.4, 8, 35.5, 0, 0.28, 4.8, -1.8
+        ),
+        "bench g1": PlayerRollingProfile(
+            "21", "Bench G1", "OKC", "G", 25, 28, 22.0, 9.5, 2.4, 7, 23.0, 0, 0.08, 1.4, -0.3
+        ),
+        "bench g2": PlayerRollingProfile(
+            "9", "Bench G2", "OKC", "SG", 22, 28, 19.5, 6.8, 2.1, 6, 18.0, 0, 0.07, 1.0, -0.2
+        ),
+    }
+    aud_okc = audit_team_injuries(
+        "OKC",
+        okc_profs,
+        [
+            {"name": "Bench G1", "status": "Out", "type_abbr": "O", "short_comment": "out"},
+            {"name": "Bench G2", "status": "Out", "type_abbr": "O", "short_comment": "out"},
+        ],
+    )
+    assert not any("同位后卫连伤真空" in s for s in aud_okc.fresh_outs), f"头号核心SGA健康在场时不应误判后卫真空: {aud_okc.fresh_outs}"
+
+    # (b) B预案独赢稳胆严禁选入赛季胜率<42%的摆烂弱队（如 8-20 鹈鹕 vs 3-22 国王菜鸡互啄 1.14 伪稳胆）
+    tanking_pelicans = MatchMarketContext(
+        code="测试444", league="NBA", away_team="国王", home_team="鹈鹕",
+        tip_cst="12-19 09:00", cutoff_cst="12-18 21:36",
+        sf_away_sp=3.32, sf_home_sp=1.14, spread_home=-8.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-8.1, ext_home_win_prob=0.72,
+        mu_margin_blind=7.9, mu_margin_cal=8.0,
+        fund_summary="3-22(Net-12.4,L8:1-7/-11.0) @ 8-20(Net-5.7,L8:2-6/+0.1)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_no_tank_anc = optimize_tickets_over_min_odds([sa_bkn_no_single, tanking_pelicans], min_odds=1.70)
+    assert all(a["code"] != "测试444" for a in res_no_tank_anc["buy_watchlist"]["safe_ml_anchors"]), "8胜20负摆烂弱队不得入选独赢稳胆！"
+
+    print("V4.4.1 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (HELIOCENTRIC_STAR + ALPHA_PROTECTED_VACUUM + NO_TANK_ANCHOR + SHARP_MONEY + KEY_NUMBERS): PASS!")
 
 
 if __name__ == "__main__":

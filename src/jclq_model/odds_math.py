@@ -272,6 +272,12 @@ def margin_to_discrete_pmf(
     p_home_total, p_away_total = margin_to_moneyline_probs(mu_margin, sigma_margin, df_margin)
     pmf: Dict[int, float] = {}
 
+    # 常规时间打平（连续分布 [-0.5, 0.0) 与 (0.0, +0.5] 区间）进入 5 分钟加时赛，
+    # 加时完赛分差集中在 ±1..±6 分而非均匀散落至 ±25 分惨案，消除 ±1.5/±2.5 浅盘的连续-离散反演断层。
+    ot_home_mass = max(0.0, _t_cdf(0.5, mu_margin, sigma_margin, df_margin) - _t_cdf(0.0, mu_margin, sigma_margin, df_margin))
+    ot_away_mass = max(0.0, _t_cdf(0.0, mu_margin, sigma_margin, df_margin) - _t_cdf(-0.5, mu_margin, sigma_margin, df_margin))
+    ot_share = {1: 0.25, 2: 0.25, 3: 0.20, 4: 0.14, 5: 0.10, 6: 0.06}
+
     pos_raw: List[float] = []
     neg_raw: List[float] = []
     for k in range(1, max_abs_margin + 1):
@@ -282,8 +288,9 @@ def margin_to_discrete_pmf(
         else:
             rp = max(0.0, 1.0 - _t_cdf(max_abs_margin - 0.5, mu_margin, sigma_margin, df_margin))
             rn = max(0.0, _t_cdf(-max_abs_margin + 0.5, mu_margin, sigma_margin, df_margin))
-        pos_raw.append(rp * w_k)
-        neg_raw.append(rn * w_k)
+        ot_w = ot_share.get(k, 0.0)
+        pos_raw.append(rp * w_k + ot_home_mass * ot_w)
+        neg_raw.append(rn * w_k + ot_away_mass * ot_w)
 
     pos_sum = sum(pos_raw)
     neg_sum = sum(neg_raw)

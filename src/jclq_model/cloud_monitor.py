@@ -920,13 +920,29 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             f"</li>"
             for r in ready_legs
         )
+        plan_b_box = (
+            f"<div style='margin-top:8px;background:#f0fdf4;padding:9px 12px;border:2px solid #15803d;border-radius:4px;font-size:13px;color:#14532d;'>"
+            f"<b>⭐ 【当前唯一主推方案 · B预案】（一缺一错价主腿 × 零B2B硬基本面不让分独赢稳胆 · {plan_b_pairs[0]['combined_odds']:.2f} 倍 · {plan_b_pairs[0].get('recommended_tier', 'B')}级 {plan_b_pairs[0].get('recommended_stake_units', 0.5):.2f}U）：</b><br>"
+            f"<span style='color:#b91c1c;font-weight:bold;'>{html.escape(plan_b_pairs[0].get('stake_cap_note', ''))}</span><br>"
+            f"• 主腿（盘口错价）：{html.escape(plan_b_pairs[0]['leg1_button'])}<br>"
+            f"• 稳胆搭子（赢1分即中，真实胜率 {plan_b_pairs[0]['leg2_win_prob']*100:.1f}%）：{html.escape(plan_b_pairs[0]['leg2_button'])}<br>"
+            f"<span style='font-size:12px;color:#166534;'>依据：{html.escape(plan_b_pairs[0]['leg2_reason'])}</span><br>"
+            f"• <b>奖金防呆校验码：投 50元(25倍) = <code>{plan_b_pairs[0]['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{plan_b_pairs[0]['payout_100']:.2f} 元</code></b></div>"
+            if plan_b_pairs
+            else ""
+        )
         rush_pair_box = ""
         if rush_pairs:
             rp = rush_pairs[0]
             gtd_tag = "零我方GTD下行风险 ✅" if rp["leg2_my_gtd_pts"] < 0.5 else f"我方GTD敞口 {rp['leg2_my_gtd_pts']:.1f}分"
+            rush_title = (
+                f"💡 次选高赔备胎（防体彩补洞抢盘·仅在不买上方主推B预案时参考 · {gtd_tag} · {rp['combined_odds']:.2f} 倍）："
+                if plan_b_pairs
+                else f"⭐ 【当前唯一主推方案 · 防体彩补洞先手抢盘配对】（{gtd_tag} · {rp['combined_odds']:.2f} 倍）："
+            )
             rush_pair_box = (
                 f"<div style='margin-top:8px;background:#fff7ed;padding:9px 12px;border:1px dashed #ea580c;border-radius:4px;font-size:13px;color:#9a3412;'>"
-                f"<b>⚡ 防体彩补洞·先手抢盘最优配对建议（{gtd_tag} · {rp['combined_odds']:.2f} 倍）：</b><br>"
+                f"<b>{rush_title}</b><br>"
                 f"• 第一腿（已达标）：{html.escape(rp['leg1_button'])}<br>"
                 f"• 第二腿（最稳准买点，仅差 {rp['leg2_shortfall_pts']:.1f} 分）：{html.escape(rp['leg2_button'])}<br>"
                 f"• <b>奖金防呆校验码：投 50元(25倍) = <code>{rp['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{rp['payout_100']:.2f} 元</code></b>"
@@ -936,8 +952,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         <div style="background:#ecfdf5;border:1px solid #6ee7b7;border-left:5px solid #10b981;padding:10px 14px;margin:12px 0;border-radius:6px;">
           <b style="color:#065f46;font-size:14px;">🟢 已100%达标就位单腿（【一缺一】铁腿，谨防体彩随时调盘补洞）：</b>
           <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#1f2937;">{r_items_html}</ul>
+          {plan_b_box}
           {rush_pair_box}
-          {f"<div style='margin-top:8px;background:#f0fdf4;padding:9px 12px;border:1px dashed #15803d;border-radius:4px;font-size:13px;color:#14532d;'><b>🛡️ V4.2 B预案（一缺一错价主腿 × 零B2B硬基本面不让分独赢稳胆 · {plan_b_pairs[0]['combined_odds']:.2f} 倍 · {plan_b_pairs[0].get('recommended_tier', 'B')}级 {plan_b_pairs[0].get('recommended_stake_units', 0.5):.2f}U）：</b><br><span style='color:#b91c1c;font-weight:bold;'>{html.escape(plan_b_pairs[0].get('stake_cap_note', ''))}</span><br>• 主腿（盘口错价）：{html.escape(plan_b_pairs[0]['leg1_button'])}<br>• 稳胆搭子（赢1分即中，真实胜率 {plan_b_pairs[0]['leg2_win_prob']*100:.1f}%）：{html.escape(plan_b_pairs[0]['leg2_button'])}<br><span style='font-size:12px;color:#166534;'>依据：{html.escape(plan_b_pairs[0]['leg2_reason'])}</span><br>• <b>奖金防呆校验码：投 50元(25倍) = <code>{plan_b_pairs[0]['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{plan_b_pairs[0]['payout_100']:.2f} 元</code></b></div>" if plan_b_pairs else ""}
         </div>
         """
     elif safe_anchors and strict["signature"] == "PASS":

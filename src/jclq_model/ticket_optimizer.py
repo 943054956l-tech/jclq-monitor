@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from itertools import combinations
 from typing import Dict, List, Optional, Set, Tuple
@@ -120,6 +121,8 @@ class MatchMarketContext:
     tot_over_money_pct: Optional[float] = None
     late_jclq_spread_move: Optional[float] = None
     late_jclq_total_move: Optional[float] = None
+    away_season_win_rate: Optional[float] = None
+    home_season_win_rate: Optional[float] = None
 
 
 @dataclass
@@ -1360,6 +1363,18 @@ def build_buy_trigger_watchlist(
                 fav_blind_m = ((c_anc.mu_margin_blind or 0.0) if side == "home" else -(c_anc.mu_margin_blind or 0.0))
                 if fav_blind_m < 3.5:
                     continue
+                # V4.4.1 硬基本面底线：严禁将赛季胜率<42%的摆烂弱队（如8胜20负菜鸡互啄场次）选作低赔独赢稳胆搭子！
+                s_wr = c_anc.home_season_win_rate if side == "home" else c_anc.away_season_win_rate
+                if s_wr is None and c_anc.fund_summary and "@" in c_anc.fund_summary:
+                    seg_a, seg_h = c_anc.fund_summary.split("@", 1)
+                    seg_t = seg_h.strip() if side == "home" else seg_a.strip()
+                    m_rec = re.match(r"^(\d+)-(\d+)\b", seg_t)
+                    if m_rec:
+                        w_cnt, l_cnt = int(m_rec.group(1)), int(m_rec.group(2))
+                        if w_cnt + l_cnt >= 10:
+                            s_wr = w_cnt / float(w_cnt + l_cnt)
+                if s_wr is not None and s_wr < 0.42:
+                    continue
 
             anc_ev = true_wp * float(sf_sp) - 1.0
             opp_weak_bonus = 0.025 if opp_st <= -3 else (0.012 if opp_st <= -2 else 0.0)
@@ -1540,7 +1555,9 @@ def optimize_tickets_over_min_odds(
         joint_p = l1.model_prob * l2.model_prob
         corr_pen = 0.015 if (l1.league == l2.league and l1.league != "NBA" and l1.pick_code == l2.pick_code) else 0.0
         joint_ev = joint_p * comb_sp - 1.0 - corr_pen
-        if not allow_d_tier_fallback and joint_ev < -0.03:
+        # V4.4.1 修正：parlay_pool 内双腿均已通过 >=2.0~3.5分硬门槛与零红队核验；
+        # 因体彩二串一复合抽水约24%~27%，两条56%~57%胜率的真达标让分腿联合EV约-4%~-7.5%（仍显著优于1.70×1.14的B预案），放宽至-8.5%避免双达标好票被误杀。
+        if not allow_d_tier_fallback and joint_ev < -0.085:
             continue
 
         ordered = sorted([l1, l2], key=lambda g: (g.ev + _resonance_bonus(g)), reverse=True)

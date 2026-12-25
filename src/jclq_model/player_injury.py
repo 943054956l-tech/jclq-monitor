@@ -782,14 +782,14 @@ def audit_team_injuries(
         is_rot_player = (prof.mpg_season >= 15.0) or (prof.l8_mpg >= 14.0)
 
         if bucket == "HARD_OUT":
-            if is_rot_player:
-                pos_out_total_cnt[pos_grp] += 1
             if is_old_injury:
                 audit.old_injuries_priced_in.append(
                     f"{prof.name}(连休{prof.consecutive_missed}场/L8出{prof.l8_games_played}场·已消化)"
                 )
                 ranked_core_map.append((star_priority, prof.name, f"OLD_OUT(连休{prof.consecutive_missed}场)"))
             else:
+                if is_rot_player:
+                    pos_out_total_cnt[pos_grp] += 1
                 if prof.mpg_season >= 28.0 and prof.ppg_season >= 20.0:
                     w_recent = max(0.88, min(1.0, prof.l8_games_played / 5.0))
                 else:
@@ -852,10 +852,33 @@ def audit_team_injuries(
                 # 常规主力升级为 Probable / Available：0 扣分，但记录进状态字典以便从 GTD 升级时触发好消息提醒！
                 ranked_core_map.append((star_priority, prof.name, eff_label.upper()))
 
-    # V4.4 新增：同位置轮换连伤真空惩罚（当同一位置槽位同时缺阵>=2名轮换且含今日新伤时，第三替补顶上引发额外失血）
+    # V4.4/V4.4.1 同位置轮换连伤真空惩罚：
+    # 仅当该位置同时缺阵>=2名轮换且含新伤，且该位置头号绝对核心首发（场均>=28分且得分>=18或净值>=1.8）不在健康出战阵容中（或同位已连伤>=3人）时才叠加位置瘫痪惩罚；
+    # 杜绝头号超巨控卫（如亚历山大SGA）完全健康在场时，仅因两名替补后卫缺阵误判成“后卫线瘫痪”。
+    unavailable_pkeys: Set[str] = set()
+    for it_u in injury_items:
+        b_u, _ = resolve_effective_injury_status(
+            it_u.get("status", ""),
+            it_u.get("type_abbr", ""),
+            str(it_u.get("short_comment") or ""),
+        )
+        if b_u in ("HARD_OUT", "GTD"):
+            unavailable_pkeys.add(str(it_u.get("name", "")).strip().lower())
+
+    healthy_alpha_by_pos: Set[str] = set()
+    for pkey_all, p_all in team_profiles.items():
+        if pkey_all in unavailable_pkeys:
+            continue
+        if p_all.consecutive_missed >= 2 or p_all.l8_games_played <= 3:
+            continue
+        if p_all.mpg_season >= 28.0 and (p_all.ppg_season >= 18.0 or p_all.fresh_absence_margin_loss >= 1.8):
+            healthy_alpha_by_pos.add(_canonical_pos_group(p_all.pos))
+
     pos_cn_map = {"G": "后卫", "WING": "锋线", "BIG": "内线"}
     for grp, tot_cnt in pos_out_total_cnt.items():
         fr_loss = pos_fresh_loss_sum.get(grp, 0.0)
+        if grp in healthy_alpha_by_pos and tot_cnt < 3:
+            continue
         if tot_cnt >= 2 and fr_loss >= 0.60:
             vacuum_pen = round(min(1.6, 0.25 * fr_loss + 0.30 * (tot_cnt - 1)), 2)
             fresh_out_margin_loss += vacuum_pen

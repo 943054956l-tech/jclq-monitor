@@ -867,6 +867,11 @@ def run_live_scan(
                 h_tag = f"{hf['record']}(Net{hf['net']:+.1f},L8:{hf['l8']}{',B2B' if h_b2b else ''})"
                 fund_summary_by_code[ctx.code] = f"{a_tag} @ {h_tag}"
                 ctx.fund_summary = fund_summary_by_code[ctx.code]
+                for rec_s, attr_n in ((af["record"], "away_season_win_rate"), (hf["record"], "home_season_win_rate")):
+                    if "-" in str(rec_s):
+                        ws, ls = str(rec_s).split("-", 1)
+                        if ws.isdigit() and ls.isdigit() and (int(ws) + int(ls)) >= 10:
+                            setattr(ctx, attr_n, round(int(ws) / float(int(ws) + int(ls)), 4))
 
             if mb_info and (mb_info["fair_sp_now"] is not None or mb_info["fair_tot_now"] is not None):
                 ctx.ext_source = mb_info["provider"]
@@ -989,7 +994,7 @@ def run_live_scan(
             pb = wl_rep["plan_b_anchor_pairs"][0]
             cap_note = pb.get("stake_cap_note", "")
             md.append(
-                f"> **🛡️ B预案（一缺一核心主腿 × 硬基本面不让分独赢稳胆 · `{pb['combined_odds']:.2f}x` · 评级 `{pb.get('recommended_tier', 'B')}` 级 `{pb.get('recommended_stake_units', 0.5):.2f}U`）**：\n"
+                f"> **⭐ 【当前唯一主推方案 · B预案】（一缺一核心主腿 × 硬基本面不让分独赢稳胆 · `{pb['combined_odds']:.2f}x` · 评级 `{pb.get('recommended_tier', 'B')}` 级 `{pb.get('recommended_stake_units', 0.5):.2f}U`）**：\n"
                 f"> - **仓位纪律**：{cap_note}\n"
                 f"> - 主腿：{pb['leg1_button']}（外围优 `{pb['leg1_edge_pts']:+.1f}` 分）\n"
                 f"> - 稳胆搭子：{pb['leg2_button']}（真实胜率 `{pb['leg2_win_prob']*100:.1f}%` ｜ {pb['leg2_reason']}）\n"
