@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 16:10:00 CST",
+  "scan_time_cst": "2026-12-25 16:20:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -141,9 +141,9 @@
         "line": 5.5,
         "sp": 1.7,
         "curr_vs_ext": "竞彩 马刺-5.5(主+5.5)@1.70 vs 美盘 马刺-5.1(主+5.1)",
-        "current_edge_pts": -0.41,
+        "current_edge_pts": -0.37,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 2.41,
+        "shortfall_pts": 2.37,
         "progress_pct": 0,
         "us_target_line": 7.5,
         "jclq_target_line": 2.5,
@@ -164,8 +164,8 @@
         "leg2_code": "周五301",
         "leg2_matchup": "马刺@尼克斯",
         "leg2_label": "RFSF 马刺-5.5(客) @1.70",
-        "leg2_edge_pts": -0.41,
-        "leg2_shortfall_pts": 2.41,
+        "leg2_edge_pts": -0.37,
+        "leg2_shortfall_pts": 2.37,
         "leg2_my_gtd_pts": 0.0,
         "leg2_button": "`周五301` 马刺@尼克斯 → 点**【左键 · 让分主负 1.70】**（即客队马刺-5.5(客)）",
         "combined_odds": 2.958,
@@ -224,22 +224,22 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.9,
-          "ext_sp": -0.09,
-          "ext_sp_per_hour": -0.03,
-          "ext_tot": -0.5,
-          "ext_tot_per_hour": -0.17
+          "ext_sp": -0.05,
+          "ext_sp_per_hour": -0.02,
+          "ext_tot": -0.36,
+          "ext_tot_per_hour": -0.12
         },
         "60": {
-          "elapsed_min": 59.9,
+          "elapsed_min": 59.8,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
-          "ext_tot": -0.17,
-          "ext_tot_per_hour": -0.17
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.03
         },
         "15": {
           "elapsed_min": 19.9,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.04,
+          "ext_sp_per_hour": 0.12,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -280,18 +280,18 @@
       "jclq_total": 214.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
-      "ext_fair_spread": 5.09,
+      "ext_fair_spread": 5.13,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.3385,
       "ext_books_detail": "DK:+5.5/FD:+5.5/BR:+5.5/HR:+5.5",
-      "ext_spread_move": 3.92,
+      "ext_spread_move": 3.96,
       "ext_fair_total": 213.0,
       "ext_total_move": -15.33,
       "ext_n_books": 5,
-      "ext_book_std": 0.11,
+      "ext_book_std": 0.04,
       "blind_margin": -5.98,
       "blind_total": 212.19,
-      "best_unslashed_rfsf_edge": 0.41,
+      "best_unslashed_rfsf_edge": 0.37,
       "best_unslashed_dxf_edge": 1.5,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.7(Landry Shamet(Out, L8均20分, -0.7分))",
       "fund_summary": "26-7(Net+8.6,L8:6-2/+4.6) @ 15-15(Net+1.8,L8:3-5/-1.6)",
@@ -305,7 +305,7 @@
         "主:Landry Shamet": "OUT(-0.7分)",
         "主:Miles McBride": "OLD_OUT(连休6场)"
       },
-      "market_diagnosis": "竞彩初+2.5→现+5.5 ｜ 美盘较初盘动+3.9 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
+      "market_diagnosis": "竞彩初+2.5→现+5.5 ｜ 美盘较初盘动+4.0 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     },
     "20261225-302": {
       "mk": "20261225-302",
@@ -318,7 +318,7 @@
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 59.9,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -398,7 +398,7 @@
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 59.9,
+          "elapsed_min": 59.8,
           "ext_sp": -0.24,
           "ext_sp_per_hour": -0.24,
           "ext_tot": 0.0,
@@ -456,7 +456,7 @@
       "ext_fair_total": 219.81,
       "ext_total_move": -17.35,
       "ext_n_books": 5,
-      "ext_book_std": 0.43,
+      "ext_book_std": 0.34,
       "blind_margin": 8.06,
       "blind_total": 219.49,
       "best_unslashed_rfsf_edge": 0.0,
@@ -486,9 +486,9 @@
           "ext_tot_per_hour": -0.04
         },
         "60": {
-          "elapsed_min": 59.9,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.04,
+          "elapsed_min": 59.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": -0.11,
           "ext_tot_per_hour": -0.11
         },
@@ -581,7 +581,7 @@
           "ext_tot_per_hour": -0.1
         },
         "60": {
-          "elapsed_min": 59.9,
+          "elapsed_min": 59.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.08,
           "ext_tot": -0.08,
