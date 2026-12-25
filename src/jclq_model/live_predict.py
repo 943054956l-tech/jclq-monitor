@@ -54,6 +54,7 @@ from jclq_model.ticket_optimizer import (
     RecommendedTicket,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
+    summarize_top_unique_pick,
 )
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -934,6 +935,7 @@ def run_live_scan(
     n_nba_on_sale = sum(1 for c in contexts if c.league == "NBA")
     use_nba_only = (not include_non_nba) and (n_nba_on_sale >= 4)
 
+    # V4.5 双轨制：实战主力版 100% 剔除大小分（仅选胜负+让分）；同步运行含大小分全玩法版仅作观察参考！
     opt = optimize_tickets_over_min_odds(
         contexts,
         min_odds=min_odds,
@@ -942,7 +944,20 @@ def run_live_scan(
         single_first=True,
         nba_only=use_nba_only,
         must_bet=must_bet,
+        exclude_dxf=True,
     )
+    opt_with_dxf = optimize_tickets_over_min_odds(
+        contexts,
+        min_odds=min_odds,
+        top_k_each=3,
+        allow_d_tier_fallback=False,
+        single_first=True,
+        nba_only=use_nba_only,
+        must_bet=must_bet,
+        exclude_dxf=False,
+    )
+    main_pick_summary = summarize_top_unique_pick(opt)
+    dxf_ref_summary = summarize_top_unique_pick(opt_with_dxf)
 
     # 生成实时中文分析报告
     now_cst_str = datetime.now(CST).strftime("%Y-%m-%d %H:%M:%S CST")
@@ -983,18 +998,18 @@ def run_live_scan(
         dg_s = "/".join(sorted(c.single_allowed_markets)) if c.single_allowed_markets != {"SFC"} else "仅SFC"
         md.append(f"| {c.code} | {c.league} | {c.away_team}@{c.home_team} | {fund_s} | {inj_s} | {dg_s} | {c.cutoff_cst} | {sf_s} | {rf_s} | {dx_s} | {bl_s} | {ext_s} |")
 
-    md.extend(["", f"## 二、>={min_odds:.2f} 倍核心推荐交付（V3.1 正 EV 准入制）", ""])
+    md.extend(["", f"## 二、⭐ 实战唯一主推交付（纯【胜负 + 让分胜负】主力版 · 已剔除大小分 · >={min_odds:.2f}x）", ""])
     primary: Optional[RecommendedTicket] = opt["primary_recommendation"]
     if primary is not None:
-        md.extend(_format_ticket_md(primary, "【本期唯一主推票】"))
+        md.extend(_format_ticket_md(primary, "⭐【实战唯一主推票 · 纯胜负+让分版】"))
     else:
-        md.append(f"> **🛑 今日决策：空仓观望（PASS · `0.00U`）**\n> {opt['pass_reason']}\n")
+        md.append(f"> **🛑 纯【胜负+让分】严格模式决策：空仓观望（PASS · `0.00U`）**\n> {opt['pass_reason']}\n")
         wl_rep = opt.get("buy_watchlist") or {}
         if wl_rep.get("plan_b_anchor_pairs"):
             pb = wl_rep["plan_b_anchor_pairs"][0]
             cap_note = pb.get("stake_cap_note", "")
             md.append(
-                f"> **⭐ 【当前唯一主推方案 · B预案】（一缺一核心主腿 × 硬基本面不让分独赢稳胆 · `{pb['combined_odds']:.2f}x` · 评级 `{pb.get('recommended_tier', 'B')}` 级 `{pb.get('recommended_stake_units', 0.5):.2f}U`）**：\n"
+                f"> **⭐ 【当前唯一主推方案 · B预案（纯胜负+让分版）】（一缺一核心让分主腿 × 硬基本面不让分独赢稳胆 · `{pb['combined_odds']:.2f}x` · 评级 `{pb.get('recommended_tier', 'B')}` 级 `{pb.get('recommended_stake_units', 0.5):.2f}U`）**：\n"
                 f"> - **仓位纪律**：{cap_note}\n"
                 f"> - 主腿：{pb['leg1_button']}（外围优 `{pb['leg1_edge_pts']:+.1f}` 分）\n"
                 f"> - 稳胆搭子：{pb['leg2_button']}（真实胜率 `{pb['leg2_win_prob']*100:.1f}%` ｜ {pb['leg2_reason']}）\n"
@@ -1003,10 +1018,24 @@ def run_live_scan(
         elif wl_rep.get("safe_ml_anchors"):
             anc0 = wl_rep["safe_ml_anchors"][0]
             md.append(
-                f"> **🛡️ 今日已核硬基本面独赢稳胆搭子储备（待NBA主腿冲线后可组 B预案 >=1.70x）**："
+                f"> **🛡️ 今日已核硬基本面独赢稳胆搭子储备（待NBA让分主腿冲线后可组 B预案 >=1.70x）**："
                 f"`{anc0['code']}` {anc0['matchup']} **{anc0['pick_label']} @{anc0['sp']:.2f}**"
                 f"（去水胜率 `{anc0['true_win_prob']*100:.1f}%` ｜ {anc0['reason']}）\n"
             )
+
+    md.extend(["", "### 📋 附：含大小分全玩法参考版（仅供观察对照 · 不作为实战主推）", ""])
+    if not dxf_ref_summary["has_pick"]:
+        md.append("> - **含大小分参考版结论**：同样为 **`PASS 空仓观望`**（全盘包括大小分在内亦无达标买点）。\n")
+    elif dxf_ref_summary["signature"] == main_pick_summary["signature"]:
+        md.append(
+            f"> - **含大小分参考版结论**：与上方【纯胜负+让分】实战唯一主推 **完全一致**（`{dxf_ref_summary['title']}` · `{dxf_ref_summary['odds']:.2f}x`，当前无大小分腿胜出）。\n"
+        )
+    else:
+        prob_note = f" ｜ 预计胜率 `{dxf_ref_summary['prob']*100:.1f}%`" if dxf_ref_summary["prob"] > 0 else ""
+        md.append(
+            f"> - **含大小分参考方案（{dxf_ref_summary['channel']} · `{dxf_ref_summary['odds']:.2f}x`{prob_note} · ⚠️仅供参考不建议实买）**：**{dxf_ref_summary['title']}**\n"
+            f"> - 参考核对按键：{dxf_ref_summary['punch_guide']}\n"
+        )
 
     if opt["best_parlays"]:
         md.append("## 三、备选核心二串一榜单（严格 >= 1.70x）\n")
@@ -1035,15 +1064,27 @@ def run_live_scan(
     report_path.write_text("\n".join(md), encoding="utf-8")
     print(f"[live_predict] 实时扫描报告已写入: {report_path}")
 
-    # 控制台核心摘要打印
+    # 控制台核心摘要打印（双版本清晰分层：实战主推版 + 含大小分参考版）
     print("\n" + "=" * 72)
-    if primary is not None:
-        print(f"【V3.3 主推交付 ({opt['verdict']})】模式={primary.mode} | 赔率={primary.effective_odds:.2f}x (>= {min_odds:.2f}x ✅) | 评级={primary.tier}({primary.stake_units:.2f}U) | 胜率={primary.joint_prob*100:.1f}% | EV={primary.ev*100:+.2f}%")
-        for i, lg in enumerate(primary.legs, 1):
-            print(f"  腿{i}: {lg.code} {lg.matchup} -> {lg.market} {lg.pick_label} @{lg.sp:.2f} (P={lg.model_prob*100:.1f}%, EV={lg.ev*100:+.2f}%, Tag={lg.edge_tag})")
-        print("  " + format_ticket_punch_guide(primary))
+    if main_pick_summary["has_pick"]:
+        p_txt = f" | 胜率={main_pick_summary['prob']*100:.1f}%" if main_pick_summary["prob"] > 0 else ""
+        print(
+            f"⭐【实战唯一主推 · 纯胜负+让分版 ({main_pick_summary['channel']})】"
+            f"赔率={main_pick_summary['odds']:.2f}x{p_txt} | {main_pick_summary['title']}"
+        )
+        print(f"  {main_pick_summary['punch_guide']}")
     else:
-        print(f"【V3.3 决策：空仓观望 PASS (0.00U)】{opt['pass_reason']}")
+        print(f"🛑【实战主推 · 纯胜负+让分版：空仓观望 PASS (0.00U)】{opt['pass_reason']}")
+
+    if not dxf_ref_summary["has_pick"]:
+        print("📋【含大小分参考版（仅供参考）】：同样 PASS 空仓观望")
+    elif dxf_ref_summary["signature"] == main_pick_summary["signature"]:
+        print("📋【含大小分参考版（仅供参考）】：与上方纯胜负+让分实战版完全一致（无大小分入选）")
+    else:
+        print(
+            f"📋【含大小分参考版（仅供参考·不建议实买）】({dxf_ref_summary['channel']} · {dxf_ref_summary['odds']:.2f}x)："
+            f"{dxf_ref_summary['title']}"
+        )
     print("=" * 72)
 
     return {
@@ -1051,6 +1092,9 @@ def run_live_scan(
         "n_on_sale": len(contexts),
         "primary": primary,
         "opt": opt,
+        "opt_with_dxf": opt_with_dxf,
+        "main_unique_pick": main_pick_summary,
+        "dxf_reference": dxf_ref_summary,
     }
 
 

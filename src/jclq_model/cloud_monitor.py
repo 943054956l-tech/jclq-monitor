@@ -58,6 +58,7 @@ from jclq_model.ticket_optimizer import (
     RecommendedTicket,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
+    summarize_top_unique_pick,
 )
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -882,6 +883,19 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             f"  {mb['punch_guide']}",
         ])
 
+    dxf_ref = curr.get("dxf_reference") or {}
+    main_up = curr.get("main_unique_pick") or {}
+    if dxf_ref:
+        txt_lines.append("")
+        if not dxf_ref.get("has_pick"):
+            txt_lines.append("【附：含大小分全玩法参考版（仅供参考·不作主推）】同样为 PASS 空仓观望。")
+        elif main_up and dxf_ref.get("signature") == main_up.get("signature"):
+            txt_lines.append("【附：含大小分全玩法参考版（仅供参考·不作主推）】与实战纯胜负+让分版结论完全一致（无大小分入选）。")
+        else:
+            txt_lines.append(
+                f"【附：含大小分全玩法参考版（仅供参考·不建议实买）】({dxf_ref.get('channel')} · {dxf_ref.get('odds', 0.0):.2f}倍) {dxf_ref.get('title')}"
+            )
+
     chg_li = "".join(f"<li style='margin:6px 0;'>{html.escape(c)}</li>" for c in changes)
     if strict["signature"] != "PASS":
         legs_html = "".join(
@@ -892,7 +906,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         )
         strict_box = f"""
         <div style="background:#ecfdf5;border-left:5px solid #059669;padding:12px 16px;margin:14px 0;border-radius:6px;">
-          <h3 style="margin:0 0 8px 0;color:#065f46;">✅ V3.6 正式买点已触发！（{strict['tier']} 级 · 建议 {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍）</h3>
+          <h3 style="margin:0 0 8px 0;color:#065f46;">⭐ V4.5 实战唯一主推已触发【纯胜负+让分版】！（{strict['tier']} 级 · 建议 {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍）</h3>
           <ul style="margin:6px 0;padding-left:20px;">{legs_html}</ul>
           <p style="margin:8px 0;background:#fff7ed;padding:8px 10px;border:1px dashed #ea580c;border-radius:4px;color:#9a3412;font-size:14px;">
             {html.escape(strict['punch_guide'])}
@@ -1132,9 +1146,28 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         </table>
         """
 
+    dxf_ref_html = ""
+    if dxf_ref:
+        if not dxf_ref.get("has_pick"):
+            ref_inner = "含大小分全玩法版当前同样为 <b>PASS 空仓观望</b>（全盘含大小分亦无达标买点）。"
+        elif main_up and dxf_ref.get("signature") == main_up.get("signature"):
+            ref_inner = f"与上方【纯胜负+让分】实战主推<b>完全一致</b>（{html.escape(str(dxf_ref.get('title') or ''))} · {dxf_ref.get('odds', 0.0):.2f} 倍，本轮无大小分入选）。"
+        else:
+            p_tag = f"，预计胜率 {dxf_ref['prob']*100:.1f}%" if dxf_ref.get("prob", 0.0) > 0 else ""
+            ref_inner = (
+                f"<b>{html.escape(str(dxf_ref.get('channel') or ''))} · {dxf_ref.get('odds', 0.0):.2f} 倍{p_tag}：</b>"
+                f"{html.escape(str(dxf_ref.get('title') or ''))}<br>"
+                f"<span style='font-size:12px;color:#6b7280;'>参考按键：{html.escape(str(dxf_ref.get('punch_guide') or ''))}</span>"
+            )
+        dxf_ref_html = f"""
+        <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-left:4px solid #64748b;padding:9px 14px;margin:10px 0;border-radius:6px;font-size:12.5px;color:#475569;">
+          <b>📋 【含大小分全玩法参考版 · 仅供观察参考（不建议实买）】：</b><br>{ref_inner}
+        </div>
+        """
+
     html_body = f"""
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:880px;margin:0 auto;color:#1f2937;">
-      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V4.0 全维买点狙击盯盘通知</h2>
+      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V4.5 全维买点狙击盯盘通知（纯胜负+让分主推）</h2>
       <p style="margin:0 0 12px 0;font-size:12px;color:#6b7280;">扫描时间：{html.escape(curr['scan_time_cst'])} ｜ 当前在售：{curr['n_on_sale']} 场 ｜ 数据源：{html.escape(src_note)}</p>
       <div style="background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:6px;">
         <b style="color:#92400e;">🔔 本次触发提醒原因：</b>
@@ -1142,6 +1175,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
       </div>
       {strict_box}
       {ready_html}
+      {dxf_ref_html}
       {sniper_html}
       {mb_html}
       {nba_table}
@@ -1357,6 +1391,11 @@ def _execute_single_scan_with_models(
             hf_n = nba_fund_map.get(h_abbr)
             if af_n and hf_n:
                 ctx.fund_summary = f"{af_n['record']}(Net{af_n['net']:+.1f},L8:{af_n['l8']}) @ {hf_n['record']}(Net{hf_n['net']:+.1f},L8:{hf_n['l8']})"
+                for rec_s, attr_n in ((af_n["record"], "away_season_win_rate"), (hf_n["record"], "home_season_win_rate")):
+                    if "-" in str(rec_s):
+                        ws, ls = str(rec_s).split("-", 1)
+                        if ws.isdigit() and ls.isdigit() and (int(ws) + int(ls)) >= 10:
+                            setattr(ctx, attr_n, round(int(ws) / float(int(ws) + int(ls)), 4))
             pred_b = suite.predict(feat_row).iloc[0]
             a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []))
             h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []))
@@ -1521,8 +1560,17 @@ def _execute_single_scan_with_models(
     n_nba_on_sale = sum(1 for c in contexts if c.league == "NBA")
     use_nba_only = n_nba_on_sale >= 4
 
-    opt_strict = optimize_tickets_over_min_odds(contexts, min_odds=min_odds, nba_only=use_nba_only, must_bet=False)
-    opt_must = optimize_tickets_over_min_odds(contexts, min_odds=min_odds, nba_only=use_nba_only, must_bet=True)
+    # V4.5 双轨制：实战盯盘与邮件触发 100% 由【纯胜负+让分版】(exclude_dxf=True) 驱动，彻底杜绝虚高小分噪音报警；
+    # 同时附带运行【含大小分全玩法参考版】(exclude_dxf=False)，随信展示供观察参考。
+    opt_strict = optimize_tickets_over_min_odds(
+        contexts, min_odds=min_odds, nba_only=use_nba_only, must_bet=False, exclude_dxf=True
+    )
+    opt_must = optimize_tickets_over_min_odds(
+        contexts, min_odds=min_odds, nba_only=use_nba_only, must_bet=True, exclude_dxf=True
+    )
+    opt_dxf_ref = optimize_tickets_over_min_odds(
+        contexts, min_odds=min_odds, nba_only=use_nba_only, must_bet=False, exclude_dxf=False
+    )
 
     curr_state = {
         "scan_time_cst": now_cst_str,
@@ -1533,6 +1581,8 @@ def _execute_single_scan_with_models(
         "buy_watchlist": opt_strict.get("buy_watchlist", {"ready_single_legs": [], "sniper_watchlist": []}),
         "strict": _serialize_ticket(opt_strict["primary_recommendation"], str(opt_strict["verdict"]), str(opt_strict["pass_reason"])),
         "must_bet": _serialize_ticket(opt_must["primary_recommendation"], str(opt_must["verdict"]), str(opt_must["pass_reason"])),
+        "main_unique_pick": summarize_top_unique_pick(opt_strict),
+        "dxf_reference": summarize_top_unique_pick(opt_dxf_ref),
         "matches": matches_state,
     }
 

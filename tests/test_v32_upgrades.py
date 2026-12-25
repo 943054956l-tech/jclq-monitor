@@ -26,6 +26,7 @@ from jclq_model.ticket_optimizer import (
     build_buy_trigger_watchlist,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
+    summarize_top_unique_pick,
 )
 
 
@@ -826,7 +827,48 @@ def run_v32_tests() -> None:
     res_no_tank_anc = optimize_tickets_over_min_odds([sa_bkn_no_single, tanking_pelicans], min_odds=1.70)
     assert all(a["code"] != "测试444" for a in res_no_tank_anc["buy_watchlist"]["safe_ml_anchors"]), "8胜20负摆烂弱队不得入选独赢稳胆！"
 
-    print("V4.4.1 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (HELIOCENTRIC_STAR + ALPHA_PROTECTED_VACUUM + NO_TANK_ANCHOR + SHARP_MONEY + KEY_NUMBERS): PASS!")
+    # 9H. V4.5 双轨制验证：实战主推版(exclude_dxf=True 纯胜负+让分) vs 含大小分全玩法参考版(exclude_dxf=False)
+    rfsf_leg_a = MatchMarketContext(
+        code="周日321", league="NBA", away_team="活塞", home_team="凯尔特人",
+        tip_cst="12-21 09:00", cutoff_cst="12-20 22:36",
+        spread_home=-9.5, rfsf_away_sp=1.81, rfsf_home_sp=1.60,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-7.3, ext_spread_move=0.2,
+        mu_margin_blind=5.8, mu_margin_cal=7.2,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    rfsf_leg_b = MatchMarketContext(
+        code="周日315", league="NBA", away_team="火箭", home_team="猛龙",
+        tip_cst="12-21 07:00", cutoff_cst="12-20 22:36",
+        spread_home=9.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=7.4, ext_spread_move=-0.1,
+        mu_margin_blind=-7.1, mu_margin_cal=-7.3,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    dxf_tempt_leg = MatchMarketContext(
+        code="周日319", league="NBA", away_team="雷霆", home_team="老鹰",
+        tip_cst="12-21 08:30", cutoff_cst="12-20 22:36",
+        spread_home=-1.5, rfsf_away_sp=1.65, rfsf_home_sp=1.75,
+        total_line=229.5, dxf_over_sp=1.62, dxf_under_sp=1.78,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-1.5, ext_fair_total=224.5, ext_total_move=-0.5,
+        mu_margin_blind=1.5, mu_margin_cal=1.5, mu_total_blind=225.0, mu_total_cal=224.6,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    opt_main_v45 = optimize_tickets_over_min_odds([rfsf_leg_a, rfsf_leg_b, dxf_tempt_leg], min_odds=1.70, exclude_dxf=True)
+    opt_ref_v45 = optimize_tickets_over_min_odds([rfsf_leg_a, rfsf_leg_b, dxf_tempt_leg], min_odds=1.70, exclude_dxf=False)
+    sum_main = summarize_top_unique_pick(opt_main_v45)
+    sum_ref = summarize_top_unique_pick(opt_ref_v45)
+    assert sum_main["has_pick"] and not sum_main["has_dxf"], f"实战主推版必须100%不含大小分: {sum_main}"
+    assert "周日321" in sum_main["title"] and "周日315" in sum_main["title"]
+    assert sum_ref["has_pick"] and sum_ref["has_dxf"] and "周日319" in sum_ref["title"], f"含大小分参考版应保留大小分对照: {sum_ref}"
+
+    dual_email_state = copy.deepcopy(pub_curr)
+    dual_email_state["main_unique_pick"] = sum_main
+    dual_email_state["dxf_reference"] = sum_ref
+    _, txt_v45, html_v45 = _build_email_html(dual_email_state, ["🎯 买点触发"], "🎯正式买点触发")
+    assert "含大小分全玩法参考版" in html_v45 and "仅供观察参考（不建议实买）" in html_v45
+    assert "含大小分全玩法参考版" in txt_v45
+
+    print("V4.5 ALL UPGRADE & DUAL-TRACK (MAIN_SF_RFSF_ONLY + DXF_REFERENCE_ONLY) UNIT TESTS: PASS!")
 
 
 if __name__ == "__main__":

@@ -936,6 +936,7 @@ def build_buy_trigger_watchlist(
     nba_only: bool = False,
     max_watch_items: int = 5,
     precomputed_legs: Optional[List[CandidateLeg]] = None,
+    exclude_dxf: bool = False,
 ) -> Dict[str, List[dict]]:
     """V3.6 明确可能买点狙击沙盘生成器。
 
@@ -951,6 +952,8 @@ def build_buy_trigger_watchlist(
         if precomputed_legs is not None
         else [lg for c in active_contexts for lg in evaluate_match_legs(c)]
     )
+    if exclude_dxf:
+        legs_pool = [lg for lg in legs_pool if lg.market != "DXF"]
 
     ready_legs_objs = [
         lg
@@ -1480,14 +1483,14 @@ def optimize_tickets_over_min_odds(
     single_first: bool = True,
     nba_only: bool = False,
     must_bet: bool = False,
+    exclude_dxf: bool = False,
 ) -> Dict[str, object]:
     """全盘扫描并生成严格满足 `effective_odds >= min_odds`（默认 1.70 倍）的推荐票（V3.1 正 EV 准入版）。
 
-    V3.1 核心纪律：
-    - 默认 `allow_d_tier_fallback=False`：仅当存在通过硬滞后门槛（NBA 让分>=2.0 / 大小分>=2.5 / 非NBA>=3.0）
-      且零红队禁区的达标腿时才出单；否则输出 `verdict="PASS_NO_BET"`（空仓观望，绝不硬凑负 EV 票）；
-    - 默认 `single_first=True`：满足 `SP >= min_odds` 的单关优先（避免二串一 27.75% 复利抽水与硬凑第二腿），
-      仅当存在 2 条独立达标腿时才组合二串一！
+    V3.1/V4.5 核心纪律：
+    - `exclude_dxf=True`（V4.5 实战主力版）：100% 物理剔除大小分（DXF），仅在【胜负(SF) + 让分胜负(RFSF)】中选单；
+    - `exclude_dxf=False`（含大小分全玩法参考版）：保留大小分供对照观察；
+    - 默认 `allow_d_tier_fallback=False`：仅当存在通过硬滞后门槛且零红队禁区的达标腿时才出单。
     """
     if min_odds < 1.01:
         raise ValueError(f"min_odds 必须 > 1.01, 当前={min_odds}")
@@ -1496,6 +1499,8 @@ def optimize_tickets_over_min_odds(
     active_contexts = [c for c in contexts if (not nba_only or c.league == "NBA")]
     for ctx in active_contexts:
         all_legs.extend(evaluate_match_legs(ctx))
+    if exclude_dxf:
+        all_legs = [lg for lg in all_legs if lg.market != "DXF"]
 
     valid_legs = [lg for lg in all_legs if not lg.is_vetoed]
     qualified_legs = [lg for lg in valid_legs if is_v31_qualified_leg(lg)]
@@ -1783,10 +1788,14 @@ def optimize_tickets_over_min_odds(
                 f"严格执行 V3.2 纪律空仓观望（0.00U），绝不硬凑负 EV 拖油瓶第二腿！"
             )
         else:
+            mkt_desc = (
+                f"（实战纯【胜负+让分】模式：NBA让分多源共识滞后>=2.0分 且零红队/GTD盲窗禁区、可出票赔率>={min_odds:.2f}x）"
+                if exclude_dxf
+                else f"（NBA让分多源共识滞后>=2.0分 / 大小分>=2.5分 且零红队/GTD盲窗禁区、可出票赔率>={min_odds:.2f}x）"
+            )
             pass_reason = (
                 f"今日全盘 {n_on_sale} 场（NBA已核 {n_nba_verified} 场）中，没有任何场次达到 V3.2 硬准入门槛"
-                f"（NBA让分多源共识滞后>=2.0分 / 大小分>=2.5分 且零红队/GTD盲窗禁区、可出票赔率>={min_odds:.2f}x），"
-                f"严格执行空仓观望（0.00U），拒绝强行凑单送抽水！"
+                f"{mkt_desc}，严格执行空仓观望（0.00U），拒绝强行凑单送抽水！"
             )
 
     buy_watchlist = build_buy_trigger_watchlist(
@@ -1795,10 +1804,12 @@ def optimize_tickets_over_min_odds(
         nba_only=nba_only,
         max_watch_items=5,
         precomputed_legs=all_legs,
+        exclude_dxf=exclude_dxf,
     )
 
     return {
         "version": "4.0",
+        "exclude_dxf": exclude_dxf,
         "min_odds": min_odds,
         "verdict": verdict,
         "pass_reason": pass_reason,
@@ -1812,4 +1823,86 @@ def optimize_tickets_over_min_odds(
         "best_singles": best_singles,
         "best_sfc_dutching": best_sfc_dutching,
         "primary_recommendation": primary,
+    }
+
+
+def summarize_top_unique_pick(opt_res: Dict[str, object]) -> dict:
+    """提取任意一轮优化器输出中的【唯一头号方案】（A正式票 -> B预案第1顺位 -> 先手抢盘第1顺位 -> PASS），用于双轨清晰对照。"""
+    pr: Optional[RecommendedTicket] = opt_res.get("primary_recommendation")  # type: ignore[assignment]
+    verdict = str(opt_res.get("verdict") or "PASS_NO_BET")
+    if pr is not None:
+        if pr.mode == "SFC_DUTCHING" and pr.sfc_dutch is not None:
+            sig = f"SFC:{pr.sfc_match_code}:{'+'.join(pr.sfc_dutch.selections)}"
+            title = f"{pr.sfc_match_code} {pr.sfc_matchup} 胜分差({'+'.join(pr.sfc_dutch.selections)})"
+            has_dxf = False
+        else:
+            sig = "|".join(f"{g.code}:{g.pick_code}:{g.line}:{g.sp:.2f}" for g in sorted(pr.legs, key=lambda x: x.code))
+            title = " × ".join(f"{g.code} {g.matchup} {g.market} {g.pick_label} @{g.sp:.2f}" for g in pr.legs)
+            has_dxf = any(g.market == "DXF" for g in pr.legs)
+        ch = "应急轻仓票" if verdict == "MUST_BET_SAFE_PICK" else "A正式主推票"
+        return {
+            "has_pick": True,
+            "channel": ch,
+            "signature": sig,
+            "title": title,
+            "odds": round(float(pr.effective_odds), 4),
+            "prob": round(float(pr.joint_prob), 4),
+            "tier": pr.tier,
+            "stake_units": pr.stake_units,
+            "punch_guide": format_ticket_punch_guide(pr),
+            "has_dxf": has_dxf,
+        }
+
+    wl = opt_res.get("buy_watchlist") or {}
+    if isinstance(wl, dict) and wl.get("plan_b_anchor_pairs"):
+        pb = wl["plan_b_anchor_pairs"][0]
+        sig = "|".join(sorted([f"{pb['leg1_code']}:{pb['leg1_label']}", f"{pb['leg2_code']}:{pb['leg2_label']}"]))
+        title = f"{pb['leg1_code']} {pb['leg1_matchup']} {pb['leg1_label']} × {pb['leg2_code']} {pb['leg2_matchup']} {pb['leg2_label']}"
+        return {
+            "has_pick": True,
+            "channel": "B预案(错价主腿×独赢稳胆)",
+            "signature": sig,
+            "title": title,
+            "odds": round(float(pb["combined_odds"]), 4),
+            "prob": round(float(pb["joint_prob"]), 4),
+            "tier": str(pb.get("recommended_tier", "B")),
+            "stake_units": float(pb.get("recommended_stake_units", 0.5)),
+            "punch_guide": (
+                f"{pb['leg1_button']} ＋ {pb['leg2_button']} ｜ "
+                f"投50元={pb['payout_50']:.2f}元 / 投100元={pb['payout_100']:.2f}元"
+            ),
+            "has_dxf": (pb.get("leg1_market") == "DXF"),
+        }
+
+    if isinstance(wl, dict) and wl.get("rush_pair_suggestions"):
+        rp = wl["rush_pair_suggestions"][0]
+        sig = "|".join(sorted([f"{rp['leg1_code']}:{rp['leg1_label']}", f"{rp['leg2_code']}:{rp['leg2_label']}"]))
+        title = f"{rp['leg1_code']} {rp['leg1_matchup']} {rp['leg1_label']} × {rp['leg2_code']} {rp['leg2_matchup']} {rp['leg2_label']}"
+        return {
+            "has_pick": True,
+            "channel": f"先手抢盘配对(第2腿差{rp['leg2_shortfall_pts']:.1f}分)",
+            "signature": sig,
+            "title": title,
+            "odds": round(float(rp["combined_odds"]), 4),
+            "prob": 0.0,
+            "tier": "C",
+            "stake_units": 0.25,
+            "punch_guide": (
+                f"{rp['leg1_button']} ＋ {rp['leg2_button']} ｜ "
+                f"投50元={rp['payout_50']:.2f}元 / 投100元={rp['payout_100']:.2f}元"
+            ),
+            "has_dxf": ("DXF" in str(rp.get("leg1_label")) or "DXF" in str(rp.get("leg2_label"))),
+        }
+
+    return {
+        "has_pick": False,
+        "channel": "PASS",
+        "signature": "PASS",
+        "title": "空仓观望（当前无达标买点）",
+        "odds": 0.0,
+        "prob": 0.0,
+        "tier": "PASS",
+        "stake_units": 0.0,
+        "punch_guide": "",
+        "has_dxf": False,
     }
