@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 21:13:00 CST",
+  "scan_time_cst": "2026-12-25 21:16:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -209,16 +209,16 @@
       "mk": "20261225-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.9,
+          "elapsed_min": 175.8,
           "ext_sp": -0.24,
           "ext_sp_per_hour": -0.08,
           "ext_tot": 0.11,
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 62.9,
+          "elapsed_min": 55.9,
           "ext_sp": -0.16,
-          "ext_sp_per_hour": -0.15,
+          "ext_sp_per_hour": -0.17,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -297,16 +297,16 @@
       "mk": "20261225-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.9,
+          "elapsed_min": 175.8,
           "ext_sp": 0.16,
           "ext_sp_per_hour": 0.05,
-          "ext_tot": 0.22,
-          "ext_tot_per_hour": 0.07
+          "ext_tot": 0.19,
+          "ext_tot_per_hour": 0.06
         },
         "60": {
-          "elapsed_min": 62.9,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 55.9,
+          "ext_sp": 0.08,
+          "ext_sp_per_hour": 0.09,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -377,18 +377,18 @@
       "mk": "20261225-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.9,
+          "elapsed_min": 175.8,
           "ext_sp": -0.16,
           "ext_sp_per_hour": -0.05,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 62.9,
-          "ext_sp": -0.16,
-          "ext_sp_per_hour": -0.15,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "elapsed_min": 55.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.13,
+          "ext_tot_per_hour": -0.14
         },
         "15": {
           "elapsed_min": 14.9,
@@ -465,14 +465,14 @@
       "mk": "20261225-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.9,
+          "elapsed_min": 175.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.02,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 62.9,
+          "elapsed_min": 55.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -560,18 +560,18 @@
       "mk": "20261225-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 182.9,
+          "elapsed_min": 175.8,
           "ext_sp": 0.11,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.25,
-          "ext_tot_per_hour": 0.08
+          "ext_tot_per_hour": 0.09
         },
         "60": {
-          "elapsed_min": 62.9,
+          "elapsed_min": 55.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.05,
+          "ext_tot_per_hour": 0.05
         },
         "15": {
           "elapsed_min": 14.9,
