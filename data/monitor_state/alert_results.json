@@ -522,6 +522,27 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-25 16:00:00 CST",
+      "legs": [
+        {
+          "mk": "20261225-302",
+          "league": "NBA",
+          "away_abbr": "MIA",
+          "home_abbr": "BOS",
+          "tipoff_utc": "2026-12-25T19:30:00+00:00",
+          "event_id": null,
+          "matchup": "热火@凯尔特人",
+          "code": "周五302",
+          "market": "DXF",
+          "pick_code": "DXF_UNDER",
+          "line": 230.5,
+          "sp": 1.74
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
