@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-25 12:00:00 CST",
+  "scan_time_cst": "2026-12-25 12:10:00 CST",
   "last_data_refresh_et": "2026-12-24",
   "jclq_source": "cpbao.com",
   "n_on_sale": 5,
@@ -230,7 +230,7 @@
           "ext_tot_per_hour": 0.02
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -311,7 +311,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -384,7 +384,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -398,21 +398,21 @@
       "home_abbr": "LAL",
       "away_abbr": "PHI",
       "single_allowed_markets": [],
-      "sf_home_sp": 1.7,
-      "sf_away_sp": 1.7,
+      "sf_home_sp": 1.75,
+      "sf_away_sp": 1.65,
       "sfc_sp_map": {
-        "客胜1-5": 4.55,
-        "客胜6-10": 4.85,
-        "客胜11-15": 8.0,
-        "客胜16-20": 11.0,
-        "客胜21-25": 18.0,
-        "客胜26+": 20.0,
-        "主胜1-5": 4.55,
-        "主胜6-10": 4.85,
-        "主胜11-15": 8.0,
-        "主胜16-20": 11.0,
-        "主胜21-25": 18.0,
-        "主胜26+": 20.0
+        "客胜1-5": 4.4,
+        "客胜6-10": 4.6,
+        "客胜11-15": 7.7,
+        "客胜16-20": 9.5,
+        "客胜21-25": 16.0,
+        "客胜26+": 18.5,
+        "主胜1-5": 4.7,
+        "主胜6-10": 5.15,
+        "主胜11-15": 8.4,
+        "主胜16-20": 13.0,
+        "主胜21-25": 20.0,
+        "主胜26+": 22.0
       },
       "code": "周五303",
       "league": "NBA",
@@ -421,9 +421,9 @@
       "b2b_tag": "",
       "open_jclq_spread": -7.5,
       "open_jclq_total": 226.5,
-      "jclq_spread": -1.5,
-      "rfsf_away_sp": 1.6,
-      "rfsf_home_sp": 1.81,
+      "jclq_spread": 1.5,
+      "rfsf_away_sp": 1.75,
+      "rfsf_home_sp": 1.65,
       "jclq_total": 220.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
@@ -452,7 +452,7 @@
         "客:Adem Bona": "PROBABLE",
         "主:Luka Doncic": "OUT(-2.9分)"
       },
-      "market_diagnosis": "竞彩初-7.5→现-1.5 ｜ 美盘较初盘动+2.2 ｜ 美盘先行变盘体彩滞后 2.6 分(客队受让/浅让偏优)"
+      "market_diagnosis": "竞彩初-7.5→现+1.5 ｜ 美盘较初盘动+2.2 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     },
     "20261225-304": {
       "mk": "20261225-304",
@@ -465,7 +465,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -553,7 +553,7 @@
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -604,7 +604,7 @@
       "ext_fair_total": 234.33,
       "ext_total_move": -2.51,
       "ext_n_books": 5,
-      "ext_book_std": 0.15,
+      "ext_book_std": 0.13,
       "blind_margin": -3.77,
       "blind_total": 232.16,
       "best_unslashed_rfsf_edge": 0.0,
