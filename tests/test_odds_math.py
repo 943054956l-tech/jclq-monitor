@@ -14,6 +14,7 @@ from jclq_model.odds_math import (
     evaluate_dutching_combo,
     evaluate_spread_bet,
     evaluate_total_bet,
+    margin_to_discrete_pmf,
     margin_to_moneyline_probs,
     margin_to_sfc_probs,
     odds_to_fair_spread_home,
@@ -85,6 +86,24 @@ def run_tests() -> None:
     assert actual_margin_to_sfc_index(-1) == 0
     assert actual_margin_to_sfc_index(1) == 6
     assert actual_margin_to_sfc_index(26) == 11
+
+    # 7. V4.4 NBA 关键卡盘数字（3/5/6/7/8分）离散分布严格闭合、镜像对称与犯规战术密度特征检验
+    for mu_k in (-6.5, 0.0, 5.8):
+        pmf = margin_to_discrete_pmf(mu_k, 13.6, 16.0)
+        ph_k, pa_k = margin_to_moneyline_probs(mu_k, 13.6, 16.0)
+        assert 0 not in pmf
+        assert abs(sum(pmf.values()) - 1.0) < 1e-11
+        assert abs(sum(v for k, v in pmf.items() if k > 0) - ph_k) < 1e-11
+        assert abs(sum(v for k, v in pmf.items() if k < 0) - pa_k) < 1e-11
+        sp_kh = evaluate_spread_bet(mu_k, 13.6, -5.5, "home", 1.75, 16.0, key_number_calibration=True)
+        sp_ka = evaluate_spread_bet(mu_k, 13.6, -5.5, "away", 1.65, 16.0, key_number_calibration=True)
+        assert abs((sp_kh.p_win + sp_ka.p_win) - 1.0) < 1e-11
+        sp_int6_h = evaluate_spread_bet(mu_k, 13.6, -6.0, "home", 1.75, 16.0, key_number_calibration=True)
+        sp_int6_a = evaluate_spread_bet(mu_k, 13.6, -6.0, "away", 1.75, 16.0, key_number_calibration=True)
+        assert abs((sp_int6_h.p_win + sp_int6_h.p_push + sp_int6_a.p_win) - 1.0) < 1e-11
+    pmf_zero = margin_to_discrete_pmf(0.0, 13.6, 16.0)
+    assert abs(pmf_zero[7] - pmf_zero[-7]) < 1e-12
+    assert pmf_zero[7] > pmf_zero[1], "NBA 终场战术犯规下 7 分关键数字概率密度应高于 1 分差"
 
     print("ODDS MATH UNIT TESTS: ALL PASS!")
 

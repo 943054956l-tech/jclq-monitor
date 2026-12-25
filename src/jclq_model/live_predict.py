@@ -880,6 +880,11 @@ def run_live_scan(
                 ctx.ext_fair_total = mb_info["fair_tot_now"]
                 ctx.ext_total_move = mb_info["tot_move"]
                 ctx.ext_home_win_prob = mb_info["ext_h_wp"]
+                ctx.ext_num_bets = int(mb_info.get("num_bets") or 0)
+                ctx.sp_home_ticket_pct = mb_info.get("sp_home_ticket_pct")
+                ctx.sp_home_money_pct = mb_info.get("sp_home_money_pct")
+                ctx.tot_over_ticket_pct = mb_info.get("tot_over_ticket_pct")
+                ctx.tot_over_money_pct = mb_info.get("tot_over_money_pct")
 
                 steam_info = record_and_compute_intraday_steam(
                     code=r["mk"] or ctx.code,
@@ -890,6 +895,8 @@ def run_live_scan(
                 )
                 ctx.late_spread_steam = steam_info["late_sp_steam"]
                 ctx.late_total_steam = steam_info["late_tot_steam"]
+                ctx.late_jclq_spread_move = steam_info.get("late_jclq_sp_move")
+                ctx.late_jclq_total_move = steam_info.get("late_jclq_tot_move")
             elif r["code"] in euro_asia_live:
                 enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
 

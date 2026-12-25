@@ -112,6 +112,14 @@ class MatchMarketContext:
     home_fresh_injury_loss_pts: float = 0.0
     fund_summary: str = ""
     flash_news_notes: List[str] = field(default_factory=list)
+    # V4.4 新增：外盘散户注单人数占比 vs 真金白银资金占比（聪明钱背离）与体彩自身分时调盘幅度（区分美盘先行真滞后 vs 国内散户买歪）
+    ext_num_bets: int = 0
+    sp_home_ticket_pct: Optional[float] = None
+    sp_home_money_pct: Optional[float] = None
+    tot_over_ticket_pct: Optional[float] = None
+    tot_over_money_pct: Optional[float] = None
+    late_jclq_spread_move: Optional[float] = None
+    late_jclq_total_move: Optional[float] = None
 
 
 @dataclass
@@ -140,6 +148,12 @@ class CandidateLeg:
     ext_n_books: int = 1
     ext_book_std: float = 0.0
     opp_gtd_option_pts: float = 0.0
+    # V4.4 新增：我方所选方向的聪明钱资金超配差(money% - ticket%)、美盘先行真滞后标记与国内彩池孤立买歪标记
+    ticket_pct: Optional[float] = None
+    money_pct: Optional[float] = None
+    sharp_money_diff_pct: Optional[float] = None
+    is_true_us_steam_lag: bool = False
+    is_domestic_pool_drift: bool = False
 
     @property
     def is_vetoed(self) -> bool:
@@ -162,6 +176,52 @@ class RecommendedTicket:
     clv_redline: str = ""
     rationale: str = ""
     warnings: List[str] = field(default_factory=list)
+
+
+def _compute_sharp_and_lag_profile(
+    ctx: MatchMarketContext,
+    market: str,
+    side: str,
+) -> Tuple[Optional[float], Optional[float], Optional[float], bool, bool]:
+    """V4.4 提取我方方向的 (散户注单%, 大户资金%, 聪明钱超配差%, 是否美盘先行真滞后, 是否国内彩池孤立推盘)。"""
+    t_pct: Optional[float] = None
+    m_pct: Optional[float] = None
+    sharp_diff: Optional[float] = None
+
+    if ctx.ext_num_bets >= 500:
+        if market in ("RFSF", "SF") and ctx.sp_home_ticket_pct is not None and ctx.sp_home_money_pct is not None:
+            t_pct = float(ctx.sp_home_ticket_pct) if side == "home" else round(100.0 - float(ctx.sp_home_ticket_pct), 1)
+            m_pct = float(ctx.sp_home_money_pct) if side == "home" else round(100.0 - float(ctx.sp_home_money_pct), 1)
+            sharp_diff = round(m_pct - t_pct, 1)
+        elif market == "DXF" and ctx.tot_over_ticket_pct is not None and ctx.tot_over_money_pct is not None:
+            t_pct = float(ctx.tot_over_ticket_pct) if side == "over" else round(100.0 - float(ctx.tot_over_ticket_pct), 1)
+            m_pct = float(ctx.tot_over_money_pct) if side == "over" else round(100.0 - float(ctx.tot_over_money_pct), 1)
+            sharp_diff = round(m_pct - t_pct, 1)
+
+    is_true_us_lag = False
+    is_dom_drift = False
+    if market == "RFSF" and ctx.ext_fair_spread_home is not None and math.isfinite(ctx.ext_fair_spread_home):
+        move = ctx.ext_spread_move if (ctx.ext_spread_move is not None and math.isfinite(ctx.ext_spread_move)) else 0.0
+        late_s = ctx.late_spread_steam if (ctx.late_spread_steam is not None and math.isfinite(ctx.late_spread_steam)) else 0.0
+        jc_late = ctx.late_jclq_spread_move if (ctx.late_jclq_spread_move is not None and math.isfinite(ctx.late_jclq_spread_move)) else 0.0
+        fav_move = (-move) if side == "home" else move
+        fav_late = (-late_s) if side == "home" else late_s
+        # 对买主胜有利的体彩单边异动是 jclq_spread 变大（主队少让分）；对买客胜有利是 jclq_spread 变小（主队多让分）
+        fav_jc_drift = jc_late if side == "home" else (-jc_late)
+        is_true_us_lag = (fav_late >= 0.6 and fav_jc_drift > -0.4) or (fav_move >= 1.2 and abs(jc_late) < 0.5)
+        is_dom_drift = (abs(move) < 0.55 and abs(late_s) < 0.35 and fav_jc_drift >= 1.0)
+    elif market == "DXF" and ctx.ext_fair_total is not None and math.isfinite(ctx.ext_fair_total):
+        move = ctx.ext_total_move if (ctx.ext_total_move is not None and math.isfinite(ctx.ext_total_move)) else 0.0
+        late_t = ctx.late_total_steam if (ctx.late_total_steam is not None and math.isfinite(ctx.late_total_steam)) else 0.0
+        jc_late = ctx.late_jclq_total_move if (ctx.late_jclq_total_move is not None and math.isfinite(ctx.late_jclq_total_move)) else 0.0
+        fav_move = move if side == "over" else (-move)
+        fav_late = late_t if side == "over" else (-late_t)
+        # 对买小分有利的体彩单边异动是 jclq_total 被国内散户追大顶高（jc_late > 0）；对买大分有利是 jc_late < 0
+        fav_jc_drift = (-jc_late) if side == "over" else jc_late
+        is_true_us_lag = (fav_late >= 0.6 and fav_jc_drift > -0.4) or (fav_move >= 1.5 and abs(jc_late) < 0.5)
+        is_dom_drift = (abs(move) < 0.55 and abs(late_t) < 0.35 and fav_jc_drift >= 1.0)
+
+    return t_pct, m_pct, sharp_diff, is_true_us_lag, is_dom_drift
 
 
 def _is_valid_sp(sp: Optional[float]) -> bool:
@@ -513,7 +573,15 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
         ]:
             if not _is_valid_sp(sp):
                 continue
-            ev_res = evaluate_spread_bet(ctx.mu_margin_cal, ctx.sigma_margin, sp_h, side, float(sp), ctx.df_margin)
+            ev_res = evaluate_spread_bet(
+                ctx.mu_margin_cal,
+                ctx.sigma_margin,
+                sp_h,
+                side,
+                float(sp),
+                ctx.df_margin,
+                key_number_calibration=(ctx.league == "NBA"),
+            )
             # 对我方有利的盲测分差优势：主队需 margin + sp_h > 0；客队需 -(margin + sp_h) > 0
             blind_edge = None
             if ctx.mu_margin_blind is not None and math.isfinite(ctx.mu_margin_blind):
@@ -523,6 +591,13 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                 ext_edge = (sp_h - ctx.ext_fair_spread_home) if side == "home" else (ctx.ext_fair_spread_home - sp_h)
 
             tag, vetoes, warns = _classify_edge_and_vetoes_spread(ctx, side, float(sp), opp_sp, blind_edge, ext_edge)
+            t_pct, m_pct, sh_diff, us_lag, dom_drift = _compute_sharp_and_lag_profile(ctx, "RFSF", side)
+            if sh_diff is not None and sh_diff >= 12.0:
+                warns.append(f"💰外盘聪明钱加持(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 资金超配+{sh_diff:.0f}%)")
+            elif t_pct is not None and sh_diff is not None and t_pct >= 68.0 and sh_diff <= -15.0:
+                warns.append(f"⚠️散户热捧而大户资金逆流(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 门槛+0.5分防诱盘)")
+            if us_lag:
+                warns.append("⚡美盘先行变盘真滞后(体彩尚未跟进)")
             legs.append(
                 CandidateLeg(
                     code=ctx.code,
@@ -554,6 +629,11 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                         if side == "home"
                         else (ctx.home_gtd_exposure_pts - ctx.away_gtd_exposure_pts),
                     ),
+                    ticket_pct=t_pct,
+                    money_pct=m_pct,
+                    sharp_money_diff_pct=sh_diff,
+                    is_true_us_steam_lag=us_lag,
+                    is_domestic_pool_drift=dom_drift,
                 )
             )
 
@@ -570,6 +650,15 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
             blind_edge = (ctx.mu_total_blind - t_line) if (ctx.mu_total_blind is not None and math.isfinite(ctx.mu_total_blind)) else None
             ext_edge = (ctx.ext_fair_total - t_line) if (ctx.ext_fair_total is not None and math.isfinite(ctx.ext_fair_total)) else None
             tag, vetoes, warns = _classify_edge_and_vetoes_total(ctx, side, float(sp), opp_sp, blind_edge, ext_edge)
+            t_pct, m_pct, sh_diff, us_lag, dom_drift = _compute_sharp_and_lag_profile(ctx, "DXF", side)
+            if sh_diff is not None and sh_diff >= 12.0:
+                warns.append(f"💰外盘聪明钱加持(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 资金超配+{sh_diff:.0f}%)")
+            elif t_pct is not None and sh_diff is not None and t_pct >= 68.0 and sh_diff <= -15.0:
+                warns.append(f"⚠️散户热捧而大户资金逆流(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 门槛+0.5分防诱盘)")
+            if dom_drift and side == "under" and (sh_diff is None or sh_diff < 8.0):
+                warns.append("国内彩池孤立推高总分(美盘未动且无聪明钱背书，门槛+0.5分防虚盘)")
+            elif us_lag:
+                warns.append("⚡美盘先行砸盘真滞后(体彩尚未跟进)")
 
             fav_blind = (blind_edge if side == "over" else -blind_edge) if blind_edge is not None else None
             fav_ext = (ext_edge if side == "over" else -ext_edge) if ext_edge is not None else None
@@ -598,6 +687,11 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                     single_allowed=("DXF" in ctx.single_allowed_markets),
                     ext_n_books=ctx.ext_n_books,
                     ext_book_std=ctx.ext_book_std,
+                    ticket_pct=t_pct,
+                    money_pct=m_pct,
+                    sharp_money_diff_pct=sh_diff,
+                    is_true_us_steam_lag=us_lag,
+                    is_domestic_pool_drift=dom_drift,
                 )
             )
 
@@ -627,6 +721,16 @@ def _resonance_bonus(leg: CandidateLeg) -> float:
     # V3.3 对手核心 GTD 隔夜免费看涨期权正向加权（260场历史隔夜巨震顺风侧赢盘率 63.8%）
     if leg.opp_gtd_option_pts >= 1.2 and leg.market in ("RFSF", "SF"):
         base += min(0.016, 0.005 * leg.opp_gtd_option_pts)
+    # V4.4 聪明钱资金超配与美盘先行真滞后优先加权（淘汰被动虚盘，优先锁定机构大资金真突破）
+    if leg.sharp_money_diff_pct is not None:
+        if leg.sharp_money_diff_pct >= 12.0:
+            base += min(0.016, 0.008 + 0.0004 * leg.sharp_money_diff_pct)
+        elif (leg.ticket_pct or 0.0) >= 68.0 and leg.sharp_money_diff_pct <= -15.0:
+            base -= 0.018
+    if leg.is_true_us_steam_lag:
+        base += 0.010
+    elif leg.is_domestic_pool_drift and leg.pick_code == "DXF_UNDER":
+        base -= 0.008
     # NBA 主战场信息透明度优先于非 NBA
     if leg.league != "NBA":
         base -= 0.035
@@ -653,10 +757,21 @@ def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
       额外抬高 +1.0 分安全垫（未砍水 RFSF >= 3.0 分 / DXF >= 3.5 分）准予放行。
     """
     water_slash_add = 0.5 if leg.sp < 1.69 else 0.0
+    # V4.4 散户扎堆而大户聪明钱强烈逆流时，额外抬高 +0.5 分防诱盘护城河
+    sharp_contra_add = (
+        0.5
+        if (
+            leg.ticket_pct is not None
+            and leg.sharp_money_diff_pct is not None
+            and leg.ticket_pct >= 68.0
+            and leg.sharp_money_diff_pct <= -15.0
+        )
+        else 0.0
+    )
     if leg.market == "RFSF":
         if leg.sp < 1.56:
             return None
-        base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add
+        base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add + sharp_contra_add
         if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
             return base_req
         if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -1.5:
@@ -665,7 +780,23 @@ def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
     if leg.market == "DXF":
         dxf_slash_add = 1.0 if leg.sp < 1.69 else 0.0
         high_pace_add = 1.0 if (leg.pick_code == "DXF_UNDER" and leg.line is not None and float(leg.line) >= 236.5) else 0.0
-        base_req = (3.0 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.2) else 2.5) + dxf_slash_add + high_pace_add
+        # V4.4 国内散户孤立买歪总分（美盘纹丝未动且无聪明钱背书）买小额外加 +0.5 分防虚盘擦边误报
+        drift_under_add = (
+            0.5
+            if (
+                leg.pick_code == "DXF_UNDER"
+                and leg.is_domestic_pool_drift
+                and (leg.sharp_money_diff_pct is None or leg.sharp_money_diff_pct < 8.0)
+            )
+            else 0.0
+        )
+        base_req = (
+            (3.0 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.2) else 2.5)
+            + dxf_slash_add
+            + high_pace_add
+            + sharp_contra_add
+            + drift_under_add
+        )
         if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
             return base_req
         if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -2.0:
@@ -908,7 +1039,30 @@ def build_buy_trigger_watchlist(
                 else 0.0
             )
             high_pace_add = 1.0 if (lg.pick_code == "DXF_UNDER" and lg.line is not None and float(lg.line) >= 236.5) else 0.0
-            base_unslashed = (2.0 if lg.market == "RFSF" else (2.5 + high_pace_add)) + std_add
+            sharp_contra_add = (
+                0.5
+                if (
+                    lg.ticket_pct is not None
+                    and lg.sharp_money_diff_pct is not None
+                    and lg.ticket_pct >= 68.0
+                    and lg.sharp_money_diff_pct <= -15.0
+                )
+                else 0.0
+            )
+            drift_under_add = (
+                0.5
+                if (
+                    lg.pick_code == "DXF_UNDER"
+                    and lg.is_domestic_pool_drift
+                    and (lg.sharp_money_diff_pct is None or lg.sharp_money_diff_pct < 8.0)
+                )
+                else 0.0
+            )
+            base_unslashed = (
+                (2.0 if lg.market == "RFSF" else (2.5 + high_pace_add + drift_under_add))
+                + std_add
+                + sharp_contra_add
+            )
             if lg.blind_edge_pts is None or lg.blind_edge_pts >= -0.45:
                 blind_mode = "盲测同向"
                 req_edge = max(base_unslashed + water_slash_add, min_req_override)
@@ -939,6 +1093,10 @@ def build_buy_trigger_watchlist(
 
         if lg.market == "RFSF" and lg.opp_gtd_option_pts >= 1.2:
             catalysts.append(f"对手核心挂GTD期权(+{lg.opp_gtd_option_pts:.1f}分，若官宣休战易直接冲线)")
+        if lg.sharp_money_diff_pct is not None and lg.sharp_money_diff_pct >= 12.0:
+            catalysts.append(f"💰聪明钱超配+{lg.sharp_money_diff_pct:.0f}%(票{lg.ticket_pct:.0f}%/钱{lg.money_pct:.0f}%)")
+        if lg.is_true_us_steam_lag:
+            catalysts.append("⚡美盘先行真滞后")
         if lg.sp < 1.69:
             catalysts.append(f"体彩现压低水{lg.sp:.2f}(门槛+1分)；若升回1.70门槛立减1.0分")
         if blind_mode == "多庄强共识通道" and lg.blind_edge_pts is not None:

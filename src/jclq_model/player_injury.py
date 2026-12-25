@@ -236,6 +236,18 @@ class PlayerRollingProfile:
     # 该球员若突然从近期轮换中缺阵，对球队单场净胜分与总分的冲击（正值代表该球员对球队有正贡献）
     fresh_absence_margin_loss: float
     fresh_absence_total_delta: float
+    # V4.4 新增：每 36 分钟球权消耗量（用于识别高球权持球大核体系坍塌效应，置尾保持向后兼容）
+    usage_per36: float = 0.0
+
+
+def _canonical_pos_group(pos: str) -> str:
+    """将球员位置归一化为后卫(G) / 锋线侧翼(WING) / 内线大个(BIG) 三大轮换槽位，供同位置连伤真空检测。"""
+    p = (pos or "").strip().upper()
+    if p in ("PG", "SG", "G"):
+        return "G"
+    if p in ("C", "PF", "F-C", "C-F", "FC", "CF"):
+        return "BIG"
+    return "WING"
 
 
 @dataclass
@@ -409,19 +421,32 @@ def build_player_profiles(
             )
             shrunk_pm36 = (rec["pm_sum"]) / ((min_sum + 320.0) / 36.0)
 
-            # 每 36 分钟超越替补的净胜分价值（约 0.32 * 超额 GameScore + 0.22 * 收缩正负值，截断在 [-1.5, +7.5] 分/36min）
+            # 每 36 分钟超越替补的净胜分价值（约 0.32 * 超额 GameScore + 0.22 * 收缩正负值，V4.4 放宽超巨上限至 9.2 分/36min）
             val_per36 = 0.32 * (shrunk_gmsc36 - replacement_gmsc_per36) + 0.22 * shrunk_pm36
-            val_per36 = float(np.clip(val_per36, -1.0, 7.5))
+            val_per36 = float(np.clip(val_per36, -1.0, 9.2))
 
             # 若该球员近期在轮换中（以近 8 场真实队均分钟 l8_mpg 衡量），突然缺阵造成的战力损失：
-            # 若已是长期老伤（l8_mpg 接近 0），fresh_absence_margin_loss 自然趋近 0！
-            active_mpg_ref = l8_mpg if rec["l8_gp"] >= 3 else mpg_s
-            raw_margin_worth = max(0.0, val_per36 * (active_mpg_ref / 36.0))
+            # V4.4 修复：若当家超巨（全季>=28分钟且场均>=20分）因上一场中途受伤退赛导致 l8_mpg 被人为拉低（如东契奇 L8 跌至 21 分钟），
+            # 按 max(l8_mpg, 0.85 * mpg_s) 锚定其正常主力轮换时长，避免受伤退赛反而低估次战缺阵冲击！
+            if rec["l8_gp"] >= 3:
+                if mpg_s >= 28.0 and ppg_s >= 20.0:
+                    active_mpg_ref = max(l8_mpg, 0.85 * mpg_s)
+                else:
+                    active_mpg_ref = l8_mpg
+            else:
+                active_mpg_ref = mpg_s
 
-            # 对总分的影响：高使用率/三分投射型核心缺阵倾向降总分，纯防守蓝领内线缺阵倾向升总分
+            # 对总分的影响 & V4.4 持球大核体系坍塌放大系数（高球权+高组织发动机缺阵时全队进攻体系断档）
             usage_per36 = ((rec["fga_sum"] + 0.44 * rec["fta_sum"] + rec["tov_sum"]) / max(min_sum, 18.0)) * 36.0
+            helio_usage_bonus = min(0.32, max(0.0, (usage_per36 - 25.0) * 0.032))
+            helio_playmaker_bonus = 0.13 if (ppg_s >= 23.0 and (apg_s >= 5.8 or ast_share_l8 >= 0.23)) else 0.0
+            heliocentric_mult = 1.0 + helio_usage_bonus + helio_playmaker_bonus
+            raw_margin_worth = max(0.0, val_per36 * (active_mpg_ref / 36.0) * heliocentric_mult)
+
             off_tilt = (usage_per36 - 16.5) * 0.14 * (active_mpg_ref / 36.0)
-            total_delta_when_absent = float(np.clip(-off_tilt, -2.5, 1.8))
+            if heliocentric_mult >= 1.20 and off_tilt > 0:
+                off_tilt *= min(1.35, heliocentric_mult)
+            total_delta_when_absent = float(np.clip(-off_tilt, -3.4, 1.8))
 
             prof = PlayerRollingProfile(
                 athlete_id=rec["athlete_id"],
@@ -439,6 +464,7 @@ def build_player_profiles(
                 ast_share_l8=round(ast_share_l8, 3),
                 fresh_absence_margin_loss=round(raw_margin_worth, 2),
                 fresh_absence_total_delta=round(total_delta_when_absent, 2),
+                usage_per36=round(usage_per36, 1),
             )
             t_profiles[key] = prof
         profiles_by_team[tm] = t_profiles
@@ -718,6 +744,8 @@ def audit_team_injuries(
     ranked_gtd_cores: List[Tuple[float, str]] = []
     ranked_returning: List[Tuple[float, str]] = []
     ranked_core_map: List[Tuple[float, str, str]] = []
+    pos_out_total_cnt: Dict[str, int] = defaultdict(int)
+    pos_fresh_loss_sum: Dict[str, float] = defaultdict(float)
 
     for item in injury_items:
         pname = item["name"]
@@ -729,30 +757,49 @@ def audit_team_injuries(
         if prof.mpg_season < 12.0 and prof.l8_mpg < 10.0:
             continue
 
+        short_c_str = str(item.get("short_comment") or "")
+        has_min_limit = bool(item.get("has_minutes_limit") or _RE_MINUTES_RESTRICTION.search(short_c_str))
         bucket, eff_label = resolve_effective_injury_status(
             item.get("status", ""),
             item.get("type_abbr", ""),
-            item.get("short_comment", ""),
+            short_c_str,
         )
         is_old_injury = (prof.consecutive_missed >= 4) or (prof.l8_games_played <= 2)
-        star_priority = max(prof.fresh_absence_margin_loss, prof.ppg_season * 0.08, prof.mpg_season * 0.03)
+        # 若手工构造的 Profile 未预乘 usage_per36 大核系数，按场均得分+助攻兜底识别持球大核
+        synth_helio = (
+            1.25
+            if (prof.usage_per36 <= 0.0 and prof.ppg_season >= 25.0 and (prof.apg_season >= 6.0 or prof.ast_share_l8 >= 0.24))
+            else 1.0
+        )
+        eff_base_worth = prof.fresh_absence_margin_loss * synth_helio
+        star_priority = max(eff_base_worth, prof.ppg_season * 0.08, prof.mpg_season * 0.03)
         flash_note = str(item.get("flash_note") or "").strip()
-        if flash_note and (prof.mpg_season >= 18.0 or prof.fresh_absence_margin_loss >= 0.8):
-            lim_tag = " [限时令]" if item.get("has_minutes_limit") else ""
+        if flash_note and (prof.mpg_season >= 18.0 or eff_base_worth >= 0.8):
+            lim_tag = " [限时令]" if has_min_limit else ""
             audit.flash_alerts.append(f"{prof.name}: {flash_note}{lim_tag}")
 
+        pos_grp = _canonical_pos_group(prof.pos)
+        is_rot_player = (prof.mpg_season >= 15.0) or (prof.l8_mpg >= 14.0)
+
         if bucket == "HARD_OUT":
+            if is_rot_player:
+                pos_out_total_cnt[pos_grp] += 1
             if is_old_injury:
                 audit.old_injuries_priced_in.append(
                     f"{prof.name}(连休{prof.consecutive_missed}场/L8出{prof.l8_games_played}场·已消化)"
                 )
                 ranked_core_map.append((star_priority, prof.name, f"OLD_OUT(连休{prof.consecutive_missed}场)"))
             else:
-                w_recent = min(1.0, prof.l8_games_played / 6.0)
-                loss_pts = min(4.5, prof.fresh_absence_margin_loss * w_recent)
+                if prof.mpg_season >= 28.0 and prof.ppg_season >= 20.0:
+                    w_recent = max(0.88, min(1.0, prof.l8_games_played / 5.0))
+                else:
+                    w_recent = min(1.0, prof.l8_games_played / 6.0)
+                loss_pts = min(6.5, eff_base_worth * w_recent)
                 fresh_out_margin_loss += loss_pts
                 fresh_out_total_delta += prof.fresh_absence_total_delta * w_recent
                 fresh_out_ast_share += prof.ast_share_l8
+                if is_rot_player and loss_pts >= 0.35:
+                    pos_fresh_loss_sum[pos_grp] += loss_pts
                 sort_key = max(loss_pts, star_priority)
                 ranked_fresh_outs.append(
                     (sort_key, f"{prof.name}({eff_label}, L8均{prof.l8_mpg:.0f}分, -{loss_pts:.1f}分)")
@@ -760,13 +807,13 @@ def audit_team_injuries(
                 ranked_core_map.append((sort_key, prof.name, f"OUT(-{loss_pts:.1f}分)"))
         elif bucket == "GTD":
             if is_old_injury:
-                worth = min(3.5, prof.fresh_absence_margin_loss * 0.30)
+                worth = min(3.5, eff_base_worth * 0.30)
                 gtd_var_sum += (worth * 0.8) ** 2
                 sort_key = max(worth, star_priority)
                 ranked_gtd_cores.append((sort_key, f"{prof.name}(老伤GTD或复出, ±{worth:.1f}分)"))
                 ranked_core_map.append((sort_key, prof.name, f"OLD_GTD(±{worth:.1f}分)"))
             else:
-                worth = min(4.2, prof.fresh_absence_margin_loss)
+                worth = min(5.8, eff_base_worth)
                 exp_loss = 0.38 * worth
                 fresh_out_margin_loss += exp_loss
                 noise_floor = 0.65 * min(1.0, max(0.15, worth / 1.0)) if (worth >= 0.25 or prof.mpg_season >= 24.0) else 0.05
@@ -779,15 +826,40 @@ def audit_team_injuries(
                 ranked_core_map.append((sort_key, prof.name, f"GTD(若休-{worth:.1f}分)"))
         elif bucket == "PROBABLE_RETURN":
             if is_old_injury and prof.mpg_season >= 22.0:
-                boost = min(3.0, prof.fresh_absence_margin_loss * 0.65)
-                if boost >= 0.5:
+                raw_boost = min(3.5, eff_base_worth * 0.65)
+                if has_min_limit:
+                    boost = raw_boost * 0.55
+                    ret_tag = f"老伤限时复出{eff_label}"
+                elif prof.consecutive_missed >= 7:
+                    boost = raw_boost * 0.80
+                    ret_tag = f"久休初复出{eff_label}"
+                else:
+                    boost = raw_boost
+                    ret_tag = f"老伤升级{eff_label}复出"
+                if boost >= 0.4:
                     sort_key = max(boost, star_priority)
-                    ranked_returning.append((sort_key, f"{prof.name}(老伤升级{eff_label}复出, +{boost:.1f}分)"))
+                    ranked_returning.append((sort_key, f"{prof.name}({ret_tag}, +{boost:.1f}分)"))
                     ranked_core_map.append((sort_key, prof.name, f"RETURN_{eff_label.upper()}(+{boost:.1f}分)"))
                     fresh_out_margin_loss -= boost
+            elif has_min_limit and eff_base_worth >= 0.8:
+                # V4.4 新增：常规主力虽大概率带伤出战但受明确出场时间限制（如限制 20-24 分钟），按 35% 折算战力损耗
+                lim_loss = round(min(2.4, 0.35 * eff_base_worth), 2)
+                fresh_out_margin_loss += lim_loss
+                sort_key = max(lim_loss, star_priority)
+                ranked_fresh_outs.append((sort_key, f"{prof.name}({eff_label}限时令, -{lim_loss:.1f}分)"))
+                ranked_core_map.append((sort_key, prof.name, f"LIMITED(-{lim_loss:.1f}分)"))
             else:
                 # 常规主力升级为 Probable / Available：0 扣分，但记录进状态字典以便从 GTD 升级时触发好消息提醒！
                 ranked_core_map.append((star_priority, prof.name, eff_label.upper()))
+
+    # V4.4 新增：同位置轮换连伤真空惩罚（当同一位置槽位同时缺阵>=2名轮换且含今日新伤时，第三替补顶上引发额外失血）
+    pos_cn_map = {"G": "后卫", "WING": "锋线", "BIG": "内线"}
+    for grp, tot_cnt in pos_out_total_cnt.items():
+        fr_loss = pos_fresh_loss_sum.get(grp, 0.0)
+        if tot_cnt >= 2 and fr_loss >= 0.60:
+            vacuum_pen = round(min(1.6, 0.25 * fr_loss + 0.30 * (tot_cnt - 1)), 2)
+            fresh_out_margin_loss += vacuum_pen
+            ranked_fresh_outs.append((vacuum_pen, f"同位{pos_cn_map.get(grp, grp)}连伤真空({tot_cnt}人缺,-{vacuum_pen:.1f}分)"))
 
     ranked_fresh_outs.sort(key=lambda x: x[0], reverse=True)
     ranked_gtd_cores.sort(key=lambda x: x[0], reverse=True)
@@ -799,10 +871,10 @@ def audit_team_injuries(
     audit.returning_cores = [s for _, s in ranked_returning]
     audit.core_status_map = {name: st for _, name, st in ranked_core_map}
 
-    # 全队净修正阻尼截断（NBA 替补顶上存在球权再分配，避免线性累加过度惩罚）
+    # 全队净修正阻尼截断（V4.4 将渐近上限放宽至 -9.5 分，真实反映持球超巨+同位连伤的体系冲击）
     net_delta = -fresh_out_margin_loss
     if net_delta < 0:
-        net_delta = -7.5 * (1.0 - math.exp(net_delta / 7.5))
+        net_delta = -9.5 * (1.0 - math.exp(net_delta / 9.5))
     else:
         net_delta = min(4.5, net_delta)
 

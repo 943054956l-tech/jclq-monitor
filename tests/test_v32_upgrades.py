@@ -720,7 +720,77 @@ def run_v32_tests() -> None:
     assert len(pb_xmas) >= 1 and pb_xmas[0]["leg1_code"] == "周五305" and pb_xmas[0]["leg2_code"] == "周五303"
     assert pb_xmas[0]["combined_odds"] >= 1.90 and pb_xmas[0]["recommended_tier"] == "B"
 
-    print("V4.3 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (UNDERDOG_B2B_GTD_UNDER_VETO + NO_DUAL_UNDER + HIGH_PACE_236_GATE + SLASHED_SINGLE_TO_PLAN_B): PASS!")
+    # 9G. V4.4 三大核心补强验证（超巨体系坍塌+同位连伤+复出限时令 / 聪明钱背离防诱盘 / 国内孤立推盘防虚小）：
+    # ① 持球大核(东契奇级)缺阵放大 + 同位后卫连伤真空惩罚 + 带伤复出限时令扣分
+    v44_profs = {
+        "luka engine": PlayerRollingProfile(
+            "77", "Luka Engine", "LAL", "PG", 24, 28, 35.0, 30.5, 8.8, 4, 21.0, 0, 0.36, 4.4, -2.1
+        ),
+        "guard b": PlayerRollingProfile(
+            "78", "Guard B", "LAL", "SG", 25, 28, 22.0, 11.0, 2.5, 7, 21.0, 0, 0.08, 1.0, -0.4
+        ),
+        "star limited": PlayerRollingProfile(
+            "23", "Star Limited", "LAL", "SF", 22, 28, 33.0, 24.0, 6.5, 6, 32.0, 0, 0.25, 3.2, -1.2
+        ),
+    }
+    aud_v44 = audit_team_injuries(
+        "LAL",
+        v44_profs,
+        [
+            {"name": "Luka Engine", "status": "Out", "type_abbr": "O", "short_comment": "ruled out for Christmas Day"},
+            {"name": "Guard B", "status": "Out", "type_abbr": "O", "short_comment": "ruled out"},
+            {
+                "name": "Star Limited",
+                "status": "Probable",
+                "type_abbr": "P",
+                "short_comment": "probable to play on a strict 22 minutes restriction",
+            },
+        ],
+    )
+    # 东契奇大核放大(4.4*1.25*0.88=4.84 > 旧版4.5上限) + 后卫2人连伤真空惩罚 + 限时令扣分 => 总净损突破 -5.2 分！
+    assert aud_v44.delta_team_margin_pts <= -5.2, f"超巨缺阵+同位连伤+限时令折损不足: {aud_v44}"
+    assert any("同位后卫连伤真空" in s for s in aud_v44.fresh_outs), f"未触发同位后卫连伤真空: {aud_v44.fresh_outs}"
+    assert any("限时令" in s for s in aud_v44.fresh_outs), f"未触发常规主力限时出战扣分: {aud_v44.fresh_outs}"
+
+    # ② 散户扎堆(75%注单)但大户真金白银逆流(仅45%资金，差-30% <= -15%) => 让分门槛自动从 2.0 抬升至 2.5 拦截诱盘！
+    public_trap_sp = MatchMarketContext(
+        code="测试441", league="NBA", away_team="客队", home_team="热门主队",
+        tip_cst="12-26 08:00", cutoff_cst="12-25 21:36",
+        spread_home=-3.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-5.7, ext_spread_move=-0.8,  # 2.2分差(>2.0但<2.5)
+        mu_margin_blind=5.8, mu_margin_cal=5.7,
+        ext_num_bets=12000, sp_home_ticket_pct=75.0, sp_home_money_pct=45.0,  # 散户75%但资金仅45%(-30%)！
+        single_allowed_markets={"RFSF", "SFC"}, data_verified=True,
+    )
+    res_trap = optimize_tickets_over_min_odds([public_trap_sp], min_odds=1.70)
+    assert res_trap["verdict"] == "PASS_NO_BET", "散户扎堆+聪明钱强烈逆流时 2.2 分擦边让分必须抬高门槛防诱盘！"
+
+    # 反之若聪明钱强烈顺向超配(注单38%/资金66%，+28%) + 美盘先行变盘真滞后 => 2.2 分差稳稳准入直出真单关！
+    sharp_backed_sp = copy.deepcopy(public_trap_sp)
+    sharp_backed_sp.code = "测试442"
+    sharp_backed_sp.sp_home_ticket_pct = 38.0
+    sharp_backed_sp.sp_home_money_pct = 66.0
+    sharp_backed_sp.late_spread_steam = -1.2
+    sharp_backed_sp.late_jclq_spread_move = 0.0
+    res_sharp_ok = optimize_tickets_over_min_odds([sharp_backed_sp], min_odds=1.70)
+    assert res_sharp_ok["verdict"] == "BET_QUALIFIED" and res_sharp_ok["primary_recommendation"].mode == "SINGLE"
+
+    # ③ 国内散户孤立买歪总分(美盘0移动，体彩自己涨+1.5分，仅+2.6分擦边且无聪明钱背书) => 门槛抬至 3.0 分自动过滤中午那种擦边虚小！
+    passive_drift_under = MatchMarketContext(
+        code="测试443", league="NBA", away_team="热火", home_team="凯尔特人",
+        tip_cst="12-26 03:30", cutoff_cst="12-25 21:36",
+        spread_home=-6.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        total_line=229.5, dxf_over_sp=1.66, dxf_under_sp=1.74,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-6.5,
+        ext_fair_total=226.92, ext_total_move=-0.1, late_total_steam=0.0, late_jclq_total_move=1.5,  # 美盘未动，体彩孤立升盘
+        mu_margin_blind=6.5, mu_margin_cal=6.5, mu_total_blind=226.4, mu_total_cal=226.8,
+        ext_num_bets=14000, tot_over_ticket_pct=60.0, tot_over_money_pct=58.0,  # 小分无聪明钱超配(仅+2%)
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_drift = optimize_tickets_over_min_odds([passive_drift_under], min_odds=1.70)
+    assert len(res_drift["qualified_legs"]) == 0, "美盘未动、体彩孤立微涨2.58分且无聪明钱背书的擦边虚小应被+0.5分垫过滤！"
+
+    print("V4.4 ALL UPGRADE & CLOUD MONITOR UNIT TESTS (HELIOCENTRIC_STAR + POS_VACUUM + MIN_LIMIT + SHARP_MONEY + TRUE_LAG + KEY_NUMBERS): PASS!")
 
 
 if __name__ == "__main__":

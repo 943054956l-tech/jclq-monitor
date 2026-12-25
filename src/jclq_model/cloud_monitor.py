@@ -372,6 +372,17 @@ def summarize_match_market_diagnosis(m: dict) -> str:
             reason = "竞彩与6大美盘定价高度贴合(0错价)"
         parts.append(reason)
 
+    num_b = int(m.get("ext_num_bets") or 0)
+    sp_ht = m.get("sp_home_ticket_pct")
+    sp_hm = m.get("sp_home_money_pct")
+    if num_b >= 500 and sp_ht is not None and sp_hm is not None:
+        h_diff = float(sp_hm) - float(sp_ht)
+        if abs(h_diff) >= 12.0:
+            side_cn = "主队" if h_diff > 0 else "客队"
+            t_show = float(sp_ht) if h_diff > 0 else (100.0 - float(sp_ht))
+            m_show = float(sp_hm) if h_diff > 0 else (100.0 - float(sp_hm))
+            parts.append(f"💰聪明钱向{side_cn}(票{t_show:.0f}%/钱{m_show:.0f}%)")
+
     return prefix + (" ｜ ".join(parts) if parts else "盘口平稳")
 
 
@@ -1375,6 +1386,11 @@ def _execute_single_scan_with_models(
                 ctx.ext_fair_total = mb_info["fair_tot_now"]
                 ctx.ext_total_move = mb_info["tot_move"]
                 ctx.ext_home_win_prob = mb_info["ext_h_wp"]
+                ctx.ext_num_bets = int(mb_info.get("num_bets") or 0)
+                ctx.sp_home_ticket_pct = mb_info.get("sp_home_ticket_pct")
+                ctx.sp_home_money_pct = mb_info.get("sp_home_money_pct")
+                ctx.tot_over_ticket_pct = mb_info.get("tot_over_ticket_pct")
+                ctx.tot_over_money_pct = mb_info.get("tot_over_money_pct")
 
                 st_info = record_and_compute_intraday_steam(
                     code=r["mk"] or ctx.code,
@@ -1385,6 +1401,8 @@ def _execute_single_scan_with_models(
                 )
                 ctx.late_spread_steam = st_info["late_sp_steam"]
                 ctx.late_total_steam = st_info["late_tot_steam"]
+                ctx.late_jclq_spread_move = st_info.get("late_jclq_sp_move")
+                ctx.late_jclq_total_move = st_info.get("late_jclq_tot_move")
             elif r["code"] in euro_asia_live:
                 enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
 
@@ -1467,6 +1485,11 @@ def _execute_single_scan_with_models(
             "ext_total_move": ctx.ext_total_move,
             "ext_n_books": ctx.ext_n_books,
             "ext_book_std": ctx.ext_book_std,
+            "ext_num_bets": ctx.ext_num_bets,
+            "sp_home_ticket_pct": ctx.sp_home_ticket_pct,
+            "sp_home_money_pct": ctx.sp_home_money_pct,
+            "tot_over_ticket_pct": ctx.tot_over_ticket_pct,
+            "tot_over_money_pct": ctx.tot_over_money_pct,
             "blind_margin": ctx.mu_margin_blind,
             "blind_total": ctx.mu_total_blind,
             "best_unslashed_rfsf_edge": best_unslashed_rfsf,

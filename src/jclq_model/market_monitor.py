@@ -143,6 +143,61 @@ def _extract_an_book_total(tot_entries: List[dict]) -> Optional[Tuple[float, flo
     return float(o_cand[0]), float(fair_tot), f"{o_cand[0]:.1f}"
 
 
+def _extract_an_bet_splits_spread(
+    sp_entries: List[dict], home_id: int, away_id: int
+) -> Optional[Tuple[float, float]]:
+    """V4.4 从 Action Network spread 数组提取主队视角的 (散户注单人数占比%, 真金白银资金占比%)。"""
+    h_t, h_m = None, None
+    a_t, a_m = None, None
+    for item in sp_entries:
+        if item.get("is_live") is True or item.get("period") not in (None, "event"):
+            continue
+        bi = item.get("bet_info")
+        if not isinstance(bi, dict):
+            continue
+        t_pct = _parse_float((bi.get("tickets") or {}).get("percent"))
+        m_pct = _parse_float((bi.get("money") or {}).get("percent"))
+        if t_pct is None or m_pct is None:
+            continue
+        side = str(item.get("side", "")).lower()
+        tid = item.get("team_id")
+        if side == "home" or tid == home_id:
+            h_t, h_m = float(t_pct), float(m_pct)
+        elif side == "away" or tid == away_id:
+            a_t, a_m = float(t_pct), float(m_pct)
+    if h_t is not None and h_m is not None and (h_t > 0 or h_m > 0):
+        return h_t, h_m
+    if a_t is not None and a_m is not None and (a_t > 0 or a_m > 0):
+        return round(100.0 - a_t, 1), round(100.0 - a_m, 1)
+    return None
+
+
+def _extract_an_bet_splits_total(tot_entries: List[dict]) -> Optional[Tuple[float, float]]:
+    """V4.4 从 Action Network total 数组提取大分视角的 (散户注单人数占比%, 真金白银资金占比%)。"""
+    o_t, o_m = None, None
+    u_t, u_m = None, None
+    for item in tot_entries:
+        if item.get("is_live") is True or item.get("period") not in (None, "event"):
+            continue
+        bi = item.get("bet_info")
+        if not isinstance(bi, dict):
+            continue
+        t_pct = _parse_float((bi.get("tickets") or {}).get("percent"))
+        m_pct = _parse_float((bi.get("money") or {}).get("percent"))
+        if t_pct is None or m_pct is None:
+            continue
+        side = str(item.get("side", "")).lower()
+        if side == "over":
+            o_t, o_m = float(t_pct), float(m_pct)
+        elif side == "under":
+            u_t, u_m = float(t_pct), float(m_pct)
+    if o_t is not None and o_m is not None and (o_t > 0 or o_m > 0):
+        return o_t, o_m
+    if u_t is not None and u_m is not None and (u_t > 0 or u_m > 0):
+        return round(100.0 - u_t, 1), round(100.0 - u_m, 1)
+    return None
+
+
 def _extract_an_book_ml_wp(ml_entries: List[dict], home_id: int, away_id: int) -> Optional[float]:
     h_odds = None
     a_odds = None
@@ -232,6 +287,18 @@ def fetch_multibook_nba_consensus(
             tot_fairs: List[float] = []
             tot_tags: List[str] = []
             ml_wps: List[float] = []
+            sp_splits: Optional[Tuple[float, float]] = None
+            tot_splits: Optional[Tuple[float, float]] = None
+            num_bets = int(_parse_float(g.get("num_bets")) or 0)
+
+            for bid in ("15", "68", "69", "71", "75", "49"):
+                if bid not in mkts:
+                    continue
+                ev_b = mkts[bid].get("event", {})
+                if sp_splits is None:
+                    sp_splits = _extract_an_bet_splits_spread(ev_b.get("spread", []), home_id, away_id)
+                if tot_splits is None:
+                    tot_splits = _extract_an_bet_splits_total(ev_b.get("total", []))
 
             for bid in ("68", "69", "71", "75", "49", "15"):
                 if bid not in mkts:
@@ -274,6 +341,11 @@ def fetch_multibook_nba_consensus(
                 "tot_book_std": tot_std,
                 "tot_books_detail": "/".join(tot_tags[:4]),
                 "ext_h_wp": cons_wp,
+                "num_bets": num_bets,
+                "sp_home_ticket_pct": sp_splits[0] if sp_splits is not None else None,
+                "sp_home_money_pct": sp_splits[1] if sp_splits is not None else None,
+                "tot_over_ticket_pct": tot_splits[0] if tot_splits is not None else None,
+                "tot_over_money_pct": tot_splits[1] if tot_splits is not None else None,
             }
 
     # 用 ESPN DraftKings 补齐任何未命中场次的回退数据
@@ -295,6 +367,11 @@ def fetch_multibook_nba_consensus(
                     "tot_book_std": 0.0,
                     "tot_books_detail": f"DK:{ef['fair_tot_now']:.1f}" if ef.get("fair_tot_now") is not None else "",
                     "ext_h_wp": ef.get("ext_h_wp"),
+                    "num_bets": 0,
+                    "sp_home_ticket_pct": None,
+                    "sp_home_money_pct": None,
+                    "tot_over_ticket_pct": None,
+                    "tot_over_money_pct": None,
                 }
             else:
                 # 若 AN 缺 open，借用 ESPN open
@@ -324,6 +401,8 @@ def record_and_compute_intraday_steam(
 
     prev_sp_ref: Optional[float] = None
     prev_tot_ref: Optional[float] = None
+    prev_jclq_sp_ref: Optional[float] = None
+    prev_jclq_tot_ref: Optional[float] = None
     if INTRADAY_JSONL.exists():
         try:
             with INTRADAY_JSONL.open("r", encoding="utf-8") as f:
@@ -341,6 +420,10 @@ def record_and_compute_intraday_steam(
                             prev_sp_ref = float(rec["ext_sp"])
                         if prev_tot_ref is None and rec.get("ext_tot") is not None:
                             prev_tot_ref = float(rec["ext_tot"])
+                        if prev_jclq_sp_ref is None and rec.get("jclq_sp") is not None:
+                            prev_jclq_sp_ref = float(rec["jclq_sp"])
+                        if prev_jclq_tot_ref is None and rec.get("jclq_tot") is not None:
+                            prev_jclq_tot_ref = float(rec["jclq_tot"])
         except Exception:
             pass
 
@@ -358,7 +441,14 @@ def record_and_compute_intraday_steam(
 
     late_sp_steam = round(ext_fair_spread - prev_sp_ref, 2) if (ext_fair_spread is not None and prev_sp_ref is not None) else None
     late_tot_steam = round(ext_fair_total - prev_tot_ref, 2) if (ext_fair_total is not None and prev_tot_ref is not None) else None
-    return {"late_sp_steam": late_sp_steam, "late_tot_steam": late_tot_steam}
+    late_jclq_sp_move = round(jclq_spread - prev_jclq_sp_ref, 2) if (jclq_spread is not None and prev_jclq_sp_ref is not None) else None
+    late_jclq_tot_move = round(jclq_total - prev_jclq_tot_ref, 2) if (jclq_total is not None and prev_jclq_tot_ref is not None) else None
+    return {
+        "late_sp_steam": late_sp_steam,
+        "late_tot_steam": late_tot_steam,
+        "late_jclq_sp_move": late_jclq_sp_move,
+        "late_jclq_tot_move": late_jclq_tot_move,
+    }
 
 
 def prune_intraday_snapshots(keep_days: int = 14, now_utc: Optional[datetime] = None) -> int:
