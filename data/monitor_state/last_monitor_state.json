@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-26 22:36:00 CST",
+  "scan_time_cst": "2026-12-26 22:40:00 CST",
   "last_data_refresh_et": "2026-12-26",
   "jclq_source": "cpbao.com",
   "source_health": {
@@ -20,29 +20,29 @@
     "ready_single_legs": [],
     "sniper_watchlist": [
       {
-        "key": "周六315:RFSF_HOME",
+        "key": "周六315:RFSF_AWAY",
         "status": "WATCHING",
         "code": "周六315",
         "league": "NBA",
         "matchup": "灰熊@快船",
         "b2b_tag": "",
         "market": "RFSF",
-        "pick_code": "RFSF_HOME",
-        "pick_label": "快船+9.5(主)",
-        "line": 9.5,
-        "sp": 1.75,
-        "curr_vs_ext": "竞彩 快船+9.5@1.75 vs 美盘 快船+8.7",
-        "current_edge_pts": 0.84,
-        "req_edge_pts": 2.0,
-        "shortfall_pts": 1.16,
-        "progress_pct": 42,
-        "us_target_line": 7.5,
-        "jclq_target_line": 11.5,
-        "trigger_us": "美盘看好主队走强至 快船+7.5 及更少受让(主≤+7.5)",
-        "trigger_jclq": "竞彩主队多受让至 快船+11.5 及更多(主≥+11.5, SP≥1.70)",
-        "trigger_formula": "① 美盘看好主队走强至 快船+7.5 及更少受让(主≤+7.5)；或 ② 竞彩主队多受让至 快船+11.5 及更多(主≥+11.5, SP≥1.70)",
-        "catalyst_note": "紧盯晚间美盘主力资金流向与首发名单",
-        "button_guide": "`周六315` 灰熊@快船 → 点**【右键 · 让分主胜 1.75】**（即主队快船+9.5(主)）"
+        "pick_code": "RFSF_AWAY",
+        "pick_label": "灰熊-8.5(客)",
+        "line": 8.5,
+        "sp": 1.65,
+        "curr_vs_ext": "竞彩 灰熊-8.5(主+8.5)@1.65 vs 美盘 灰熊-8.7(主+8.7)",
+        "current_edge_pts": 0.16,
+        "req_edge_pts": 2.5,
+        "shortfall_pts": 2.34,
+        "progress_pct": 6,
+        "us_target_line": 11.0,
+        "jclq_target_line": 6.5,
+        "trigger_us": "美盘看好客队走强至 灰熊-11.0(主+11.0) 及更深",
+        "trigger_jclq": "竞彩客队让更少至 灰熊-6.5(主+6.5) 及更浅(SP≥1.70)",
+        "trigger_formula": "① 美盘看好客队走强至 灰熊-11.0(主+11.0) 及更深；或 ② 竞彩客队让更少至 灰熊-6.5(主+6.5) 及更浅(SP≥1.70)",
+        "catalyst_note": "体彩现压低水1.65(门槛+1分)；若升回1.70门槛立减1.0分",
+        "button_guide": "`周六315` 灰熊@快船 → 点**【左键 · 让分主负 1.65】**（即客队灰熊-8.5(客)）"
       }
     ],
     "rush_pair_suggestions": [],
@@ -55,8 +55,8 @@
         "pick_code": "SF_AWAY",
         "pick_label": "灰熊胜(客)",
         "sp": 1.12,
-        "true_win_prob": 0.7199,
-        "ev": -0.1937,
+        "true_win_prob": 0.7204,
+        "ev": -0.1932,
         "button_guide": "`周六315` 灰熊@快船 → 点**【左键 · 主负(客胜) 1.12】**",
         "reason": "我方2连胜 ｜ 21-11(Net+5.2,L8:5-3/+3.9) @ 6-23(Net-6.8,L8:1-7/-11.9)"
       }
@@ -120,25 +120,25 @@
       "mk": "20261226-315",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
+          "elapsed_min": 179.8,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.01,
           "ext_tot": -1.05,
-          "ext_tot_per_hour": -0.36
+          "ext_tot_per_hour": -0.35
         },
         "60": {
-          "elapsed_min": 55.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.77,
-          "ext_tot_per_hour": -0.83
+          "ext_tot_per_hour": -0.77
         },
         "15": {
-          "elapsed_min": 13.8,
+          "elapsed_min": 14.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.22,
-          "ext_tot_per_hour": -0.96
+          "ext_tot": -0.05,
+          "ext_tot_per_hour": -0.2
         }
       },
       "official_id": null,
@@ -171,7 +171,7 @@
       "b2b_tag": "",
       "open_jclq_spread": 7.5,
       "open_jclq_total": 219.5,
-      "jclq_spread": 9.5,
+      "jclq_spread": 8.5,
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
       "jclq_total": 222.5,
@@ -179,13 +179,13 @@
       "dxf_under_sp": 1.7,
       "ext_fair_spread": 8.66,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.2372,
+      "ext_home_win_prob": 0.2341,
       "ext_books_detail": "DK:+8.5/FD:+8.5/BR:+8.5/HR:+8.5",
       "ext_spread_move": 0.16,
       "ext_fair_total": 219.39,
       "ext_total_move": -0.38,
       "ext_n_books": 5,
-      "ext_book_std": 0.14,
+      "ext_book_std": 0.19,
       "ext_num_bets": 1615,
       "sp_home_ticket_pct": 42.0,
       "sp_home_money_pct": 45.0,
@@ -193,7 +193,7 @@
       "tot_over_money_pct": 49.0,
       "blind_margin": -8.98,
       "blind_total": 219.58,
-      "best_unslashed_rfsf_edge": 0.84,
+      "best_unslashed_rfsf_edge": 0.0,
       "best_unslashed_dxf_edge": 3.11,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.5(Darius Garland(Out, L8均25分, -0.3分),Isaiah Jackson(Out, L8均11分, -0.2分))",
       "injury_status": "verified",
@@ -209,7 +209,7 @@
         "主:Darius Garland": "OUT(-0.3分)",
         "主:Isaiah Jackson": "OUT(-0.2分)"
       },
-      "market_diagnosis": "竞彩初+7.5→现+9.5 ｜ 差 0.8 分，但体彩已压低水(1.65)提前设防"
+      "market_diagnosis": "竞彩初+7.5→现+8.5 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
     }
   },
   "coverage": {
