@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-26 13:50:00 CST",
+  "scan_time_cst": "2026-12-26 14:00:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 15,
@@ -54,7 +54,7 @@
         "trigger_us": "美盘看好客队走强至 开拓者-7.0(主+7.0) 及更深",
         "trigger_jclq": "竞彩客队让更少至 开拓者-3.5(主+3.5) 及更浅(SP≥1.70)",
         "trigger_formula": "① 美盘看好客队走强至 开拓者-7.0(主+7.0) 及更深；或 ② 竞彩客队让更少至 开拓者-3.5(主+3.5) 及更浅(SP≥1.70)",
-        "catalyst_note": "对手核心挂GTD期权(+3.0分，若官宣休战易直接冲线) ｜ 体彩现压低水1.65(门槛+1分)；若升回1.70门槛立减1.0分",
+        "catalyst_note": "对手核心挂GTD期权(+3.0分，若官宣休战易直接冲线) ｜ 💰聪明钱超配+12%(票58%/钱70%) ｜ 体彩现压低水1.65(门槛+1分)；若升回1.70门槛立减1.0分",
         "button_guide": "`周六306` 开拓者@奇才 → 点**【左键 · 让分主负 1.65】**（即客队开拓者-4.5(客)）"
       },
       {
@@ -620,7 +620,7 @@
       "ext_total_move": 0.88,
       "ext_n_books": 6,
       "ext_book_std": 0.09,
-      "ext_num_bets": 484,
+      "ext_num_bets": 520,
       "sp_home_ticket_pct": 42.0,
       "sp_home_money_pct": 30.0,
       "tot_over_ticket_pct": 56.0,
@@ -638,7 +638,7 @@
         "主:Kyshawn George": "GTD(若休-0.6分)",
         "主:Justin Champagnie": "OLD_OUT(连休27场)"
       },
-      "market_diagnosis": "差 1.3 分，但体彩已压低水(1.65)提前设防"
+      "market_diagnosis": "差 1.3 分，但体彩已压低水(1.65)提前设防 ｜ 💰聪明钱向客队(票58%/钱70%)"
     },
     "20261226-307": {
       "mk": "20261226-307",
@@ -829,7 +829,7 @@
       "ext_total_move": 0.3,
       "ext_n_books": 6,
       "ext_book_std": 0.19,
-      "ext_num_bets": 444,
+      "ext_num_bets": 489,
       "sp_home_ticket_pct": 72.0,
       "sp_home_money_pct": 82.0,
       "tot_over_ticket_pct": 74.0,
@@ -867,8 +867,8 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.02,
-          "ext_sp_per_hour": -0.06,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -918,7 +918,7 @@
       "ext_total_move": -0.56,
       "ext_n_books": 6,
       "ext_book_std": 0.1,
-      "ext_num_bets": 287,
+      "ext_num_bets": 318,
       "sp_home_ticket_pct": 32.0,
       "sp_home_money_pct": 25.0,
       "tot_over_ticket_pct": 54.0,
@@ -1007,7 +1007,7 @@
       "ext_total_move": -0.38,
       "ext_n_books": 6,
       "ext_book_std": 0.12,
-      "ext_num_bets": 282,
+      "ext_num_bets": 307,
       "sp_home_ticket_pct": 67.0,
       "sp_home_money_pct": 66.0,
       "tot_over_ticket_pct": 60.0,
@@ -1033,8 +1033,8 @@
           "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.12,
-          "ext_tot_per_hour": -0.12
+          "ext_tot": -0.06,
+          "ext_tot_per_hour": -0.06
         },
         "15": {
           "elapsed_min": 19.8,
@@ -1089,7 +1089,7 @@
       "ext_total_move": -0.16,
       "ext_n_books": 6,
       "ext_book_std": 0.13,
-      "ext_num_bets": 201,
+      "ext_num_bets": 227,
       "sp_home_ticket_pct": 68.0,
       "sp_home_money_pct": 59.0,
       "tot_over_ticket_pct": 80.0,
@@ -1130,8 +1130,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.05,
-          "ext_tot_per_hour": 0.15
+          "ext_tot": 0.13,
+          "ext_tot_per_hour": 0.39
         }
       },
       "official_id": null,
@@ -1172,14 +1172,14 @@
       "dxf_under_sp": 1.74,
       "ext_fair_spread": -3.34,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.5917,
+      "ext_home_win_prob": 0.5942,
       "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-3.5/MGM:-3.5",
       "ext_spread_move": 0.71,
       "ext_fair_total": 221.69,
       "ext_total_move": -2.08,
       "ext_n_books": 6,
-      "ext_book_std": 0.22,
-      "ext_num_bets": 313,
+      "ext_book_std": 0.2,
+      "ext_num_bets": 358,
       "sp_home_ticket_pct": 74.0,
       "sp_home_money_pct": 79.0,
       "tot_over_ticket_pct": 73.0,
@@ -1218,8 +1218,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.31,
-          "ext_tot_per_hour": -0.94
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1267,7 +1267,7 @@
       "ext_total_move": 0.85,
       "ext_n_books": 6,
       "ext_book_std": 0.11,
-      "ext_num_bets": 186,
+      "ext_num_bets": 212,
       "sp_home_ticket_pct": 51.0,
       "sp_home_money_pct": 44.0,
       "tot_over_ticket_pct": 72.0,
@@ -1356,7 +1356,7 @@
       "ext_total_move": 0.87,
       "ext_n_books": 6,
       "ext_book_std": 0.06,
-      "ext_num_bets": 237,
+      "ext_num_bets": 272,
       "sp_home_ticket_pct": 47.0,
       "sp_home_money_pct": 63.0,
       "tot_over_ticket_pct": 75.0,
