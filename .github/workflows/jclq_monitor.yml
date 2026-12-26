@@ -34,6 +34,7 @@ concurrency:
   # 不让手动自检、失败自检或非主分支挤掉已排队的正式任务。
   group: >-
     ${{ github.ref == 'refs/heads/main' &&
+    !(github.event_name == 'workflow_dispatch' && inputs.test_email) &&
     (github.event_name != 'workflow_run' ||
     (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
     github.event.workflow_run.head_repository.full_name == github.repository)) &&

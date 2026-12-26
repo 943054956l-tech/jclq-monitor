@@ -4,6 +4,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 import json
 import re
+from urllib.parse import urlencode
 
 import requests
 
@@ -13,7 +14,8 @@ POOLS = {"SF": "mnl", "RFSF": "hdc", "DXF": "hilo", "SFC": "wnm"}
 
 
 def _request(path, params):
-    response = requests.get(BASE + path, params=params, timeout=(3, 6), allow_redirects=False,
+    # 与公开计算器的参数格式一致，玩法列表保留逗号。
+    response = requests.get(BASE + path, params=urlencode(params, safe=","), timeout=(3, 6), allow_redirects=False,
                             headers={"Accept": "application/json", "Cache-Control": "no-cache"})
     response.raise_for_status()
     if "Date" in response.headers:
@@ -36,7 +38,10 @@ def _valid_id(row):
 
 
 def read_board(data, now):
-    if str(data["vtoolsConfig"]["offLineSaleStatus"]) != "1":
+    sale = str(data["vtoolsConfig"]["offLineSaleStatus"])
+    if sale not in ("0", "1"):
+        raise ValueError("未知官方销售状态")
+    if sale == "0":
         return {}
     board = {}
     for group in data["matchInfoList"]:
@@ -78,13 +83,24 @@ def read_board(data, now):
 
 
 def fetch_board(now):
-    try:
-        return read_board(_request("jc/basketball/getMatchCalculatorV1.qry",
-                                   {"poolCode": "mnl,hdc,hilo,wnm", "channel": "c"}), now)
-    except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError) as exc:
-        status = getattr(getattr(exc, "response", None), "status_code", "")
-        print(f"::notice title=JCLQ official::官方开售表不可用，暂停单关 {type(exc).__name__} {status}")
-        return None
+    """两份官方计算器入口使用相同校验。有效的空表或停售信号具有最终效力。"""
+    errors = []
+    for channel in ("jc", "uniform"):
+        try:
+            data = _request(f"{channel}/basketball/getMatchCalculatorV1.qry",
+                            {"poolCode": "mnl,hdc,hilo,wnm", "channel": "c"})
+            table = read_board(data, now)
+        except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError, OverflowError) as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            errors.append(f"{channel}={status or type(exc).__name__}")
+            if status in (401, 403, 429):
+                break
+        else:
+            if errors:
+                print(f"::notice title=JCLQ official::官方备用表已响应 {' '.join(errors)}")
+            return table
+    print(f"::notice title=JCLQ official::官方开售表不可用，暂停单关 {' '.join(errors)}")
+    return None
 
 
 def confirm_markets(row, board):

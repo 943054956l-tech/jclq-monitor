@@ -32,6 +32,7 @@ from jclq_model.fetch_data import run_fetch
 from jclq_model.live_predict import (
     CPBAO_URL,
     MASTER_CSV,
+    _apply_nba_recent_form,
     _build_nba_team_fundamentals,
     _fit_production_models,
     _load_configs,
@@ -51,6 +52,7 @@ from jclq_model.player_injury import (
     audit_team_injuries,
     build_player_profiles,
     fetch_live_nba_injuries,
+    summarize_injury_coverage,
     sync_season_player_boxscores,
 )
 from jclq_model.ticket_optimizer import (
@@ -214,6 +216,8 @@ def _compute_player_injury_diffs(pm: dict, cm: dict) -> List[str]:
     """提取两轮快照间 NBA 全量核心轮换伤停逐人变更列表。"""
     if cm.get("league") != "NBA":
         return []
+    if "unknown" in (pm.get("injury_status"), cm.get("injury_status")):
+        return []  # 名单缺失不等于复出，恢复抓取也不等于新伤。
     c_map = cm.get("core_injuries")
     p_map = pm.get("core_injuries")
     if isinstance(c_map, dict) and isinstance(p_map, dict):
@@ -387,6 +391,31 @@ def summarize_match_market_diagnosis(m: dict) -> str:
     return prefix + (" ｜ ".join(parts) if parts else "盘口平稳")
 
 
+def _visible_pair(state: dict):
+    """邮件展示的首选配对。只跟踪两腿和盘口，不因估计胜率或同盘口水位抖动刷屏。"""
+    if (state.get("strict") or {}).get("signature", "PASS") != "PASS":
+        return None
+    watch = state.get("buy_watchlist") or {}
+    if not watch.get("ready_single_legs"):
+        return None
+    for key, name in (("plan_b_anchor_pairs", "B首选"), ("rush_pair_suggestions", "抢盘参考")):
+        if not watch.get(key):
+            continue
+        pair = watch[key][0]
+        legs = []
+        for prefix in ("leg1_", "leg2_"):
+            label = str(pair.get(prefix + "label") or "").split(" @", 1)[0]
+            legs.append([pair.get(prefix + "code"), pair.get(prefix + "matchup"),
+                         label or pair.get(prefix + "pick_code"), pair.get(prefix + "line")])
+        return {"name": name, "legs": legs}
+    return None
+
+
+def _pair_note(pair):
+    return pair["name"] + " " + " × ".join(f"{code} {label or ''}".strip()
+                                         for code, _, label, _ in pair["legs"])
+
+
 def diff_monitor_states(
     prev: Optional[dict],
     curr: dict,
@@ -404,11 +433,25 @@ def diff_monitor_states(
     curr["last_final_digest_date"] = (prev or {}).get("last_final_digest_date", "")
     scan_dt = _parse_scan_time_cst(str(curr.get("scan_time_cst") or ""))
     due = final_due(scan_dt, prev)
+    prior = prev or {}
+    same_day = str(prior.get("scan_time_cst") or "")[:10] == scan_dt.date().isoformat()
+    if buy_only:
+        # 旧快照兼容。发信失败时上层保留原快照，下一轮仍与上次成功通知对照。
+        old_pair = prior.get("notified_pair", _visible_pair(prior))
+        new_pair = _visible_pair(curr) if curr.get("n_on_sale") else None
+        curr["notified_pair"] = new_pair
     if curr.get("n_on_sale", 0) == 0:
+        if buy_only and same_day and prior.get("n_on_sale") and (
+            old_pair or (prior.get("strict") or {}).get("signature", "PASS") != "PASS"
+            or (prior.get("buy_watchlist") or {}).get("ready_single_legs")
+        ):
+            previous = _pair_note(old_pair) if old_pair else "上一轮方案"
+            changes.append(f"🚨 本轮未查到在售场次，{previous} 已无法核实，请停止沿用。")
         if buy_only and due and final_heartbeat_on_pass:
             curr["last_final_digest_date"] = scan_dt.date().isoformat()
-            return [f"⏰ {scan_dt:%H:%M} 终审，本轮未查到在售场次，暂停推送组合。"], "停售前定心丸终审"
-        return [], ""
+            changes.append(f"⏰ {scan_dt:%H:%M} 终审，本轮未查到在售场次，暂停推送组合。")
+            return changes, "🚨紧急撤单终审" if len(changes) > 1 else "停售前定心丸终审"
+        return (changes, "🚨紧急撤单预警") if changes else ([], "")
 
     prev_m = (prev or {}).get("matches", {})
     curr_m = curr.get("matches", {})
@@ -474,7 +517,7 @@ def diff_monitor_states(
             changes.append(f"🎯 【重磅买点成型】新出现 V3.6 严格达标推荐票：{curr['strict']['summary']}")
         elif prev_sig != "PASS" and curr_sig == "PASS":
             urgent_withdraw = True
-            changes.append("🚨 【紧急撤单/避险预警】原严格达标票因临场伤停突变或盘口逆向跳水已跌破准入红线，当前退回 PASS 空仓（尚未打票请勿出票）！")
+            changes.append("🚨 【紧急撤单/避险预警】原严格达标票本轮已不再入选，当前严格方案为 PASS，请停止沿用原票。")
         else:
             changes.append(f"🔄 【主推切换】严格主推组合已更新为：{curr['strict']['summary']}")
 
@@ -514,6 +557,16 @@ def diff_monitor_states(
                             f"⚠️ 【一缺一铁腿补洞失效】原已就位铁腿 {r_old['code']} {r_old['matchup']} {r_old['pick_label']} 已被体彩调盘或美盘收拢，请勿再追打！"
                         )
 
+        pair_changed = old_pair != new_pair
+        if pair_changed and curr_sig == "PASS":
+            if old_pair:
+                if old_pair["name"] == "B首选" and (not new_pair or new_pair["name"] != "B首选"):
+                    urgent_withdraw = True
+                changes.append(f"原{_pair_note(old_pair)} 已不再列为首选，请停止沿用原组合。")
+            if new_pair:
+                changes.append(f"当前{_pair_note(new_pair)}。"
+                               + ("第二腿尚未达标，仅供观察。" if new_pair["name"] == "抢盘参考" else ""))
+
         if due:
             rem_txt = f"距主档停售约 {mins_to_cutoff:.0f} 分钟" if mins_to_cutoff and mins_to_cutoff > 0 else "请核实各场停售时间"
             if curr_sig != "PASS":
@@ -549,6 +602,8 @@ def diff_monitor_states(
             return changes, "🟢一缺一抢盘预警"
         if ready_dropped:
             return changes, "⚠️一缺一补洞提醒"
+        if pair_changed:
+            return changes, "配对更新" if new_pair else "配对失效"
         # 只提示有外盘支撑的显著砍水，单纯水位噪声保持静默。
         for key, cm in curr_m.items():
             pm = prev_m.get(key, {})
@@ -788,6 +843,22 @@ def diff_monitor_states(
     return changes, tag
 
 
+def _coverage_warnings(curr: dict) -> List[str]:
+    notes = []
+    games = curr.get("n_on_sale", 0)
+    verified = (curr.get("coverage") or {}).get("official")
+    if games and verified == 0:
+        notes.append("官方未核实，暂停单关。第三方过关报价仅供核查，请以实际开售和票面为准。")
+    elif games and verified is not None and verified < games:
+        notes.append(f"官方仅核对 {verified}/{games} 场，未核实场次的第三方报价仅供核查。")
+    health = curr.get("source_health") or {}
+    if health.get("injury_unknown"):
+        notes.append(f"NBA 有 {health['injury_unknown']} 场伤停资料未核全，仍可能有临场变动。")
+    if health.get("conflicts"):
+        notes.append(f"数据源差异记录 {health['conflicts']}，请复核盘口和赔率。")
+    return notes
+
+
 def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, str, str]:
     """构建手机端清晰易读的 HTML + 纯文本双格式盯盘邮件（V3.6 明确可能买点狙击沙盘版）。"""
     strict = curr["strict"]
@@ -799,6 +870,10 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     rush_pairs = wl.get("rush_pair_suggestions") or []
     plan_b_pairs = wl.get("plan_b_anchor_pairs") or []
     safe_anchors = wl.get("safe_ml_anchors") or []
+    warnings = _coverage_warnings(curr)
+    warning_html = "".join(
+        f'<p style="color:#9a3412;background:#fff7ed;padding:8px;"><b>{html.escape(w)}</b></p>' for w in warnings
+    )
 
     # 邮件标题彻底摒弃负 EV 应急备选误导，直击当前买点进度！
     if strict["signature"] != "PASS":
@@ -809,6 +884,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         subject_verdict = f"严格PASS | 🎯头号准买点差{sniper_list[0]['shortfall_pts']:.1f}分"
     else:
         subject_verdict = "严格PASS观望"
+    if warnings:
+        subject_verdict = "资料待核 | " + subject_verdict
     subject = f"【竞彩篮球盯盘·{tag}】{subject_verdict} ({curr['scan_time_cst'][:16]})"
 
     # 仅在 MustBet 组合综合期望接近保本（EV >= -4.5%）时才展示应急参考，彻底屏蔽 -15% 深度负 EV 垃圾单！
@@ -816,16 +893,17 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     show_mb_box = (strict["signature"] == "PASS" and mb["signature"] != "PASS" and mb_ev >= -0.045)
 
     txt_lines = [
-        f"=== 竞彩篮球 V3.6 云端买点狙击雷达 ({curr['scan_time_cst']}) ===",
+        f"=== 竞彩篮球云端盯盘 ({curr['scan_time_cst']}) ===",
         f"当前在售：{curr['n_on_sale']} 场 | 竞彩数据源：{src_note}",
+        *warnings,
         "",
         "【一、本次触发异动明细】",
     ]
     for c in changes:
         txt_lines.append(f"  * {c}")
-    txt_lines.extend(["", "【二、V3.6 严格正 EV 当前决策】"])
+    txt_lines.extend(["", "【二、严格模式当前决策】"])
     if strict["signature"] != "PASS":
-        txt_lines.append(f"  ✅ 正式买点已触发：{strict['tier']}级 ({strict['stake_units']:.2f}U) | 赔率 {strict['effective_odds']:.2f}x | {strict['summary']}")
+        txt_lines.append(f"  ✅ 正式方案：{strict['tier']}级 ({strict['stake_units']:.2f}U) | 赔率 {strict['effective_odds']:.2f}x | 模型估计 EV {strict['ev']:+.2%} | {strict['summary']}")
         txt_lines.append(f"  {strict['punch_guide']}")
         txt_lines.append(f"  撤单红线：{strict['clv_redline']}")
     else:
@@ -842,22 +920,22 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         if rush_pairs and strict["signature"] == "PASS":
             rp = rush_pairs[0]
             txt_lines.append(
-                f"    ⚡ [防补洞先手抢盘最优配对(零我方GTD敞口优先)]：{rp['leg1_code']} {rp['leg1_label']} × "
+                f"    ⚡ [防补洞先手抢盘最优配对 · 第二腿未达标，仅供观察]：{rp['leg1_code']} {rp['leg1_label']} × "
                 f"{rp['leg2_code']} {rp['leg2_label']} = {rp['combined_odds']:.2f}倍 "
                 f"(50元奖金={rp['payout_50']:.2f}元 / 100元奖金={rp['payout_100']:.2f}元)"
             )
         if plan_b_pairs and strict["signature"] == "PASS":
             pb = plan_b_pairs[0]
             txt_lines.append(
-                f"    🛡️ [V4.0 B预案·一缺一主腿×硬基本面独赢稳胆(赢球即中)]：{pb['leg1_code']} {pb['leg1_label']} × "
+                f"    🛡️ [B预案 · 主腿 × 独赢搭子]：{pb['leg1_code']} {pb['leg1_label']} × "
                 f"{pb['leg2_code']} {pb['leg2_label']} = {pb['combined_odds']:.2f}倍 "
-                f"(稳胆胜率{pb['leg2_win_prob']*100:.1f}% ｜ 50元奖金={pb['payout_50']:.2f}元 / 100元奖金={pb['payout_100']:.2f}元)"
+                f"(搭子估计胜率{pb['leg2_win_prob']*100:.1f}% ｜ 50元奖金={pb['payout_50']:.2f}元 / 100元奖金={pb['payout_100']:.2f}元)"
             )
     elif safe_anchors and strict["signature"] == "PASS":
         anc0 = safe_anchors[0]
         txt_lines.append(
-            f"  [🛡️ 今日已核硬基本面独赢稳胆搭子储备(零B2B·待NBA主腿冲线配B预案)]：{anc0['code']} {anc0['matchup']} "
-            f"{anc0['pick_label']} @{anc0['sp']:.2f} (去水胜率{anc0['true_win_prob']*100:.1f}% ｜ {anc0['reason']})"
+            f"  [🛡️ B预案独赢候选]：{anc0['code']} {anc0['matchup']} "
+            f"{anc0['pick_label']} @{anc0['sp']:.2f} (估计胜率{anc0['true_win_prob']*100:.1f}% ｜ {anc0['reason']})"
         )
     if sniper_list:
         txt_lines.append("  [🎯 重点盯防可能买点 & 白纸黑字触发价格线]")
@@ -873,12 +951,12 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             txt_lines.append(f"       👉 明确买点触发线：{s['trigger_formula']}")
             txt_lines.append(f"       ⚡ 催化关注：{s['catalyst_note']}")
     if not ready_legs and not sniper_list and strict["signature"] == "PASS":
-        txt_lines.append("  * 当前在售 NBA 场次竞彩与美盘高度贴合且无近距离准买点种子，建议安心空仓休息。")
+        txt_lines.append("  * 当前没有可展示的候选，缺失的市场数据不作判断。")
 
     if show_mb_box:
         txt_lines.extend([
             "",
-            f"【四、准保本零红队轻仓备选 (C级 0.25U · EV={mb_ev*100:+.1f}%)】",
+            f"【四、应急参考，不计入正式方案（模型估计 EV {mb_ev:+.1%}）】",
             f"  💡 备选方案：赔率 {mb['effective_odds']:.2f}x | {mb['summary']}",
             f"  {mb['punch_guide']}",
         ])
@@ -890,7 +968,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         if not dxf_ref.get("has_pick"):
             txt_lines.append("【附：含大小分全玩法参考版（仅供参考·不作主推）】同样为 PASS 空仓观望。")
         elif main_up and dxf_ref.get("signature") == main_up.get("signature"):
-            txt_lines.append("【附：含大小分全玩法参考版（仅供参考·不作主推）】与实战纯胜负+让分版结论完全一致（无大小分入选）。")
+            txt_lines.append("【附：含大小分全玩法参考版（仅供参考·不作主推）】与主轨首选一致，无大小分入选。")
         else:
             txt_lines.append(
                 f"【附：含大小分全玩法参考版（仅供参考·不建议实买）】({dxf_ref.get('channel')} · {dxf_ref.get('odds', 0.0):.2f}倍) {dxf_ref.get('title')}"
@@ -906,7 +984,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         )
         strict_box = f"""
         <div style="background:#ecfdf5;border-left:5px solid #059669;padding:12px 16px;margin:14px 0;border-radius:6px;">
-          <h3 style="margin:0 0 8px 0;color:#065f46;">⭐ V4.5 实战唯一主推已触发【纯胜负+让分版】！（{strict['tier']} 级 · 建议 {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍）</h3>
+          <h3 style="margin:0 0 8px 0;color:#065f46;">⭐ 正式方案（{strict['tier']} 级 · {strict['stake_units']:.2f}U · {strict['effective_odds']:.2f} 倍 · 模型估计 EV {strict['ev']:+.2%}）</h3>
           <ul style="margin:6px 0;padding-left:20px;">{legs_html}</ul>
           <p style="margin:8px 0;background:#fff7ed;padding:8px 10px;border:1px dashed #ea580c;border-radius:4px;color:#9a3412;font-size:14px;">
             {html.escape(strict['punch_guide'])}
@@ -939,7 +1017,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             f"<b>⭐ 【当前唯一主推方案 · B预案】（一缺一错价主腿 × 零B2B硬基本面不让分独赢稳胆 · {plan_b_pairs[0]['combined_odds']:.2f} 倍 · {plan_b_pairs[0].get('recommended_tier', 'B')}级 {plan_b_pairs[0].get('recommended_stake_units', 0.5):.2f}U）：</b><br>"
             f"<span style='color:#b91c1c;font-weight:bold;'>{html.escape(plan_b_pairs[0].get('stake_cap_note', ''))}</span><br>"
             f"• 主腿（盘口错价）：{html.escape(plan_b_pairs[0]['leg1_button'])}<br>"
-            f"• 稳胆搭子（赢1分即中，真实胜率 {plan_b_pairs[0]['leg2_win_prob']*100:.1f}%）：{html.escape(plan_b_pairs[0]['leg2_button'])}<br>"
+            f"• 独赢搭子（估计胜率 {plan_b_pairs[0]['leg2_win_prob']*100:.1f}%）：{html.escape(plan_b_pairs[0]['leg2_button'])}<br>"
             f"<span style='font-size:12px;color:#166534;'>依据：{html.escape(plan_b_pairs[0]['leg2_reason'])}</span><br>"
             f"• <b>奖金防呆校验码：投 50元(25倍) = <code>{plan_b_pairs[0]['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{plan_b_pairs[0]['payout_100']:.2f} 元</code></b></div>"
             if plan_b_pairs
@@ -948,12 +1026,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         rush_pair_box = ""
         if rush_pairs:
             rp = rush_pairs[0]
-            gtd_tag = "零我方GTD下行风险 ✅" if rp["leg2_my_gtd_pts"] < 0.5 else f"我方GTD敞口 {rp['leg2_my_gtd_pts']:.1f}分"
-            rush_title = (
-                f"💡 次选高赔备胎（防体彩补洞抢盘·仅在不买上方主推B预案时参考 · {gtd_tag} · {rp['combined_odds']:.2f} 倍）："
-                if plan_b_pairs
-                else f"⭐ 【当前唯一主推方案 · 防体彩补洞先手抢盘配对】（{gtd_tag} · {rp['combined_odds']:.2f} 倍）："
-            )
+            gtd_tag = f"我方GTD估计敞口 {rp['leg2_my_gtd_pts']:.1f}分"
+            rush_title = f"💡 防体彩补洞抢盘参考 · 第二腿未达标，仅供观察（{gtd_tag} · {rp['combined_odds']:.2f} 倍）"
             rush_pair_box = (
                 f"<div style='margin-top:8px;background:#fff7ed;padding:9px 12px;border:1px dashed #ea580c;border-radius:4px;font-size:13px;color:#9a3412;'>"
                 f"<b>{rush_title}</b><br>"
@@ -976,7 +1050,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         <div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:5px solid #0284c7;padding:9px 14px;margin:12px 0;border-radius:6px;font-size:13px;color:#0c4a6e;">
           <b>🛡️ 今日硬基本面独赢稳胆储备（零背靠背·待任一NBA主腿冲线即可配对 B预案 ≥1.70x）：</b>
           <b>{html.escape(anc0['code'])} {html.escape(anc0['matchup'])} → {html.escape(anc0['pick_label'])} @ {anc0['sp']:.2f}</b>
-          （外围去水胜率 <b>{anc0['true_win_prob']*100:.1f}%</b> ｜ {html.escape(anc0['reason'])}）
+          （估计胜率 <b>{anc0['true_win_prob']*100:.1f}%</b> ｜ {html.escape(anc0['reason'])}）
         </div>
         """
 
@@ -1031,7 +1105,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     elif not ready_legs and strict["signature"] == "PASS":
         sniper_html = """
         <div style="background:#f9fafb;border:1px solid #e5e7eb;padding:10px 14px;margin:12px 0;border-radius:6px;font-size:13px;color:#4b5563;">
-          🎯 <b>买点狙击沙盘：</b>当前在售 NBA 各场竞彩与 6 大美盘高度贴合，暂无距离买点 2.8 分以内的潜在种子，建议耐心空仓观望。
+          🎯 <b>买点狙击沙盘：</b>本轮无可展示的候选，缺失的市场数据不作判断。
         </div>
         """
 
@@ -1045,8 +1119,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         )
         mb_html = f"""
         <div style="background:#eff6ff;border-left:5px solid #2563eb;padding:12px 16px;margin:14px 0;border-radius:6px;">
-          <h3 style="margin:0 0 8px 0;color:#1e40af;">💡 准保本零红队应急轻仓备选（C 级 0.25U · {mb['effective_odds']:.2f} 倍 · EV {mb_ev*100:+.1f}%）</h3>
-          <p style="margin:4px 0;font-size:13px;color:#4b5563;">注：仅在你决定今日必买小注看球时采用（综合期望接近保本且零红队禁区）：</p>
+          <h3 style="margin:0 0 8px 0;color:#1e40af;">💡 应急参考，不计入正式方案（{mb['effective_odds']:.2f} 倍 · 模型估计 EV {mb_ev:+.1%}）</h3>
           <ul style="margin:6px 0;padding-left:20px;">{mb_legs}</ul>
           <p style="margin:8px 0;background:#fff7ed;padding:8px 10px;border:1px dashed #ea580c;border-radius:4px;color:#9a3412;font-size:14px;">
             {html.escape(mb['punch_guide'])}
@@ -1151,7 +1224,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         if not dxf_ref.get("has_pick"):
             ref_inner = "含大小分全玩法版当前同样为 <b>PASS 空仓观望</b>（全盘含大小分亦无达标买点）。"
         elif main_up and dxf_ref.get("signature") == main_up.get("signature"):
-            ref_inner = f"与上方【纯胜负+让分】实战主推<b>完全一致</b>（{html.escape(str(dxf_ref.get('title') or ''))} · {dxf_ref.get('odds', 0.0):.2f} 倍，本轮无大小分入选）。"
+            ref_inner = f"与主轨首选<b>一致</b>（{html.escape(str(dxf_ref.get('title') or ''))} · {dxf_ref.get('odds', 0.0):.2f} 倍，本轮无大小分入选）。"
         else:
             p_tag = f"，预计胜率 {dxf_ref['prob']*100:.1f}%" if dxf_ref.get("prob", 0.0) > 0 else ""
             ref_inner = (
@@ -1167,7 +1240,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
 
     html_body = f"""
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:880px;margin:0 auto;color:#1f2937;">
-      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球 V4.5 全维买点狙击盯盘通知（纯胜负+让分主推）</h2>
+      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球盯盘通知（主轨不含大小分）</h2>
+      {warning_html}
       <p style="margin:0 0 12px 0;font-size:12px;color:#6b7280;">扫描时间：{html.escape(curr['scan_time_cst'])} ｜ 当前在售：{curr['n_on_sale']} 场 ｜ 数据源：{html.escape(src_note)}</p>
       <div style="background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:6px;">
         <b style="color:#92400e;">🔔 本次触发提醒原因：</b>
@@ -1276,16 +1350,21 @@ def _execute_single_scan_with_models(
     if not used_slate_html:
         used_slate_html, used_single_dir = _download_cpbao_snapshots(RAW_DIR)
 
+    source_health = {}
     try:
         all_rows, single_whitelist, src_label = fetch_jclq_live_dual_source(
             aliases_cfg,
             include_ended=True,
             slate_html_path=used_slate_html,
             single_html_dir=used_single_dir,
+            cross_check=not slate_html_path,
+            source_health=source_health,
         )
     except Exception as exc:
         print(f"::warning::双源暂不可用，本轮保留上一份有效快照 {type(exc).__name__}")
-        return _unavailable(now_cst, prev_state, buy_only)
+        baseline, summary = _unavailable(now_cst, prev_state, buy_only)
+        summary["source_health"] = source_health
+        return baseline, summary
 
     def on_sale(r):
         if r["ended"]:
@@ -1303,12 +1382,19 @@ def _execute_single_scan_with_models(
     archive_jclq_rows_to_history(all_rows, snapshot_tag="cloud_monitor")
     prune_intraday_snapshots(keep_days=14)
     history = recent_moves(INTRADAY_JSONL, now_cst)
-    board = fetch_board(now_cst) if jclq_rows and not slate_html_path else None
+    requested = bool(jclq_rows and not slate_html_path)
+    board = fetch_board(now_cst) if requested else None
+    n_matched = sum((r["code"], r.get("tip_utc")) in (board or {}) for r in jclq_rows)
+    source_health["official"] = (
+        "not_requested" if not requested else "unavailable" if board is None else
+        "empty" if not board else "unmatched" if not n_matched else
+        "partial" if n_matched < len(jclq_rows) else "ok")
+    source_health["domestic_games"] = len(jclq_rows)
     jclq_rows = [r for r in jclq_rows if confirm_markets(r, board)]
 
     espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2)
     multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
-    live_injuries = fetch_live_nba_injuries()
+    live_injuries = fetch_live_nba_injuries(source_health=source_health)
 
     # 监控范围覆盖当期所有非 NBA 比赛，选票阶段仍沿用原模型的联赛优先级。
     ea_targets = set()
@@ -1354,6 +1440,9 @@ def _execute_single_scan_with_models(
         ctx.single_allowed_markets = set(r.get("single_allowed_markets") or ())
 
         core_inj_dict: Dict[str, str] = {}
+        injury_status = "unknown" if lg == "NBA" else "not_applicable"
+        if lg == "NBA":
+            ctx.injury_summary = "伤停待核（球队未匹配）"
         b2b_tag = ""
         if lg == "NBA" and r["away_abbr"] and r["home_abbr"]:
             a_abbr, h_abbr = r["away_abbr"], r["home_abbr"]
@@ -1389,6 +1478,7 @@ def _execute_single_scan_with_models(
             ctx.b2b_tag = b2b_tag
             af_n = nba_fund_map.get(a_abbr)
             hf_n = nba_fund_map.get(h_abbr)
+            _apply_nba_recent_form(ctx, af_n, hf_n)
             if af_n and hf_n:
                 ctx.fund_summary = f"{af_n['record']}(Net{af_n['net']:+.1f},L8:{af_n['l8']}) @ {hf_n['record']}(Net{hf_n['net']:+.1f},L8:{hf_n['l8']})"
                 for rec_s, attr_n in ((af_n["record"], "away_season_win_rate"), (hf_n["record"], "home_season_win_rate")):
@@ -1412,8 +1502,8 @@ def _execute_single_scan_with_models(
             ctx.away_fresh_injury_loss_pts = round(max(0.0, -float(a_inj.delta_team_margin_pts)), 2)
             ctx.home_fresh_injury_loss_pts = round(max(0.0, -float(h_inj.delta_team_margin_pts)), 2)
 
-            inj_parts = [s for s in (a_inj.format_side_summary("客", 3), h_inj.format_side_summary("主", 3)) if s]
-            ctx.injury_summary = " / ".join(inj_parts) if inj_parts else "无核心新伤"
+            injury_status, ctx.injury_summary = summarize_injury_coverage(
+                source_health, player_profiles, live_injuries, a_abbr, h_abbr, (a_inj, h_inj))
             for pk, pv in a_inj.core_status_map.items():
                 core_inj_dict[f"客:{pk}"] = pv
             for pk, pv in h_inj.core_status_map.items():
@@ -1550,6 +1640,9 @@ def _execute_single_scan_with_models(
             "best_unslashed_rfsf_edge": best_unslashed_rfsf,
             "best_unslashed_dxf_edge": best_unslashed_dxf,
             "injury_summary": ctx.injury_summary,
+            "injury_status": injury_status,
+            "away_recent_streak": ctx.away_recent_streak or None,
+            "home_recent_streak": ctx.home_recent_streak or None,
             "fund_summary": ctx.fund_summary,
             "flash_news": ctx.flash_news_notes[:3],
             "core_injuries": core_inj_dict,
@@ -1558,6 +1651,9 @@ def _execute_single_scan_with_models(
         matches_state[mk_key] = m_obj
 
     n_nba_on_sale = sum(1 for c in contexts if c.league == "NBA")
+    source_health.pop("injury_teams", None)
+    source_health["injury_unknown"] = sum(m["injury_status"] == "unknown" for m in matches_state.values())
+    source_health["nba_games"] = n_nba_on_sale
     use_nba_only = n_nba_on_sale >= 4
 
     # V4.5 双轨制：实战盯盘与邮件触发 100% 由【纯胜负+让分版】(exclude_dxf=True) 驱动，彻底杜绝虚高小分噪音报警；
@@ -1576,6 +1672,7 @@ def _execute_single_scan_with_models(
         "scan_time_cst": now_cst_str,
         "last_data_refresh_et": today_et,
         "jclq_source": src_label,
+        "source_health": source_health,
         "n_on_sale": len(contexts),
         "nba_only": use_nba_only,
         "buy_watchlist": opt_strict.get("buy_watchlist", {"ready_single_legs": [], "sniper_watchlist": []}),
@@ -1620,6 +1717,7 @@ def _execute_single_scan_with_models(
         print(f"::warning::本轮复盘未完成 {type(exc).__name__}")
     summary = {"n_on_sale": len(contexts), "changes": changes, "email_sent": email_sent,
                "coverage": curr_state["coverage"],
+               "source_health": curr_state.get("source_health", {}),
                "mail_failed": mail_failed, "state_path": str(STATE_JSON)}
     return (prev_state or {}) if mail_failed else curr_state, summary
 

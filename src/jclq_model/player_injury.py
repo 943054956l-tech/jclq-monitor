@@ -491,7 +491,9 @@ _RE_MINUTES_RESTRICTION = re.compile(
 )
 
 
-def fetch_rotowire_nba_injury_flash(aliases_cfg: Optional[dict] = None) -> Dict[str, dict]:
+def fetch_rotowire_nba_injury_flash(
+    aliases_cfg: Optional[dict] = None, *, source_health: Optional[dict] = None
+) -> Dict[str, dict]:
     """V4.0 实时拉取 RotoWire NBA 赛前伤病快讯流（比 ESPN 官方伤病表平均快 15–30 分钟捕捉投篮训练退赛/火线复出/限时令）。
 
     返回 `{player_name_lower: {"name": ..., "team_abbr": ..., "headline": ..., "date": ..., "body": ..., "is_pregame_status": bool}}`。
@@ -526,6 +528,8 @@ def fetch_rotowire_nba_injury_flash(aliases_cfg: Optional[dict] = None) -> Dict[
         for d in (0, 1)
     }
 
+    health = source_health if source_health is not None else {}
+    health["rotowire"] = "unavailable"
     sess = _get_http_session()
     try:
         resp = sess.get(ROTOWIRE_INJURY_NEWS_URL, timeout=8)
@@ -536,6 +540,7 @@ def fetch_rotowire_nba_injury_flash(aliases_cfg: Optional[dict] = None) -> Dict[
 
     soup = BeautifulSoup(resp.text, "html.parser")
     flash_by_player: Dict[str, dict] = {}
+    health["rotowire"] = "unrecognized"
     for blk in soup.select(".news-update"):
         p_el = blk.select_one(".news-update__player-link")
         if not p_el:
@@ -547,6 +552,8 @@ def fetch_rotowire_nba_injury_flash(aliases_cfg: Optional[dict] = None) -> Dict[
 
         ts_el = blk.select_one(".news-update__timestamp")
         ts_txt = ts_el.get_text(" ", strip=True) if ts_el else ""
+        if ts_txt and health["rotowire"] == "unrecognized":
+            health["rotowire"] = "stale"
         if ts_txt and not any(ts_txt.startswith(dp) for dp in valid_date_prefixes):
             continue
 
@@ -554,6 +561,8 @@ def fetch_rotowire_nba_injury_flash(aliases_cfg: Optional[dict] = None) -> Dict[
         hl_txt = hl_el.get_text(" ", strip=True) if hl_el else ""
         nw_el = blk.select_one(".news-update__news")
         nw_txt = nw_el.get_text(" ", strip=True) if nw_el else ""
+        if ts_txt and (hl_txt or nw_txt):
+            health["rotowire"] = "ok"
         combined = f"{hl_txt}. {nw_txt}".strip()
 
         # 提取球队缩写（优先从 logo alt 或 meta 文本识别）
@@ -585,7 +594,9 @@ def fetch_rotowire_nba_injury_flash(aliases_cfg: Optional[dict] = None) -> Dict[
     return flash_by_player
 
 
-def fetch_live_nba_injuries(include_flash: bool = True) -> Dict[str, List[dict]]:
+def fetch_live_nba_injuries(
+    include_flash: bool = True, *, source_health: Optional[dict] = None
+) -> Dict[str, List[dict]]:
     """实时拉取 ESPN NBA 官方 30 队伤停名单，并融合 RotoWire 赛前实时伤病快讯流（消除 15–30 分钟滞后盲窗）。"""
     _, aliases_cfg = _load_configs()
     cn_or_name_to_abbr: Dict[str, str] = {}
@@ -595,35 +606,55 @@ def fetch_live_nba_injuries(include_flash: bool = True) -> Dict[str, List[dict]]
         for a in meta.get("aliases", []):
             cn_or_name_to_abbr[a.upper()] = abbr
 
+    health = source_health if source_health is not None else {}
+    health.update(espn_injuries="unavailable", rotowire="disabled", injury_teams=[])
     sess = _get_http_session()
     try:
         r = sess.get(ESPN_INJURIES_URL, timeout=12)
         r.raise_for_status()
         data = r.json()
+        health["espn_injuries"] = "unrecognized"
     except Exception as exc:
         print(f"[player_injury] 警告：拉取 ESPN 实时伤停失败 ({exc})，退回快讯/空伤停表。")
         data = {}
 
-    flash_map = fetch_rotowire_nba_injury_flash(aliases_cfg) if include_flash else {}
+    flash_map = fetch_rotowire_nba_injury_flash(aliases_cfg, source_health=health) if include_flash else {}
     seen_players: Set[str] = set()
 
     out: Dict[str, List[dict]] = defaultdict(list)
-    for t_blk in data.get("injuries", []):
+    covered, incomplete = set(), set()
+    blocks = data.get("injuries") if isinstance(data, dict) else None
+    if isinstance(blocks, list) and not blocks:
+        health["espn_injuries"] = "empty"
+    for t_blk in blocks if isinstance(blocks, list) else ():
+        if not isinstance(t_blk, dict) or not isinstance(t_blk.get("injuries"), list):
+            continue
         dname = str(t_blk.get("displayName", "")).strip().upper()
         team_abbr = cn_or_name_to_abbr.get(dname)
-        for item in t_blk.get("injuries", []):
-            ath = item.get("athlete", {})
+        if team_abbr:
+            covered.add(team_abbr)
+        for item in t_blk["injuries"]:
+            if not isinstance(item, dict) or not isinstance(item.get("athlete"), dict):
+                incomplete.add(team_abbr)
+                continue
+            ath = item["athlete"]
             t_abbr = team_abbr
             if not t_abbr:
-                raw_ab = ath.get("team", {}).get("abbreviation", "")
+                raw_ab = (ath.get("team") or {}).get("abbreviation", "")
                 t_abbr = _canonical_abbr(raw_ab, aliases_cfg)
             if not t_abbr:
                 continue
-            pname = str(ath.get("displayName", "")).strip()
+            covered.add(t_abbr)
+            pname = str(ath.get("displayName") or "").strip()
+            if not pname:
+                incomplete.add(t_abbr)
+                continue
             pkey = pname.lower()
             seen_players.add(pkey)
             status_raw = str(item.get("status", "")).strip()
-            type_abbr = str(item.get("type", {}).get("abbreviation", "")).strip().upper()
+            type_abbr = str((item.get("type") or {}).get("abbreviation", "")).strip().upper()
+            if not (status_raw or type_abbr):
+                incomplete.add(t_abbr)
             short_c = str(item.get("shortComment", "")).strip()
 
             fl = flash_map.get(pkey)
@@ -646,6 +677,10 @@ def fetch_live_nba_injuries(include_flash: bool = True) -> Dict[str, List[dict]]
                 }
             )
 
+    if covered:
+        health["espn_injuries"] = "partial" if incomplete else "ok"
+    health["injury_teams"] = sorted(covered - incomplete)
+
     # 补入 ESPN 官方表尚未同步上榜、但 RotoWire 已爆出赛前突发伤停/待定的球员
     for pkey, fl in flash_map.items():
         if pkey in seen_players:
@@ -665,6 +700,26 @@ def fetch_live_nba_injuries(include_flash: bool = True) -> Dict[str, List[dict]]
             }
         )
     return dict(out)
+
+
+def summarize_injury_coverage(health, profiles, injuries, away, home, audits) -> Tuple[str, str]:
+    """缺少整队名单、球员档案或可核验的快讯时，保留已知伤情并明确标记缺口。"""
+    gaps = []
+    summaries = []
+    for side, team, audit in zip(("客", "主"), (away, home), audits):
+        summary = audit.format_side_summary(side, 3)
+        if summary:
+            summaries.append(summary)
+        if team not in health.get("injury_teams", ()):
+            gaps.append(side + "队名单")
+        team_profiles = profiles.get(team, {})
+        if not team_profiles or any(item["name"].lower() not in team_profiles for item in injuries.get(team, ())):
+            gaps.append(side + "队球员档案")
+    if health.get("rotowire") != "ok":
+        gaps.append("赛前快讯")
+    if gaps:
+        summaries.append("伤停待核（" + "、".join(gaps) + "未完整覆盖）")
+    return ("unknown" if gaps else "verified"), " / ".join(summaries) or "无核心新伤"
 
 
 _RE_COMMENT_HARD_OUT = re.compile(

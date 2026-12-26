@@ -36,6 +36,15 @@ def _snapshot(state, leg):
     return data
 
 
+def _pair_leg(candidates, pair, prefix):
+    """按通知对应的方向和场次取快照，旧记录有歧义时不猜。"""
+    pick = pair.get(prefix + "pick_code")
+    matches = [leg for leg in candidates if leg["code"] == pair.get(prefix + "code")
+               and leg["matchup"] == pair.get(prefix + "matchup")
+               and (not pick or leg.get("pick_code") == pick)]
+    return matches[0] if len(matches) == 1 else None
+
+
 def _tickets(state):
     strict = state.get("strict") or {}
     signature = strict.get("signature", "PASS")
@@ -53,14 +62,34 @@ def _tickets(state):
     for leg in ready:
         if not leg.get("single_allowed"):
             yield "一缺一", [leg]
-    pairs = watch.get("plan_b_anchor_pairs") or []
-    if ready and pairs:
-        pair = pairs[0]
-        anchors = [a for a in watch.get("safe_ml_anchors", []) if a["code"] == pair["leg2_code"]
-                   and a["matchup"] == pair["leg2_matchup"] and a["market"] == "SF"]
-        if (len(anchors) == 1 and ready[0]["code"] == pair["leg1_code"]
-                and ready[0]["matchup"] == pair["leg1_matchup"] and pair["leg1_code"] != pair["leg2_code"]):
-            yield "B首选", [ready[0], anchors[0]]
+    b_pairs = watch.get("plan_b_anchor_pairs") or []
+    pairs = b_pairs or watch.get("rush_pair_suggestions") or []
+    if not ready or not pairs:
+        return
+    pair = pairs[0]
+    primary = _pair_leg(ready, pair, "leg1_")
+    if not primary or pair.get("leg1_code") == pair.get("leg2_code"):
+        return
+    if b_pairs:
+        second = _pair_leg(watch.get("safe_ml_anchors") or [], pair, "leg2_")
+        if second and second["market"] == "SF":
+            yield "B首选", [primary, second]
+    else:
+        # 抢盘第二腿可能不在展示的前五名中，按通知时的原始结构化字段冻结。
+        fields = ("code", "matchup", "market", "pick_code", "line", "sp")
+        if all("leg2_" + k in pair for k in fields):
+            second = {k: pair["leg2_" + k] for k in fields}
+        else:
+            second = _pair_leg(watch.get("sniper_watchlist") or [], pair, "leg2_")
+        if second:
+            yield "抢盘参考（第二腿未达标）", [primary, second]
+
+
+def _identity(legs):
+    """复盘补入比分后，仍按首次通知的赛程、盘口及报价去重。"""
+    fields = ("mk", "league", "tipoff_utc", "code", "matchup", "market", "pick_code",
+              "line", "sp", "selections")
+    return [[leg.get(k) for k in fields] for leg in legs]
 
 
 def _grade(leg, away, home):
@@ -166,7 +195,7 @@ def record_and_review(state: dict, notified: bool, state_dir: Path, master_csv: 
         for kind, legs in _tickets(state):
             snapshot = [_snapshot(state, leg) for leg in legs]
             snapshot.sort(key=lambda leg: leg["code"])
-            if not any(a["kind"] == kind and a["legs"] == snapshot for a in alerts):
+            if not any(a["kind"] == kind and _identity(a["legs"]) == _identity(snapshot) for a in alerts):
                 alerts.append(dict(kind=kind, sent_cst=stamp, legs=snapshot, result="待核"))
     pending = [a for a in alerts if a["result"] == "待核" and a["sent_cst"][:10] < stamp[:10]]
     _review(pending, master_csv, now, official_results)

@@ -47,6 +47,7 @@ from jclq_model.player_injury import (
     audit_team_injuries,
     build_player_profiles,
     fetch_live_nba_injuries,
+    summarize_injury_coverage,
     sync_season_player_boxscores,
 )
 from jclq_model.ticket_optimizer import (
@@ -95,6 +96,15 @@ def _parse_sp_token(tok: str) -> Optional[float]:
         return None
 
 
+def _require_board(soup: BeautifulSoup, rows: list) -> None:
+    """拒绝把登录页、访问限制页、页面改版当成正常空盘。"""
+    if rows:
+        return
+    visible = soup.get_text(" ", strip=True)
+    if not re.search(r"(?:暂无|没有|尚无|无可售).{0,12}(?:赛事|比赛|场次|对阵)|(?:暂无|没有)可投注", visible):
+        raise ValueError("未识别到竞彩场次或空盘提示")
+
+
 def fetch_cpbao_jclq_live(
     aliases: dict,
     include_ended: bool = False,
@@ -120,7 +130,9 @@ def fetch_cpbao_jclq_live(
     now_cst = datetime.now(CST)
     rows: List[dict] = []
 
-    for tr in soup.find_all("tr", id=re.compile(r"^tr_\d+$")):
+    match_rows = soup.find_all("tr", id=re.compile(r"^tr_\d+$"))
+    _require_board(soup, match_rows)
+    for tr in match_rows:
         is_ended = str(tr.get("end", "")).lower() == "true" or "end_tr" in (tr.get("class") or [])
         if is_ended and not include_ended:
             continue
@@ -245,10 +257,11 @@ def fetch_500_jclq_live(
         resp = requests.get(
             WUBAI_JCLQ_URL,
             headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
-            timeout=20,
+            timeout=(3, 6),
         )
         resp.raise_for_status()
-        html_text = resp.content.decode("gb18030", errors="replace")
+        utf8 = resp.content.decode("utf-8", errors="replace")
+        html_text = utf8 if "周" in utf8 or "竞彩" in utf8 else resp.content.decode("gb18030", errors="replace")
 
     soup = BeautifulSoup(html_text, "html.parser")
     league_map = aliases.get("league_cn_map", {})
@@ -256,7 +269,9 @@ def fetch_500_jclq_live(
     now_cst = datetime.now(CST)
     rows: List[dict] = []
 
-    for tr in soup.find_all("tr", class_="bet-tb-tr"):
+    match_rows = soup.find_all("tr", class_="bet-tb-tr")
+    _require_board(soup, match_rows)
+    for tr in match_rows:
         is_ended = str(tr.get("data-isend", "0")).strip() == "1"
         if is_ended and not include_ended:
             continue
@@ -371,48 +386,93 @@ def fetch_500_jclq_live(
     return rows
 
 
+def _valid_slate(rows: List[dict]) -> List[dict]:
+    valid = [r for r in rows if r.get("code") and r.get("home_cn") and r.get("away_cn")
+             and (r.get("ended") or (r.get("tip_utc") is not None and r.get("cutoff_cst")))]
+    if rows and not valid:
+        raise ValueError("未能核对场次身份和时间")
+    return valid
+
+
+def _merge_slate(primary: List[dict], backup: List[dict], health: dict) -> List[dict]:
+    """同一场次保留一整行。两源不拼赔率或单关权限，停售行也不能经另一源重新开放。"""
+    merged = []
+    by_code, by_mk = {}, {}
+    prices = ("sf_away_sp", "sf_home_sp", "spread_home", "rfsf_away_sp", "rfsf_home_sp",
+              "total_line", "dxf_over_sp", "dxf_under_sp", "sfc_sp_map")
+    for rows, secondary in ((primary, False), (backup, True)):
+        for row in rows:
+            code = "".join(row["code"].split())
+            mk = row.get("mk") or code
+            prior = by_code.get(code) or by_mk.get(mk)
+            if prior:
+                if any(prior.get(k) != row.get(k) for k in ("code", "tip_utc", "ended", *prices)) or any(
+                    (prior.get(side + "_abbr") or prior.get(side + "_cn"))
+                    != (row.get(side + "_abbr") or row.get(side + "_cn")) for side in ("home", "away")
+                ):
+                    health["conflicts"] += 1
+                continue
+            by_code[code] = by_mk[mk] = row
+            merged.append(row)
+            if secondary and not row.get("ended"):
+                health["backup_added"] += 1
+    return merged
+
+
 def fetch_jclq_live_dual_source(
     aliases: dict,
     include_ended: bool = True,
     slate_html_path: Optional[str] = None,
     single_html_dir: Optional[str] = None,
+    *,
+    cross_check: Optional[bool] = None,
+    source_health: Optional[dict] = None,
 ) -> Tuple[List[dict], Optional[Dict[str, set]], str]:
-    """双源互备抓取竞彩在售全玩法盘口与官方单关白名单（主源 cpbao.com，热备 500.com，杜绝单点静默失联）。
+    """实盘始终交叉检查缺场。显式离线回放不混入今天的网络行情。"""
+    health = source_health if source_health is not None else {}
+    health.update(cpbao="unavailable", wubai="disabled", conflicts=0, backup_added=0)
+    if cross_check is None:
+        cross_check = not slate_html_path
 
-    返回 `(all_rows, single_whitelist_map, source_label)`。
-    """
-    cpbao_err = None
-    try:
-        rows = fetch_cpbao_jclq_live(aliases, include_ended=include_ended, slate_html_path=slate_html_path)
-        on_sale = [r for r in rows if not r.get("ended")]
-        if rows and (slate_html_path is not None or len(on_sale) > 0):
-            single_wl = None
-            if single_html_dir:
-                sdir = Path(single_html_dir)
-                smap = {
-                    m: str(sdir / f"cpbao_single_{m}.html")
-                    for m in ("SF", "RFSF", "DXF", "SFC")
-                    if (sdir / f"cpbao_single_{m}.html").exists()
-                }
-                if smap:
-                    single_wl = parse_cpbao_single_whitelist(smap)
-                    for r in rows:
-                        r["single_allowed_markets"] = sorted(single_wl.get(r["mk"], set()))
-            return rows, single_wl, "cpbao.com"
-        cpbao_err = f"cpbao 返回在售 0 场 (总行数={len(rows)})"
-    except Exception as exc:
-        cpbao_err = str(exc)
+    def obtain(name, fetch):
+        try:
+            rows = fetch()
+            valid = _valid_slate(rows)
+        except Exception as exc:
+            health[name] = "unrecognized" if isinstance(exc, ValueError) else "unavailable"
+            print(f"::notice title=JCLQ board::{name} 不可用 {type(exc).__name__}")
+            return []
+        health[name] = "partial" if len(valid) < len(rows) else ("ok" if valid else "empty")
+        return valid
 
-    # 主源异常或无在售数据时，自动无缝切换至 500.com 热备源（单页自带四大玩法 + 官方单关白名单）
-    try:
-        rows_500 = fetch_500_jclq_live(aliases, include_ended=include_ended)
-        if rows_500:
-            single_wl_500 = {r["mk"]: set(r.get("single_allowed_markets", [])) for r in rows_500}
-            return rows_500, single_wl_500, f"500.com(热备接管·主源:{cpbao_err})"
-    except Exception as exc_500:
-        raise RuntimeError(f"竞彩双源抓取均失败！主源 cpbao: {cpbao_err} | 热备 500.com: {exc_500}") from exc_500
+    # 先取含停售行的完整盘面，避免过滤后把停售场次误当作主源缺场。
+    primary = obtain("cpbao", lambda: fetch_cpbao_jclq_live(
+        aliases, include_ended=True, slate_html_path=slate_html_path))
+    backup = obtain("wubai", lambda: fetch_500_jclq_live(aliases, include_ended=True)) if cross_check else []
+    if not primary and not backup and "empty" not in (health["cpbao"], health["wubai"]):
+        raise RuntimeError("无有效竞彩盘口或明确空盘标志")
 
-    return [], None, f"空盘期(主源:{cpbao_err})"
+    single_wl = None
+    if primary and single_html_dir:
+        sdir = Path(single_html_dir)
+        paths = {m: str(sdir / f"cpbao_single_{m}.html") for m in ("SF", "RFSF", "DXF", "SFC")}
+        try:
+            single_wl = parse_cpbao_single_whitelist(paths) or {}
+        except OSError:
+            single_wl = {}
+            health["cpbao"] = "partial"
+        for row in primary:
+            row["single_allowed_markets"] = sorted(single_wl.get(row["mk"], set()))
+
+    rows = _merge_slate(primary, backup, health)
+    if not include_ended:
+        rows = [r for r in rows if not r.get("ended")]
+    if single_wl is not None or backup:
+        single_wl = {r["mk"]: set(r.get("single_allowed_markets", ())) for r in rows}
+    source = "cpbao.com" if primary else ("500.com(热备接管)" if backup else "空盘期")
+    if primary and health["backup_added"]:
+        source += f" + 500.com(补入{health['backup_added']}场)"
+    return rows, single_wl, source
 
 
 def fetch_espn_live_nba(aliases: dict, days_ahead: int = 2) -> Dict[Tuple[str, str], dict]:
@@ -565,10 +625,16 @@ def _build_nba_team_fundamentals(master_csv: Path) -> Dict[str, dict]:
         tsub = sub_all[(sub_all["home_team"] == t) | (sub_all["away_team"] == t)]
         if tsub.empty:
             continue
-        wins = sum(
+        outcomes = [
             (r.home_pts > r.away_pts) if r.home_team == t else (r.away_pts > r.home_pts)
             for r in tsub.itertuples()
-        )
+        ]
+        wins = sum(outcomes)
+        streak = 0
+        for won in reversed(outcomes):
+            if won != outcomes[-1]:
+                break
+            streak += 1 if won else -1
         losses = len(tsub) - wins
         net_season = float(
             np.mean(
@@ -594,10 +660,20 @@ def _build_nba_team_fundamentals(master_csv: Path) -> Dict[str, dict]:
         )
         out[str(t)] = {
             "record": f"{wins}-{losses}",
+            "streak": streak,
+            "l10_win_rate": sum(outcomes[-10:]) / min(10, len(outcomes)),
             "net": round(net_season, 1),
             "l8": f"{l8_w}-{l8_n - l8_w}/{net_l8:+.1f}",
         }
     return out
+
+
+def _apply_nba_recent_form(ctx: MatchMarketContext, away: Optional[dict], home: Optional[dict]) -> None:
+    """将同一完赛底库的近期战绩接到优化器已经使用的字段。"""
+    for side, team in (("away", away), ("home", home)):
+        if team:
+            setattr(ctx, side + "_recent_streak", team["streak"])
+            setattr(ctx, side + "_l10_win_rate", team["l10_win_rate"])
 
 
 def _apply_non_nba_verified_stats(
@@ -752,7 +828,8 @@ def run_live_scan(
     print("[live_predict] 同步当季球员级 Box Score 缓存与 ESPN 官方实时伤停名单...")
     box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)
     player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
-    live_injuries = fetch_live_nba_injuries()
+    injury_health = {}
+    live_injuries = fetch_live_nba_injuries(source_health=injury_health)
 
     non_nba_map: Dict[str, dict] = {}
     if non_nba_stats_path:
@@ -835,8 +912,8 @@ def run_live_scan(
             ctx.away_fresh_injury_loss_pts = round(max(0.0, -float(a_inj.delta_team_margin_pts)), 2)
             ctx.home_fresh_injury_loss_pts = round(max(0.0, -float(h_inj.delta_team_margin_pts)), 2)
 
-            inj_parts = [s for s in (a_inj.format_side_summary("客", 3), h_inj.format_side_summary("主", 3)) if s]
-            ctx.injury_summary = " / ".join(inj_parts) if inj_parts else "无核心新伤"
+            _, ctx.injury_summary = summarize_injury_coverage(
+                injury_health, player_profiles, live_injuries, a_abbr, h_abbr, (a_inj, h_inj))
 
             ctx.lg_team_ppg = round(float(feat_row["lg_team_ppg_pit"].iloc[0]), 2)
             ctx.h_l5_opp_ppg = round(float(feat_row["h_l5_opp_ppg"].iloc[0]), 1)
@@ -863,6 +940,7 @@ def run_live_scan(
                 ctx.injury_summary = f"{ctx.injury_summary} ｜ 快讯:{ctx.flash_news_notes[0]}"
             af = nba_fund_map.get(a_abbr)
             hf = nba_fund_map.get(h_abbr)
+            _apply_nba_recent_form(ctx, af, hf)
             if af and hf:
                 a_tag = f"{af['record']}(Net{af['net']:+.1f},L8:{af['l8']}{',B2B' if a_b2b else ''})"
                 h_tag = f"{hf['record']}(Net{hf['net']:+.1f},L8:{hf['l8']}{',B2B' if h_b2b else ''})"
@@ -994,7 +1072,7 @@ def run_live_scan(
         else:
             ext_s = "暂缺"
         fund_s = fund_summary_by_code.get(c.code, "非NBA隔离" if use_nba_only else "非NBA待核")
-        inj_s = c.injury_summary or ("-" if c.league != "NBA" else "无核心新伤")
+        inj_s = c.injury_summary or ("-" if c.league != "NBA" else "伤停待核")
         dg_s = "/".join(sorted(c.single_allowed_markets)) if c.single_allowed_markets != {"SFC"} else "仅SFC"
         md.append(f"| {c.code} | {c.league} | {c.away_team}@{c.home_team} | {fund_s} | {inj_s} | {dg_s} | {c.cutoff_cst} | {sf_s} | {rf_s} | {dx_s} | {bl_s} | {ext_s} |")
 

@@ -67,7 +67,7 @@ def resume_at(path: Path, now: datetime) -> datetime:
         return now
     health = json.loads(path.read_text(encoding="utf-8"))
     last = previous_scan(health, now)
-    if not last or health["last"].get("status") != "ok" or health["last"].get("mail") == "failed":
+    if not last or health["last"].get("status") not in ("ok", "degraded") or health["last"].get("mail") == "failed":
         return now
     return max(now, next_scan(last))
 
@@ -156,11 +156,30 @@ def record_scan(path: Path, now: datetime, summary: dict):
     timing = cadence(today, now)
     if today.get("date_cst") != date:
         today = {"date_cst": date, "scans": []}
+    # 传输成功与数据齐全分开。部分缺失仍占一个真实时段，避免交班重跑。
+    sources = summary.get("source_health") or {}
+    coverage = summary.get("coverage") or {}
+    n = summary.get("n_on_sale") or 0
+    gaps = []
+    if (n and coverage.get("official", 0) < n) or sources.get("official") in ("unavailable", "unmatched", "partial"):
+        gaps.append("official")
+    if n and coverage.get("external_spread", 0) < n:
+        gaps.append("external_spread")
+    if sources.get("injury_unknown"):
+        gaps.append("injuries")
+    if sources.get("conflicts"):
+        gaps.append("quote_conflicts")
+    for key in ("cpbao", "wubai"):
+        if sources.get(key) in ("unavailable", "unrecognized", "partial", "failed"):
+            gaps.append(key)
+    status = "failed" if summary.get("error") else "degraded" if gaps else "ok"
     row = {
         "time_cst": now.strftime("%H:%M:%S"),
         "on_sale": summary.get("n_on_sale"),
         "coverage": summary.get("coverage"),
-        "status": "failed" if summary.get("error") else "ok",
+        "status": status,
+        "source_health": sources,
+        "gaps": gaps,
         "mail": "accepted" if summary.get("email_sent") else
                 "failed" if summary.get("mail_failed") else "silent",
         "run": os.getenv("GITHUB_RUN_ID", "local"),
@@ -174,6 +193,8 @@ def record_scan(path: Path, now: datetime, summary: dict):
         row["handoff_from"] = {k: previous.get(k) for k in (*identity, "time_cst")}
     if timing.get("missed"):
         print(f"::warning::发现 {len(timing['missed'])} 个未覆盖时刻，详见 scan_health.json")
+    if gaps and gaps != previous.get("gaps"):
+        print("::warning title=JCLQ coverage::本轮有数据缺口 " + ", ".join(gaps))
     today["scans"].append(row)
     today["last"] = row
     save_json(path, today)
