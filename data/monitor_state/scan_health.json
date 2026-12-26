@@ -2288,10 +2288,42 @@
       "batch": "3",
       "gap_seconds": 240,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "22:50:00",
+      "on_sale": 1,
+      "coverage": {
+        "official": 0,
+        "external_spread": 1
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 14,
+        "backup_added": 0,
+        "official": "unavailable",
+        "domestic_games": 1,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "injury_unknown": 0,
+        "nba_games": 1
+      },
+      "gaps": [
+        "official",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "51876295526",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "3",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "22:40:00",
+    "time_cst": "22:50:00",
     "on_sale": 1,
     "coverage": {
       "official": 0,
@@ -2319,7 +2351,7 @@
     "event": "workflow_run",
     "attempt": "1",
     "batch": "3",
-    "gap_seconds": 240,
+    "gap_seconds": 600,
     "delay_seconds": 0
   }
 }
