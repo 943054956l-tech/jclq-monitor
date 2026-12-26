@@ -1453,6 +1453,7 @@ def build_buy_trigger_watchlist(
                     "leg2_code": anc["code"],
                     "leg2_league": anc["league"],
                     "leg2_matchup": anc["matchup"],
+                    "leg2_pick_code": anc["pick_code"],
                     "leg2_label": f"SF(独赢不让分) {anc['pick_label']} @{anc['sp']:.2f}",
                     "leg2_win_prob": anc["true_win_prob"],
                     "leg2_reason": anc["reason"],
@@ -1701,8 +1702,41 @@ def optimize_tickets_over_min_odds(
         exclude_dxf=exclude_dxf,
     )
 
-    # ---------- 5. V4.5 用户指令强制出单安全回退模式（must_bet=True：取消单腿SF负EV限制，优先『最优盘口腿 × 防卡盘独赢稳胆』且联合赔率>=1.70x）----------
+    # ---------- 5. V4.5.2 用户指令强制出单安全回退模式（must_bet=True：若当日已就位『B预案(满格错价主腿×独赢稳胆)』则硬性锁定保留B预案，绝不用0达标腿凑单覆盖！）----------
     used_must_bet_fallback = False
+    used_plan_b_in_must_bet = False
+    if primary is None and must_bet:
+        pb_list = buy_watchlist.get("plan_b_anchor_pairs") or []
+        if pb_list:
+            pb0 = pb_list[0]
+            leg_lookup = {(g.code, g.pick_code): g for g in all_legs if not g.is_vetoed}
+            pb_l1 = leg_lookup.get((str(pb0["leg1_code"]), str(pb0.get("leg1_pick_code", ""))))
+            pb_l2 = leg_lookup.get((str(pb0["leg2_code"]), str(pb0.get("leg2_pick_code", ""))))
+            if pb_l1 is not None and pb_l2 is not None:
+                comb_pb = float(pb_l1.sp) * float(pb_l2.sp)
+                if min_odds - 1e-9 <= comb_pb <= max_parlay_odds:
+                    jp_pb = float(pb0.get("joint_prob") or (pb_l1.model_prob * pb_l2.model_prob))
+                    jev_pb = jp_pb * comb_pb - 1.0
+                    pb_tier = str(pb0.get("recommended_tier", "B"))
+                    pb_stake = float(pb0.get("recommended_stake_units", 0.50))
+                    primary = RecommendedTicket(
+                        mode="PARLAY_2X1",
+                        effective_odds=round(comb_pb, 4),
+                        joint_prob=round(jp_pb, 5),
+                        ev=round(jev_pb, 5),
+                        kelly_quarter=round(min(0.50, max(0.0, 0.25 * jev_pb / max(comb_pb - 1.0, 0.1))), 4),
+                        tier=pb_tier,
+                        stake_units=pb_stake,
+                        legs=[pb_l1, pb_l2],
+                        clv_redline=_build_clv_redline([pb_l1, pb_l2]),
+                        rationale=(
+                            f"B预案优先锁定({pb_l1.market}满格错价主腿+{pb_l2.market}硬基本面独赢稳胆) | "
+                            f"联合赔率{comb_pb:.2f}x | 联合胜率{jp_pb*100:.1f}% | EV={jev_pb*100:+.2f}%"
+                        ),
+                        warnings=list(dict.fromkeys(pb_l1.warnings + pb_l2.warnings)),
+                    )
+                    used_plan_b_in_must_bet = True
+
     if primary is None and must_bet:
         safe_anchor_keys = {
             (str(a["code"]), str(a["pick_code"]))
@@ -1824,7 +1858,9 @@ def optimize_tickets_over_min_odds(
             assert primary.effective_odds >= min_odds - 1e-9
             used_must_bet_fallback = True
 
-    if primary is not None and used_must_bet_fallback:
+    if primary is not None and used_plan_b_in_must_bet:
+        verdict = "PLAN_B_ANCHOR_PICK"
+    elif primary is not None and used_must_bet_fallback:
         verdict = "MUST_BET_SAFE_PICK"
     else:
         verdict = "BET_QUALIFIED" if (primary is not None and not allow_d_tier_fallback) else (
@@ -1882,7 +1918,12 @@ def summarize_top_unique_pick(opt_res: Dict[str, object]) -> dict:
             sig = "|".join(f"{g.code}:{g.pick_code}:{g.line}:{g.sp:.2f}" for g in sorted(pr.legs, key=lambda x: x.code))
             title = " × ".join(f"{g.code} {g.matchup} {g.market} {g.pick_label} @{g.sp:.2f}" for g in pr.legs)
             has_dxf = any(g.market == "DXF" for g in pr.legs)
-        ch = "应急轻仓票" if verdict == "MUST_BET_SAFE_PICK" else "A正式主推票"
+        if verdict == "PLAN_B_ANCHOR_PICK":
+            ch = "B预案(错价主腿×独赢稳胆)"
+        elif verdict == "MUST_BET_SAFE_PICK":
+            ch = "应急轻仓票"
+        else:
+            ch = "A正式主推票"
         return {
             "has_pick": True,
             "channel": ch,

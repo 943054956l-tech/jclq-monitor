@@ -893,7 +893,53 @@ def run_v32_tests() -> None:
     codes_picks = {(g.code, g.pick_code) for g in pr_xmas.legs}
     assert codes_picks == {("周五302", "RFSF_HOME"), ("周五301", "SF_AWAY")}, f"圣诞MustBet必须自动选出凯尔特人-5.5×马刺客胜防卡盘: {codes_picks}"
 
-    print("V4.5.1 ALL UPGRADE & DUAL-TRACK + MUST_BET ANTI-HOOK ML ANCHOR UNIT TESTS: PASS!")
+    # 9J. V4.5.2 B预案优先锁定保护：当当日已就位 B预案(满格错价主腿×独赢稳胆，如 12-22 奇才+1.5 × 费内巴切客胜)时，
+    # 即使开启 must_bet=True 也必须硬性保留 B预案，严禁被 0 达标腿的高赔率凑单(如 拜仁+7.5×勇士胜 3.60x)覆盖！
+    wsh_ready = MatchMarketContext(
+        code="周二306", league="NBA", away_team="猛龙", home_team="奇才",
+        tip_cst="12-23 08:00", cutoff_cst="12-22 21:36",
+        sf_away_sp=1.55, sf_home_sp=1.87, spread_home=1.5, rfsf_away_sp=1.81, rfsf_home_sp=1.60,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-1.6, ext_spread_move=-2.1,
+        mu_margin_blind=1.8, mu_margin_cal=1.6,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    fener_anchor = MatchMarketContext(
+        code="周二302", league="EuroLeague", away_team="费内巴切", home_team="贝西克塔",
+        tip_cst="12-23 01:00", cutoff_cst="12-22 21:36",
+        sf_away_sp=1.16, sf_home_sp=3.15, spread_home=6.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="500EuroAsia10Books", ext_fair_spread_home=5.8, ext_spread_move=3.5, ext_n_books=10,
+        mu_margin_blind=-8.6, mu_margin_cal=-6.5, sigma_margin=11.5,
+        away_l10_win_rate=0.70, home_l10_win_rate=0.30, away_recent_streak=5, home_recent_streak=-6,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    bayern_distract = MatchMarketContext(
+        code="周二303", league="EuroLeague", away_team="奥林匹亚", home_team="拜仁",
+        tip_cst="12-23 03:30", cutoff_cst="12-22 21:36",
+        sf_away_sp=1.13, sf_home_sp=3.40, spread_home=7.5, rfsf_away_sp=1.60, rfsf_home_sp=1.81,
+        ext_source="500EuroAsia10Books", ext_fair_spread_home=6.5, ext_spread_move=0.1, ext_n_books=10,
+        mu_margin_blind=-1.6, mu_margin_cal=-5.3, sigma_margin=11.5,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    gsw_distract = MatchMarketContext(
+        code="周二308", league="NBA", away_team="独行侠", home_team="勇士",
+        tip_cst="12-23 11:00", cutoff_cst="12-22 21:36",
+        sf_away_sp=1.48, sf_home_sp=1.99, spread_home=-2.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-3.5, ext_spread_move=0.1,
+        mu_margin_blind=0.2, mu_margin_cal=3.2,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_1222_mb = optimize_tickets_over_min_odds(
+        [wsh_ready, fener_anchor, bayern_distract, gsw_distract], min_odds=1.70, must_bet=True, exclude_dxf=True
+    )
+    assert res_1222_mb["verdict"] == "PLAN_B_ANCHOR_PICK", f"已有B预案时MustBet必须锁定PLAN_B_ANCHOR_PICK: {res_1222_mb['verdict']}"
+    pr_1222 = res_1222_mb["primary_recommendation"]
+    assert pr_1222 is not None
+    cp_1222 = {(g.code, g.pick_code) for g in pr_1222.legs}
+    assert cp_1222 == {("周二306", "RFSF_HOME"), ("周二302", "SF_AWAY")}, f"12-22 MustBet不得覆盖奇才+1.5×费内巴切客胜: {cp_1222}"
+    sum_1222 = summarize_top_unique_pick(res_1222_mb)
+    assert sum_1222["channel"] == "B预案(错价主腿×独赢稳胆)"
+
+    print("V4.5.2 ALL UPGRADE & DUAL-TRACK + PLAN_B_LOCK + MUST_BET ANTI-HOOK UNIT TESTS: PASS!")
 
 
 if __name__ == "__main__":
