@@ -25,6 +25,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from jclq_model.odds_math import (
     SFC_BUCKETS,
     DutchingEval,
+    devig_two_way,
     evaluate_dutching_combo,
     evaluate_spread_bet,
     evaluate_total_bet,
@@ -513,14 +514,22 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                 if ctx.ext_home_win_prob is not None and math.isfinite(ctx.ext_home_win_prob):
                     ext_p = ctx.ext_home_win_prob if side == "home" else (1.0 - ctx.ext_home_win_prob)
                     prob_edge = ext_p - (1.0 / sp)
+                    if _is_valid_sp(opp_sp):
+                        try:
+                            jclq_imp_p = devig_two_way(float(sp), float(opp_sp), method="proportional").prob_a
+                        except ValueError:
+                            jclq_imp_p = min(0.98, (1.0 / float(sp)) / 1.135)
+                    else:
+                        jclq_imp_p = min(0.98, (1.0 / float(sp)) / 1.135)
+                    devig_diff = ext_p - jclq_imp_p
                     if fav_move <= -1.5:
                         tag = "FALLING_KNIFE"
                         vetoes.append(f"胜负逆势接飞刀（外围让分反向移动 {move:+.1f} 分）")
                     elif prob_edge >= 0.015:
                         tag = "LAGGING_EDGE" if fav_move >= 0.5 else "STABLE_EDGE"
-                    elif prob_edge <= -0.06:
+                    elif devig_diff <= -0.06:
                         tag = "DIVERGE"
-                        warns.append(f"外围隐含胜率低于竞彩保本率（差 {prob_edge*100:+.1f}%）")
+                        warns.append(f"外围去水胜率显著低于竞彩隐含胜率（差 {devig_diff*100:+.1f}%）")
                     else:
                         tag = "FLAT_LINE"
                 else:
@@ -772,7 +781,7 @@ def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
         else 0.0
     )
     if leg.market == "RFSF":
-        if leg.sp < 1.56:
+        if not _is_valid_sp(leg.sp):
             return None
         base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add + sharp_contra_add
         if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
@@ -1317,7 +1326,8 @@ def build_buy_trigger_watchlist(
             ("home", c_anc.sf_home_sp, c_anc.sf_away_sp, p_h_cal, "SF_HOME", f"{c_anc.home_team}胜(主)"),
             ("away", c_anc.sf_away_sp, c_anc.sf_home_sp, p_a_cal, "SF_AWAY", f"{c_anc.away_team}胜(客)"),
         ]:
-            if not _is_valid_sp(sf_sp) or not (1.05 <= float(sf_sp) <= 1.62):
+            # 二串一联合赔率 >= 1.70x 即可，不对单腿最低赔率设限
+            if not _is_valid_sp(sf_sp) or float(sf_sp) > 3.20:
                 continue
             my_b2b = (
                 (c_anc.home_b2b or "主" in c_anc.b2b_tag or "双B2B" in c_anc.b2b_tag)
@@ -1345,10 +1355,10 @@ def build_buy_trigger_watchlist(
                     ext_wp = sp_side_wp
             elif c_anc.ext_home_win_prob is not None and math.isfinite(c_anc.ext_home_win_prob):
                 ext_wp = float(c_anc.ext_home_win_prob if side == "home" else (1.0 - c_anc.ext_home_win_prob))
-            if ext_wp is not None and ext_wp < 0.63:
+            if ext_wp is not None and ext_wp < 0.61:
                 continue
             true_wp = (0.65 * ext_wp + 0.35 * float(p_cal)) if ext_wp is not None else float(p_cal)
-            if true_wp < 0.65:
+            if true_wp < 0.62:
                 continue
 
             my_st = c_anc.home_recent_streak if side == "home" else c_anc.away_recent_streak
@@ -1682,24 +1692,43 @@ def optimize_tickets_over_min_odds(
     if primary is not None:
         assert primary.effective_odds >= min_odds - 1e-9, f"严重违约: 主推赔率 {primary.effective_odds} < {min_odds}"
 
-    # ---------- 5. V3.3 用户指令强制出单安全回退模式（must_bet=True：零红队禁区 + 未砍水优先 + C级0.25U锁仓）----------
+    buy_watchlist = build_buy_trigger_watchlist(
+        contexts=contexts,
+        min_odds=min_odds,
+        nba_only=nba_only,
+        max_watch_items=5,
+        precomputed_legs=all_legs,
+        exclude_dxf=exclude_dxf,
+    )
+
+    # ---------- 5. V4.5 用户指令强制出单安全回退模式（must_bet=True：取消单腿SF负EV限制，优先『最优盘口腿 × 防卡盘独赢稳胆』且联合赔率>=1.70x）----------
     used_must_bet_fallback = False
     if primary is None and must_bet:
+        safe_anchor_keys = {
+            (str(a["code"]), str(a["pick_code"]))
+            for a in (buy_watchlist.get("safe_ml_anchors") or [])
+            if isinstance(a, dict) and "code" in a and "pick_code" in a
+        }
         safe_legs = [
             lg
             for lg in valid_legs
             if not lg.is_vetoed
             and lg.model_prob >= min_leg_prob
             and lg.sp <= max_single_odds
-            and lg.edge_tag not in ("DIVERGE", "UNVERIFIED", "FLAT_SP_TRAP", "FALLING_KNIFE")
             and (
-                is_v31_qualified_leg(lg)
-                or (lg.market == "RFSF" and (lg.ext_edge_pts or 0.0) >= 0.8 and lg.sp >= 1.69)
-                or (lg.market == "DXF" and (lg.ext_edge_pts or 0.0) >= 1.3 and lg.sp >= 1.69)
-                or (lg.market == "SF" and lg.ev >= -0.04 and lg.model_prob >= 0.45)
+                (lg.code, lg.pick_code) in safe_anchor_keys
+                or (
+                    lg.edge_tag not in ("DIVERGE", "UNVERIFIED", "FLAT_SP_TRAP", "FALLING_KNIFE")
+                    and (
+                        is_v31_qualified_leg(lg)
+                        or (lg.market == "RFSF" and (lg.ext_edge_pts or 0.0) >= 0.6)
+                        or (lg.market == "DXF" and (lg.ext_edge_pts or 0.0) >= 1.3)
+                        or (lg.market == "SF" and lg.model_prob >= 0.45)
+                    )
+                )
             )
         ]
-        # 若全盘极干连 >=0.8 分缓冲的未砍水腿都不足，则退回所有零红队禁区且非反向偏离的合规腿
+        # 若全盘极干，退回所有零红队禁区且非反向偏离的合规腿（无任何单腿最低赔率限制，仅在串关时校验联合赔率 >= min_odds）
         if len({lg.code for lg in safe_legs}) < 2 and not any(lg.single_allowed and lg.sp >= min_odds for lg in safe_legs):
             safe_legs = [
                 lg
@@ -1727,7 +1756,7 @@ def optimize_tickets_over_min_odds(
                             stake_units=0.25,
                             legs=[lg],
                             clv_redline=_build_clv_redline([lg]),
-                            rationale=f"MustBet应急精选单关({lg.market}) | 零红队禁区+未砍水缓冲 | 胜率{lg.model_prob*100:.1f}% | EV={lg.ev*100:+.2f}%",
+                            rationale=f"MustBet应急精选单关({lg.market}) | 零红队禁区 | 胜率{lg.model_prob*100:.1f}% | EV={lg.ev*100:+.2f}%",
                             warnings=list(lg.warnings) + ["⚠️ 今日未达严格A/B满格门槛，按MustBet指令输出全盘最干净C级0.25U轻仓方案"],
                         ),
                     )
@@ -1742,8 +1771,31 @@ def optimize_tickets_over_min_odds(
                 continue
             jp = l1.model_prob * l2.model_prob
             jev = jp * comb_sp - 1.0
-            ordered = sorted([l1, l2], key=lambda g: (g.ev + _resonance_bonus(g)), reverse=True)
-            sc = jev + 0.75 * (_resonance_bonus(ordered[0]) + _resonance_bonus(ordered[1])) + 0.12 * min(jp, 0.55)
+            l1_is_anc = (l1.code, l1.pick_code) in safe_anchor_keys
+            l2_is_anc = (l2.code, l2.pick_code) in safe_anchor_keys
+            # V4.5 防卡盘稳胆优先：当一腿为正向错价盘口腿(让分优先)、另一腿为零B2B硬基本面独赢稳胆(赢1分即中)时，优先配对避免双浅让分卡盘！
+            anti_hook_bonus = 0.0
+            if (l1_is_anc and l2.market in ("RFSF", "DXF") and (l2.ext_edge_pts or 0.0) >= 0.45) or (
+                l2_is_anc and l1.market in ("RFSF", "DXF") and (l1.ext_edge_pts or 0.0) >= 0.45
+            ):
+                main_lg = l2 if l1_is_anc else l1
+                anc_lg = l1 if l1_is_anc else l2
+                if main_lg.blind_edge_pts is None or main_lg.blind_edge_pts >= -0.25:
+                    rfsf_main_pref = 0.025 if main_lg.market == "RFSF" else 0.0
+                    anti_hook_bonus = (
+                        0.14
+                        + 0.25 * jp
+                        + 0.03 * min(3.0, float(main_lg.ext_edge_pts or 0.0))
+                        + 0.04 * anc_lg.model_prob
+                        + rfsf_main_pref
+                    )
+
+            ordered = sorted(
+                [l1, l2],
+                key=lambda g: (1 if g.market in ("RFSF", "DXF") else 0, g.ev + _resonance_bonus(g)),
+                reverse=True,
+            )
+            sc = jev + 0.75 * (_resonance_bonus(ordered[0]) + _resonance_bonus(ordered[1])) + 0.12 * min(jp, 0.55) + anti_hook_bonus
             mb_candidates.append(
                 (
                     sc,
@@ -1758,11 +1810,11 @@ def optimize_tickets_over_min_odds(
                         legs=ordered,
                         clv_redline=_build_clv_redline(ordered),
                         rationale=(
-                            f"MustBet应急最优二串一({ordered[0].market}+{ordered[1].market}) | 零红队禁区 | "
+                            f"MustBet应急最优二串一({ordered[0].market}+{ordered[1].market}) | 零红队禁区+防卡盘优先 | "
                             f"联合赔率{comb_sp:.2f}x | 联合胜率{jp*100:.1f}% | EV={jev*100:+.2f}%"
                         ),
                         warnings=list(dict.fromkeys(ordered[0].warnings + ordered[1].warnings))
-                        + ["⚠️ 今日未达严格A/B满格门槛，按MustBet指令输出全盘最干净C级0.25U轻仓方案"],
+                        + ["⚠️ 今日未达严格A/B满格门槛，按MustBet指令输出全盘最干净防卡盘C级0.25U方案"],
                     ),
                 )
             )
@@ -1797,15 +1849,6 @@ def optimize_tickets_over_min_odds(
                 f"今日全盘 {n_on_sale} 场（NBA已核 {n_nba_verified} 场）中，没有任何场次达到 V3.2 硬准入门槛"
                 f"{mkt_desc}，严格执行空仓观望（0.00U），拒绝强行凑单送抽水！"
             )
-
-    buy_watchlist = build_buy_trigger_watchlist(
-        contexts=contexts,
-        min_odds=min_odds,
-        nba_only=nba_only,
-        max_watch_items=5,
-        precomputed_legs=all_legs,
-        exclude_dxf=exclude_dxf,
-    )
 
     return {
         "version": "4.0",

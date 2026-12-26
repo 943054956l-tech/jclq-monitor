@@ -868,7 +868,32 @@ def run_v32_tests() -> None:
     assert "含大小分全玩法参考版" in html_v45 and "仅供观察参考（不建议实买）" in html_v45
     assert "含大小分全玩法参考版" in txt_v45
 
-    print("V4.5 ALL UPGRADE & DUAL-TRACK (MAIN_SF_RFSF_ONLY + DXF_REFERENCE_ONLY) UNIT TESTS: PASS!")
+    # 9I. V4.5.1 圣诞大战防卡盘回归测试：MustBet 取消胜负单腿 EV>=-4% 与单腿最低赔率限制，只要二串一>=1.70x 优先配独赢稳胆防卡盘！
+    xmas_spurs_ny = MatchMarketContext(
+        code="周五301", league="NBA", away_team="马刺", home_team="尼克斯",
+        tip_cst="12-26 01:00", cutoff_cst="12-25 21:36",
+        sf_away_sp=1.25, sf_home_sp=2.64, spread_home=5.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=4.93, ext_spread_move=3.8, ext_home_win_prob=0.33,
+        mu_margin_blind=-6.0, mu_margin_cal=-5.1,
+        fund_summary="26-7(Net+8.6,L8:6-2/+4.6) @ 15-15(Net+1.8,L8:3-5/-1.6)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    xmas_mia_bos = MatchMarketContext(
+        code="周五302", league="NBA", away_team="热火", home_team="凯尔特人",
+        tip_cst="12-26 03:30", cutoff_cst="12-25 21:36",
+        sf_away_sp=2.64, sf_home_sp=1.25, spread_home=-5.5, rfsf_away_sp=1.65, rfsf_home_sp=1.75,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=-6.34, ext_spread_move=-0.7, ext_home_win_prob=0.69,
+        mu_margin_blind=6.5, mu_margin_cal=6.3,
+        fund_summary="20-10(Net+1.8,L8:6-2/+7.0) @ 23-8(Net+8.3,L8:8-0/+12.5)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_xmas_mb = optimize_tickets_over_min_odds([xmas_spurs_ny, xmas_mia_bos], min_odds=1.70, must_bet=True, exclude_dxf=True)
+    pr_xmas = res_xmas_mb["primary_recommendation"]
+    assert pr_xmas is not None and pr_xmas.effective_odds >= 1.70
+    codes_picks = {(g.code, g.pick_code) for g in pr_xmas.legs}
+    assert codes_picks == {("周五302", "RFSF_HOME"), ("周五301", "SF_AWAY")}, f"圣诞MustBet必须自动选出凯尔特人-5.5×马刺客胜防卡盘: {codes_picks}"
+
+    print("V4.5.1 ALL UPGRADE & DUAL-TRACK + MUST_BET ANTI-HOOK ML ANCHOR UNIT TESTS: PASS!")
 
 
 if __name__ == "__main__":
