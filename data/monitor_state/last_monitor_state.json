@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-26 13:30:00 CST",
+  "scan_time_cst": "2026-12-26 13:40:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 15,
@@ -292,8 +292,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 186.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "dxf_over_sp": 1.7,
+      "dxf_under_sp": 1.7,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_home_win_prob": null,
@@ -564,15 +564,15 @@
           "elapsed_min": 59.8,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.02,
-          "ext_tot": 0.03,
-          "ext_tot_per_hour": 0.03
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.06,
-          "ext_tot": 0.03,
-          "ext_tot_per_hour": 0.09
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -778,10 +778,10 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.12,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.09
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -860,15 +860,15 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.11,
-          "ext_sp_per_hour": -0.11,
-          "ext_tot": -0.8,
-          "ext_tot_per_hour": -0.8
+          "ext_sp": -0.23,
+          "ext_sp_per_hour": -0.23,
+          "ext_tot": -0.25,
+          "ext_tot_per_hour": -0.25
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.21,
-          "ext_sp_per_hour": -0.64,
+          "ext_sp": -0.23,
+          "ext_sp_per_hour": -0.7,
           "ext_tot": -0.14,
           "ext_tot_per_hour": -0.42
         }
@@ -909,11 +909,11 @@
       "jclq_total": 232.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
-      "ext_fair_spread": 3.03,
+      "ext_fair_spread": 3.01,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.4179,
       "ext_books_detail": "DK:+3.5/FD:+3.5/BR:+2.5/MGM:+3.5",
-      "ext_spread_move": -0.92,
+      "ext_spread_move": -0.94,
       "ext_fair_total": 232.67,
       "ext_total_move": -0.56,
       "ext_n_books": 6,
@@ -925,7 +925,7 @@
       "tot_over_money_pct": 73.0,
       "blind_margin": -6.65,
       "blind_total": 230.89,
-      "best_unslashed_rfsf_edge": 0.47,
+      "best_unslashed_rfsf_edge": 0.49,
       "best_unslashed_dxf_edge": 0.0,
       "injury_summary": "客老伤已消化(3人) / 主Δ-0.3(Lauri Markkanen(主力GTD盲窗, 若休-0.1分),Jusuf Nurkic(主力GTD盲窗, 若休-0.7分))",
       "fund_summary": "13-17(Net+2.2,L8:5-3/+11.4) @ 8-23(Net-5.7,L8:3-5/-5.7)",
@@ -949,8 +949,8 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.19,
-          "ext_sp_per_hour": 0.19,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -1031,10 +1031,10 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.16,
-          "ext_sp_per_hour": -0.16,
-          "ext_tot": -0.42,
-          "ext_tot_per_hour": -0.42
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.12,
+          "ext_tot_per_hour": -0.12
         },
         "15": {
           "elapsed_min": 19.8,
@@ -1121,17 +1121,17 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.34,
-          "ext_sp_per_hour": 0.34,
-          "ext_tot": -0.86,
-          "ext_tot_per_hour": -0.86
+          "ext_sp": 0.1,
+          "ext_sp_per_hour": 0.1,
+          "ext_tot": -0.72,
+          "ext_tot_per_hour": -0.72
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.06,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.08,
+          "ext_tot_per_hour": -0.24
         }
       },
       "official_id": null,
@@ -1175,19 +1175,19 @@
       "ext_home_win_prob": 0.5917,
       "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-3.5/MGM:-3.5",
       "ext_spread_move": 0.71,
-      "ext_fair_total": 221.64,
-      "ext_total_move": -2.13,
+      "ext_fair_total": 221.56,
+      "ext_total_move": -2.21,
       "ext_n_books": 6,
       "ext_book_std": 0.2,
       "ext_num_bets": 282,
       "sp_home_ticket_pct": 75.0,
       "sp_home_money_pct": 78.0,
-      "tot_over_ticket_pct": 75.0,
-      "tot_over_money_pct": 77.0,
+      "tot_over_ticket_pct": 73.0,
+      "tot_over_money_pct": 65.0,
       "blind_margin": 7.48,
       "blind_total": 223.07,
       "best_unslashed_rfsf_edge": 1.16,
-      "best_unslashed_dxf_edge": 2.86,
+      "best_unslashed_dxf_edge": 2.94,
       "injury_summary": "客Δ-0.2(Dillon Brooks(Out, L8均17分, -0.2分),Collin Gillespie(老伤GTD或复出, ±0.1分)) / 主Δ-0.1(Naji Marshall(主力GTD盲窗, 若休-0.2分))",
       "fund_summary": "15-15(Net-1.4,L8:5-3/-1.6) @ 18-11(Net+2.9,L8:6-2/+11.3)",
       "flash_news": [
@@ -1211,15 +1211,15 @@
           "elapsed_min": 59.8,
           "ext_sp": 0.16,
           "ext_sp_per_hour": 0.16,
-          "ext_tot": 0.39,
-          "ext_tot_per_hour": 0.39
+          "ext_tot": 0.08,
+          "ext_tot_per_hour": 0.08
         },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.45,
-          "ext_tot_per_hour": 1.37
+          "ext_tot": -0.31,
+          "ext_tot_per_hour": -0.94
         }
       },
       "official_id": null,
@@ -1263,19 +1263,19 @@
       "ext_home_win_prob": 0.4015,
       "ext_books_detail": "DK:+3.5/FD:+3.5/BR:+3.5/MGM:+3.5",
       "ext_spread_move": 0.65,
-      "ext_fair_total": 227.5,
-      "ext_total_move": 1.16,
+      "ext_fair_total": 227.19,
+      "ext_total_move": 0.85,
       "ext_n_books": 6,
       "ext_book_std": 0.11,
       "ext_num_bets": 186,
-      "sp_home_ticket_pct": null,
-      "sp_home_money_pct": null,
-      "tot_over_ticket_pct": null,
-      "tot_over_money_pct": null,
+      "sp_home_ticket_pct": 51.0,
+      "sp_home_money_pct": 44.0,
+      "tot_over_ticket_pct": 72.0,
+      "tot_over_money_pct": 69.0,
       "blind_margin": -1.43,
       "blind_total": 226.01,
       "best_unslashed_rfsf_edge": 1.24,
-      "best_unslashed_dxf_edge": 1.0,
+      "best_unslashed_dxf_edge": 1.31,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.6(Jalen Smith(Out, L8均16分, -0.4分),Caleb Wilson(老伤GTD或复出, ±0.0分),Patrick Williams(主力GTD盲窗, 若休-0.4分)等4人)",
       "fund_summary": "17-13(Net+3.6,L8:3-5/-4.6) @ 13-17(Net-2.1,L8:5-3/+7.4)",
       "flash_news": [
@@ -1300,15 +1300,15 @@
           "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.14
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.03
         },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.09
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1357,10 +1357,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.06,
       "ext_num_bets": 237,
-      "sp_home_ticket_pct": 48.0,
-      "sp_home_money_pct": 42.0,
-      "tot_over_ticket_pct": 71.0,
-      "tot_over_money_pct": 77.0,
+      "sp_home_ticket_pct": 47.0,
+      "sp_home_money_pct": 63.0,
+      "tot_over_ticket_pct": 75.0,
+      "tot_over_money_pct": 83.0,
       "blind_margin": -9.02,
       "blind_total": 219.94,
       "best_unslashed_rfsf_edge": 0.0,
