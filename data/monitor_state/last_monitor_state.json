@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-26 14:30:00 CST",
+  "scan_time_cst": "2026-12-26 14:40:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 15,
@@ -576,8 +576,8 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.11,
-          "ext_sp_per_hour": -0.33,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -844,10 +844,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.19,
       "ext_num_bets": 585,
-      "sp_home_ticket_pct": 72.0,
-      "sp_home_money_pct": 82.0,
-      "tot_over_ticket_pct": 74.0,
-      "tot_over_money_pct": 84.0,
+      "sp_home_ticket_pct": 68.0,
+      "sp_home_money_pct": 81.0,
+      "tot_over_ticket_pct": 71.0,
+      "tot_over_money_pct": 83.0,
       "blind_margin": 4.55,
       "blind_total": 215.01,
       "best_unslashed_rfsf_edge": 0.41,
@@ -867,22 +867,22 @@
         "主:CJ McCollum": "OLD_OUT(连休15场)",
         "主:Aaron Wiggins": "OUT(-0.5分)"
       },
-      "market_diagnosis": "美盘较初盘动-0.6 ｜ 竞彩与6大美盘定价高度贴合(0错价)"
+      "market_diagnosis": "美盘较初盘动-0.6 ｜ 竞彩与6大美盘定价高度贴合(0错价) ｜ 💰聪明钱向主队(票68%/钱81%)"
     },
     "20261226-310": {
       "mk": "20261226-310",
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.8,
-          "ext_sp": -0.17,
-          "ext_sp_per_hour": -0.06,
-          "ext_tot": -0.83,
-          "ext_tot_per_hour": -0.28
+          "ext_sp": -0.13,
+          "ext_sp_per_hour": -0.04,
+          "ext_tot": -0.8,
+          "ext_tot_per_hour": -0.27
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.02,
-          "ext_sp_per_hour": -0.02,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -932,7 +932,7 @@
       "dxf_under_sp": 1.78,
       "ext_fair_spread": 3.01,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.4179,
+      "ext_home_win_prob": 0.4188,
       "ext_books_detail": "DK:+3.5/FD:+3.5/BR:+2.5/MGM:+3.5",
       "ext_spread_move": -0.94,
       "ext_fair_total": 232.67,
@@ -940,8 +940,8 @@
       "ext_n_books": 6,
       "ext_book_std": 0.1,
       "ext_num_bets": 358,
-      "sp_home_ticket_pct": 32.0,
-      "sp_home_money_pct": 25.0,
+      "sp_home_ticket_pct": 34.0,
+      "sp_home_money_pct": 52.0,
       "tot_over_ticket_pct": 54.0,
       "tot_over_money_pct": 66.0,
       "blind_margin": -6.65,
@@ -1036,10 +1036,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.12,
       "ext_num_bets": 338,
-      "sp_home_ticket_pct": 67.0,
-      "sp_home_money_pct": 66.0,
-      "tot_over_ticket_pct": 60.0,
-      "tot_over_money_pct": 63.0,
+      "sp_home_ticket_pct": 66.0,
+      "sp_home_money_pct": 64.0,
+      "tot_over_ticket_pct": 59.0,
+      "tot_over_money_pct": 61.0,
       "blind_margin": 2.27,
       "blind_total": 218.75,
       "best_unslashed_rfsf_edge": 0.35,
@@ -1125,8 +1125,8 @@
       "ext_n_books": 6,
       "ext_book_std": 0.13,
       "ext_num_bets": 257,
-      "sp_home_ticket_pct": 68.0,
-      "sp_home_money_pct": 59.0,
+      "sp_home_ticket_pct": 69.0,
+      "sp_home_money_pct": 63.0,
       "tot_over_ticket_pct": 80.0,
       "tot_over_money_pct": 86.0,
       "blind_margin": 3.83,
@@ -1158,22 +1158,22 @@
           "elapsed_min": 179.8,
           "ext_sp": 0.43,
           "ext_sp_per_hour": 0.14,
-          "ext_tot": -0.81,
-          "ext_tot_per_hour": -0.27
+          "ext_tot": -0.47,
+          "ext_tot_per_hour": -0.16
         },
         "60": {
           "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.05,
-          "ext_tot_per_hour": 0.05
+          "ext_tot": 0.47,
+          "ext_tot_per_hour": 0.47
         },
         "15": {
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.34,
+          "ext_tot_per_hour": 1.03
         }
       },
       "official_id": null,
@@ -1217,8 +1217,8 @@
       "ext_home_win_prob": 0.5942,
       "ext_books_detail": "DK:-3.5/FD:-3.5/BR:-3.5/MGM:-3.5",
       "ext_spread_move": 0.71,
-      "ext_fair_total": 221.69,
-      "ext_total_move": -2.08,
+      "ext_fair_total": 222.03,
+      "ext_total_move": -1.74,
       "ext_n_books": 6,
       "ext_book_std": 0.2,
       "ext_num_bets": 419,
@@ -1229,7 +1229,7 @@
       "blind_margin": 7.48,
       "blind_total": 223.07,
       "best_unslashed_rfsf_edge": 1.16,
-      "best_unslashed_dxf_edge": 2.81,
+      "best_unslashed_dxf_edge": 2.47,
       "injury_summary": "客Δ-0.2(Dillon Brooks(Out, L8均17分, -0.2分),Collin Gillespie(老伤GTD或复出, ±0.1分)) / 主Δ-0.1(Naji Marshall(主力GTD盲窗, 若休-0.2分))",
       "fund_summary": "15-15(Net-1.4,L8:5-3/-1.6) @ 18-11(Net+2.9,L8:6-2/+11.3)",
       "flash_news": [
@@ -1251,17 +1251,17 @@
       "moves_minutes": {
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.45,
-          "ext_tot_per_hour": -0.45
+          "ext_sp": -0.12,
+          "ext_sp_per_hour": -0.12,
+          "ext_tot": -0.11,
+          "ext_tot_per_hour": -0.11
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.14,
-          "ext_tot_per_hour": -0.42
+          "ext_sp": -0.12,
+          "ext_sp_per_hour": -0.36,
+          "ext_tot": -0.09,
+          "ext_tot_per_hour": -0.27
         }
       },
       "official_id": null,
@@ -1300,24 +1300,24 @@
       "jclq_total": 229.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": 3.74,
+      "ext_fair_spread": 3.62,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.3999,
       "ext_books_detail": "DK:+3.5/FD:+3.5/BR:+3.5/MGM:+3.5",
-      "ext_spread_move": 0.65,
-      "ext_fair_total": 227.05,
-      "ext_total_move": 0.71,
+      "ext_spread_move": 0.53,
+      "ext_fair_total": 227.08,
+      "ext_total_move": 0.74,
       "ext_n_books": 6,
-      "ext_book_std": 0.15,
+      "ext_book_std": 0.13,
       "ext_num_bets": 257,
       "sp_home_ticket_pct": 51.0,
-      "sp_home_money_pct": 44.0,
-      "tot_over_ticket_pct": 72.0,
-      "tot_over_money_pct": 69.0,
+      "sp_home_money_pct": 47.0,
+      "tot_over_ticket_pct": 70.0,
+      "tot_over_money_pct": 71.0,
       "blind_margin": -1.43,
       "blind_total": 226.01,
-      "best_unslashed_rfsf_edge": 1.24,
-      "best_unslashed_dxf_edge": 2.45,
+      "best_unslashed_rfsf_edge": 1.12,
+      "best_unslashed_dxf_edge": 2.42,
       "injury_summary": "客老伤已消化(2人) / 主Δ-0.6(Jalen Smith(Out, L8均16分, -0.4分),Caleb Wilson(老伤GTD或复出, ±0.0分),Patrick Williams(主力GTD盲窗, 若休-0.4分)等4人)",
       "fund_summary": "17-13(Net+3.6,L8:3-5/-4.6) @ 13-17(Net-2.1,L8:5-3/+7.4)",
       "flash_news": [
@@ -1333,7 +1333,7 @@
         "主:Patrick Williams": "GTD(若休-0.4分)",
         "主:Noa Essengue": "GTD(若休-0.1分)"
       },
-      "market_diagnosis": "竞彩初+1.5→现+2.5 ｜ 美盘较初盘动+0.7 ｜ 温和错价 1.2 分，观察晚间美盘是否继续推大"
+      "market_diagnosis": "竞彩初+1.5→现+2.5 ｜ 美盘较初盘动+0.5 ｜ 温和错价 1.1 分，观察晚间美盘是否继续推大"
     },
     "20261226-315": {
       "mk": "20261226-315",
@@ -1356,8 +1356,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.22,
-          "ext_tot_per_hour": -0.67
+          "ext_tot": -0.05,
+          "ext_tot_per_hour": -0.15
         }
       },
       "official_id": null,
@@ -1406,10 +1406,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.05,
       "ext_num_bets": 313,
-      "sp_home_ticket_pct": 47.0,
-      "sp_home_money_pct": 63.0,
+      "sp_home_ticket_pct": 48.0,
+      "sp_home_money_pct": 52.0,
       "tot_over_ticket_pct": 75.0,
-      "tot_over_money_pct": 83.0,
+      "tot_over_money_pct": 82.0,
       "blind_margin": -9.02,
       "blind_total": 219.94,
       "best_unslashed_rfsf_edge": 0.0,
