@@ -702,6 +702,16 @@ def fetch_live_nba_injuries(
     return dict(out)
 
 
+def _has_synced_team_archive(team_profiles: dict) -> bool:
+    """判断球队是否已具备真实完赛 Box Score 轮换档案。
+
+    本季至今 0 出场（未在任何一场完赛 Box Score 登场 >0.5 分钟）的全程报销老伤或双向饮水机新秀，
+    天然不会出现在当季登场统计中；只要该队已有正常轮换档案且该 0 出场球员仍为确定缺阵(HARD_OUT)，
+    其持续缺阵属于已100%消化的存量常态，不应误标为『球员档案缺失』。
+    """
+    return len(team_profiles) >= 8 and any(getattr(p, "team_games_total", 0) >= 1 for p in team_profiles.values())
+
+
 def summarize_injury_coverage(health, profiles, injuries, away, home, audits) -> Tuple[str, str]:
     """缺少整队名单、球员档案或可核验的快讯时，保留已知伤情并明确标记缺口。"""
     gaps = []
@@ -713,7 +723,23 @@ def summarize_injury_coverage(health, profiles, injuries, away, home, audits) ->
         if team not in health.get("injury_teams", ()):
             gaps.append(side + "队名单")
         team_profiles = profiles.get(team, {})
-        if not team_profiles or any(item["name"].lower() not in team_profiles for item in injuries.get(team, ())):
+        has_archive = _has_synced_team_archive(team_profiles)
+        missing_active = False
+        for item in injuries.get(team, ()):
+            if item["name"].lower() in team_profiles:
+                continue
+            if not has_archive:
+                missing_active = True
+                break
+            bucket, _ = resolve_effective_injury_status(
+                str(item.get("status", "")),
+                str(item.get("type_abbr", "")),
+                str(item.get("short_comment", "")),
+            )
+            if bucket in ("GTD", "PROBABLE_RETURN"):
+                missing_active = True
+                break
+        if not team_profiles or missing_active:
             gaps.append(side + "队球员档案")
     if health.get("rotowire") != "ok":
         gaps.append("赛前快讯")

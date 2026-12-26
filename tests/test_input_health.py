@@ -121,6 +121,33 @@ class InjuryHealth(unittest.TestCase):
         self.assertIn("已知缺阵", text)
         self.assertIn("档案", text)
 
+    def test_zero_gp_season_long_out_does_not_degrade_synced_team(self):
+        synced_tor = {f"rot_{i}": SimpleNamespace(team_games_total=28) for i in range(9)}
+        synced_gs = {f"rot_{i}": SimpleNamespace(team_games_total=28) for i in range(9)}
+        profs = {"GS": synced_gs, "TOR": synced_tor}
+        # 本季0出场的全程报销老伤(Out)不应误判为缺球员档案
+        st_ok, txt_ok = injuries.summarize_injury_coverage(
+            self.info,
+            profs,
+            {"TOR": [{"name": "Preseason ACL Rookie", "status": "Out", "type_abbr": "O", "short_comment": ""}]},
+            "GS",
+            "TOR",
+            self.audits,
+        )
+        self.assertEqual(st_ok, "verified")
+        self.assertNotIn("伤停待核", txt_ok)
+        # 若本季0出场球员突然挂 Questionable/Probable 迎来赛季首秀，仍须提示档案待核
+        st_debut, txt_debut = injuries.summarize_injury_coverage(
+            self.info,
+            profs,
+            {"TOR": [{"name": "Debut Star", "status": "Questionable", "type_abbr": "Q", "short_comment": ""}]},
+            "GS",
+            "TOR",
+            self.audits,
+        )
+        self.assertEqual(st_debut, "unknown")
+        self.assertIn("主队球员档案", txt_debut)
+
 
 class RecentForm(unittest.TestCase):
     def test_home_and_away_results_only_current_season(self):
