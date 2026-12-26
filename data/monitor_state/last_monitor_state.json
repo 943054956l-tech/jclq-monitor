@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-26 11:40:00 CST",
+  "scan_time_cst": "2026-12-26 11:50:00 CST",
   "last_data_refresh_et": "2026-12-25",
   "jclq_source": "cpbao.com",
   "n_on_sale": 15,
@@ -44,11 +44,11 @@
         "pick_label": "黄蜂+5.5(客)",
         "line": -5.5,
         "sp": 1.7,
-        "curr_vs_ext": "竞彩 黄蜂+5.5(主-5.5)@1.70 vs 美盘 黄蜂+4.6(主-4.6)",
-        "current_edge_pts": 0.94,
+        "curr_vs_ext": "竞彩 黄蜂+5.5(主-5.5)@1.70 vs 美盘 黄蜂+4.5(主-4.5)",
+        "current_edge_pts": 0.98,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.06,
-        "progress_pct": 47,
+        "shortfall_pts": 1.02,
+        "progress_pct": 49,
         "us_target_line": -3.5,
         "jclq_target_line": -7.5,
         "trigger_us": "美盘看好客队走强至 黄蜂+3.5(主-3.5) 及更少受让",
@@ -392,8 +392,8 @@
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
       "jclq_total": 169.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_home_win_prob": null,
@@ -551,8 +551,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.03,
-          "ext_tot_per_hour": -0.09
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -753,10 +753,10 @@
       "moves_minutes": {
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_sp": 0.04,
+          "ext_sp_per_hour": 0.12,
+          "ext_tot": 0.03,
+          "ext_tot_per_hour": 0.09
         }
       },
       "official_id": null,
@@ -769,14 +769,14 @@
       "sf_home_sp": 1.29,
       "sf_away_sp": 2.48,
       "sfc_sp_map": {
-        "客胜1-5": 5.9,
+        "客胜1-5": 6.0,
         "客胜6-10": 6.2,
         "客胜11-15": 14.0,
-        "客胜16-20": 22.0,
-        "客胜21-25": 38.0,
-        "客胜26+": 40.0,
+        "客胜16-20": 20.0,
+        "客胜21-25": 34.0,
+        "客胜26+": 36.0,
         "主胜1-5": 4.3,
-        "主胜6-10": 3.7,
+        "主胜6-10": 3.8,
         "主胜11-15": 5.2,
         "主胜16-20": 7.6,
         "主胜21-25": 11.0,
@@ -795,15 +795,15 @@
       "jclq_total": 215.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -4.56,
+      "ext_fair_spread": -4.52,
       "ext_source": "MultiBook(6家共识)",
       "ext_home_win_prob": 0.6232,
       "ext_books_detail": "DK:-4.5/FD:-4.5/BR:-4.5/MGM:-4.5",
-      "ext_spread_move": -0.06,
-      "ext_fair_total": 214.89,
-      "ext_total_move": -0.34,
+      "ext_spread_move": -0.02,
+      "ext_fair_total": 214.92,
+      "ext_total_move": -0.31,
       "ext_n_books": 6,
-      "ext_book_std": 0.15,
+      "ext_book_std": 0.4,
       "ext_num_bets": 161,
       "sp_home_ticket_pct": 79.0,
       "sp_home_money_pct": 84.0,
@@ -811,8 +811,8 @@
       "tot_over_money_pct": 82.0,
       "blind_margin": 4.55,
       "blind_total": 215.01,
-      "best_unslashed_rfsf_edge": 0.94,
-      "best_unslashed_dxf_edge": 0.61,
+      "best_unslashed_rfsf_edge": 0.98,
+      "best_unslashed_dxf_edge": 0.58,
       "injury_summary": "客Δ-1.6(Coby White(Out, L8均25分, -1.1分),Moussa Diabate(Out, L8均24分, -0.4分),Grayson Allen(主力GTD盲窗, 若休-0.7分)) / 主Δ-0.5(Aaron Wiggins(Out, L8均17分, -0.5分))",
       "fund_summary": "11-18(Net-5.2,L8:6-2/+6.5) @ 18-11(Net+2.3,L8:5-3/+2.7)",
       "flash_news": [
@@ -828,15 +828,15 @@
         "主:CJ McCollum": "OLD_OUT(连休15场)",
         "主:Aaron Wiggins": "OUT(-0.5分)"
       },
-      "market_diagnosis": "温和错价 0.9 分，观察晚间美盘是否继续推大"
+      "market_diagnosis": "温和错价 1.0 分，观察晚间美盘是否继续推大"
     },
     "20261226-310": {
       "mk": "20261226-310",
       "moves_minutes": {
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.13,
-          "ext_sp_per_hour": 0.39,
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.12,
           "ext_tot": -0.03,
           "ext_tot_per_hour": -0.09
         }
@@ -885,7 +885,7 @@
       "ext_fair_total": 233.47,
       "ext_total_move": 0.24,
       "ext_n_books": 6,
-      "ext_book_std": 0.38,
+      "ext_book_std": 0.43,
       "ext_num_bets": 121,
       "sp_home_ticket_pct": 32.0,
       "sp_home_money_pct": 36.0,
@@ -917,8 +917,8 @@
       "moves_minutes": {
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.08,
-          "ext_sp_per_hour": 0.24,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -961,7 +961,7 @@
       "dxf_under_sp": 1.7,
       "ext_fair_spread": -2.38,
       "ext_source": "MultiBook(6家共识)",
-      "ext_home_win_prob": 0.5635,
+      "ext_home_win_prob": 0.5597,
       "ext_books_detail": "DK:-2.5/FD:-2.5/BR:-2.5/MGM:-2.5",
       "ext_spread_move": -0.08,
       "ext_fair_total": 225.39,
