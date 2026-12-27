@@ -1379,7 +1379,17 @@ def build_buy_trigger_watchlist(
                     continue
             else:
                 fav_blind_m = ((c_anc.mu_margin_blind or 0.0) if side == "home" else -(c_anc.mu_margin_blind or 0.0))
-                if fav_blind_m < 3.5:
+                req_fav_blind = (
+                    2.5
+                    if (
+                        c_anc.ext_n_books >= 4
+                        and c_anc.ext_fair_spread_home is not None
+                        and abs(c_anc.ext_fair_spread_home) >= 8.0
+                        and true_wp >= 0.75
+                    )
+                    else 3.5
+                )
+                if fav_blind_m < req_fav_blind:
                     continue
                 # V4.4.1 硬基本面底线：严禁将赛季胜率<42%的摆烂弱队（如8胜20负菜鸡互啄场次）选作低赔独赢稳胆搭子！
                 s_wr = c_anc.home_season_win_rate if side == "home" else c_anc.away_season_win_rate
@@ -2068,7 +2078,20 @@ def build_disjoint_parlay_portfolio(
         if lg.market == "RFSF":
             if my_gtd >= 3.2 and (lg.ext_edge_pts or 0.0) < 2.5:
                 continue
-            if (lg.ext_edge_pts or 0.0) >= 0.45 and (lg.blind_edge_pts is None or lg.blind_edge_pts >= -0.45) and lg.model_prob >= 0.50:
+            my_swr = c_obj.home_season_win_rate if is_home_side else c_obj.away_season_win_rate
+            if my_b2b and my_swr is not None and my_swr < 0.28 and my_st <= -2:
+                continue  # 拦截 <28% 胜率连败摆烂队背靠背伪浅差受让（除非已达 >=2.0 分硬错价 is_qual）
+            blind_ok = (
+                lg.blind_edge_pts is None
+                or lg.blind_edge_pts >= -0.45
+                or (
+                    lg.ext_n_books >= 4
+                    and lg.ext_book_std <= 0.45
+                    and (lg.ext_edge_pts or 0.0) >= 1.2
+                    and lg.blind_edge_pts >= -1.5
+                )
+            )
+            if (lg.ext_edge_pts or 0.0) >= 0.45 and blind_ok and lg.model_prob >= 0.50:
                 clean_legs.append(lg)
         elif lg.market == "SF":
             if my_gtd >= 1.5 or my_b2b or my_st <= -3:
