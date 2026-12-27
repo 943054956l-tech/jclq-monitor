@@ -2007,6 +2007,160 @@ def summarize_top_unique_pick(opt_res: Dict[str, object]) -> dict:
     }
 
 
+def _extract_team_window_stats(ctx: MatchMarketContext, is_home_side: bool) -> dict:
+    """从原始基本面字段与 fund_summary 精确提取单队赛季胜率、近8/10场胜率与连胜败（严禁自由发挥猜数字）。"""
+    swr = ctx.home_season_win_rate if is_home_side else ctx.away_season_win_rate
+    l_wr = ctx.home_l10_win_rate if is_home_side else ctx.away_l10_win_rate
+    streak = ctx.home_recent_streak if is_home_side else ctx.away_recent_streak
+    b2b = (
+        (ctx.home_b2b or "主" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
+        if is_home_side
+        else (ctx.away_b2b or "客" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
+    )
+    rec_txt = ""
+    l_net: Optional[float] = None
+    if ctx.fund_summary and "@" in ctx.fund_summary:
+        seg_a, seg_h = ctx.fund_summary.split("@", 1)
+        seg = (seg_h if is_home_side else seg_a).strip()
+        rec_txt = seg
+        m_rec = re.match(r"^(\d+)-(\d+)\b", seg)
+        if m_rec and swr is None:
+            w_c, l_c = int(m_rec.group(1)), int(m_rec.group(2))
+            if w_c + l_c >= 10:
+                swr = w_c / float(w_c + l_c)
+        m_l8 = re.search(r"L8:(\d+)-(\d+)/([+-]?\d+(?:\.\d+)?)", seg)
+        if m_l8:
+            lw, ll = int(m_l8.group(1)), int(m_l8.group(2))
+            if lw + ll > 0:
+                l_wr = lw / float(lw + ll)
+            l_net = float(m_l8.group(3))
+        else:
+            m_l10 = re.search(r"近(\d+)场(\d+)-(\d+)\([^)]*Net([+-]?\d+(?:\.\d+)?)", seg)
+            if m_l10:
+                lw, ll = int(m_l10.group(2)), int(m_l10.group(3))
+                if lw + ll > 0 and l_wr is None:
+                    l_wr = lw / float(lw + ll)
+                l_net = float(m_l10.group(4))
+    return {
+        "season_wr": swr,
+        "recent_wr": l_wr,
+        "recent_net": l_net,
+        "streak": streak,
+        "is_b2b": b2b,
+        "raw_text": rec_txt,
+    }
+
+
+def audit_leg_fundamentals_fact_checked(
+    ctx: MatchMarketContext,
+    lg: CandidateLeg,
+    is_anchor: bool = False,
+) -> dict:
+    """定单前强制自动基本面正反双审与反胡说核验器（100% 绑定原始库字段，正反双向实情直出）。
+
+    返回 `{"passed": bool, "veto_reason": str, "pros": List[str], "risks": List[str], "audit_line": str}`。
+    """
+    is_home_side = lg.pick_code in ("RFSF_HOME", "SF_HOME")
+    my = _extract_team_window_stats(ctx, is_home_side)
+    opp = _extract_team_window_stats(ctx, not is_home_side)
+    my_gtd = ctx.home_gtd_exposure_pts if is_home_side else ctx.away_gtd_exposure_pts
+    opp_fresh_loss = ctx.away_fresh_injury_loss_pts if is_home_side else ctx.home_fresh_injury_loss_pts
+    my_fresh_loss = ctx.home_fresh_injury_loss_pts if is_home_side else ctx.away_fresh_injury_loss_pts
+    is_qual = is_v31_qualified_leg(lg)
+
+    # ---------- 硬红牌自动否决（不待用户追问，定单前直接毙掉伪机会与确认偏误陷阱） ----------
+    if not is_qual:
+        # 红牌 1：赛季胜率 <30% 摆烂鱼腩背靠背（或近期胜率<=25%背靠背），如 6-24 主B2B 快船+9.5
+        if my["is_b2b"] and (
+            (my["season_wr"] is not None and my["season_wr"] < 0.30)
+            or (my["recent_wr"] is not None and my["recent_wr"] <= 0.25 and my["streak"] <= -1)
+        ):
+            return {
+                "passed": False,
+                "veto_reason": f"背靠背摆烂鱼腩红牌：我方B2B且胜率偏低({my['raw_text']})，拒绝浅差诱盘",
+                "pros": [],
+                "risks": [],
+                "audit_line": "",
+            }
+        # 红牌 2：深让分主推（让 >=7.5 分，如热火-8.5）顶着近期极度火热的受让对手（近8/10场胜率>=75%，如黄蜂L8 7-1）且盲测基本面严重反向背离 <= -3.0 分
+        my_line = (lg.line if is_home_side else -lg.line) if (lg.market == "RFSF" and lg.line is not None) else 0.0
+        if (
+            lg.market == "RFSF"
+            and my_line <= -7.5
+            and opp["recent_wr"] is not None
+            and opp["recent_wr"] >= 0.75
+            and lg.blind_edge_pts is not None
+            and lg.blind_edge_pts <= -3.0
+        ):
+            return {
+                "passed": False,
+                "veto_reason": (
+                    f"对手火热深让反向红牌：受让方近况火热({opp['raw_text']})且盲测反向背离 {lg.blind_edge_pts:+.1f} 分，拒绝强让深盘"
+                ),
+                "pros": [],
+                "risks": [],
+                "audit_line": "",
+            }
+        # 红牌 3：我方新增重伤净损 >= 3.5 分但盘口优势不足 1.5 分
+        if my_fresh_loss >= 3.5 and (lg.ext_edge_pts or 0.0) < 1.5 and not is_anchor:
+            return {
+                "passed": False,
+                "veto_reason": f"我方新增核心伤停重创(-{my_fresh_loss:.1f}分)且盘口补偿不足",
+                "pros": [],
+                "risks": [],
+                "audit_line": "",
+            }
+
+    # ---------- 正反双向事实卡片（100% 原始库数值，绝不报喜不报忧） ----------
+    pros: List[str] = []
+    risks: List[str] = []
+
+    if opp["is_b2b"] and not my["is_b2b"]:
+        pros.append("体能占优(对手背靠背/我方休整)")
+    elif my["is_b2b"] and not opp["is_b2b"]:
+        risks.append("我方背靠背连续作战")
+
+    if my["streak"] >= 2:
+        pros.append(f"我方{my['streak']}连胜")
+    elif my["streak"] <= -2:
+        risks.append(f"我方近期{abs(my['streak'])}连败")
+
+    if opp["streak"] <= -2:
+        pros.append(f"对手{abs(opp['streak'])}连败")
+    elif opp["streak"] >= 3:
+        risks.append(f"对手近期{opp['streak']}连胜")
+
+    if my["recent_net"] is not None and opp["recent_net"] is not None:
+        if my["recent_net"] - opp["recent_net"] >= 4.0:
+            pros.append(f"近期净胜分占优({my['recent_net']:+.1f} vs {opp['recent_net']:+.1f})")
+        elif my["recent_net"] - opp["recent_net"] <= -4.0:
+            risks.append(f"近期净胜分弱于对手({my['recent_net']:+.1f} vs {opp['recent_net']:+.1f})")
+
+    if opp_fresh_loss >= 1.5:
+        pros.append(f"对手新增主力缺阵净损-{opp_fresh_loss:.1f}分")
+    if my_fresh_loss >= 1.2:
+        risks.append(f"我方新增伤停净损-{my_fresh_loss:.1f}分")
+    if my_gtd >= 1.2:
+        risks.append(f"我方GTD待定敞口{my_gtd:.1f}分")
+
+    if lg.market == "RFSF" and lg.blind_edge_pts is not None:
+        if lg.blind_edge_pts >= 0.8:
+            pros.append(f"盲测同向支持({lg.blind_edge_pts:+.1f}分)")
+        elif lg.blind_edge_pts <= -0.8:
+            risks.append(f"盲测偏保守({lg.blind_edge_pts:+.1f}分，主要靠外盘共识驱动)")
+
+    pro_s = "、".join(pros[:3]) if pros else "外盘多庄公允共识同向支撑"
+    risk_s = "、".join(risks[:2]) if risks else "无显著逆风红牌"
+    audit_line = f"✅利好：{pro_s} ｜ ⚠️实情风险核查：{risk_s}"
+    return {
+        "passed": True,
+        "veto_reason": "",
+        "pros": pros,
+        "risks": risks,
+        "audit_line": audit_line,
+    }
+
+
 def build_disjoint_parlay_portfolio(
     contexts: List[MatchMarketContext],
     min_odds: float = 1.70,
@@ -2071,23 +2225,15 @@ def build_disjoint_parlay_portfolio(
 
         is_anc = (lg.code, lg.pick_code) in anchor_map
         is_qual = is_v31_qualified_leg(lg)
+        aud_res = audit_leg_fundamentals_fact_checked(c_obj, lg, is_anchor=is_anc)
+        if not aud_res["passed"]:
+            continue
         if is_anc or is_qual:
             clean_legs.append(lg)
             continue
 
         if lg.market == "RFSF":
             if my_gtd >= 3.2 and (lg.ext_edge_pts or 0.0) < 2.5:
-                continue
-            my_swr = c_obj.home_season_win_rate if is_home_side else c_obj.away_season_win_rate
-            if my_swr is None and c_obj.fund_summary and "@" in c_obj.fund_summary:
-                seg_a, seg_h = c_obj.fund_summary.split("@", 1)
-                seg_t = seg_h.strip() if is_home_side else seg_a.strip()
-                m_rec = re.match(r"^(\d+)-(\d+)\b", seg_t)
-                if m_rec and (int(m_rec.group(1)) + int(m_rec.group(2))) >= 10:
-                    my_swr = int(m_rec.group(1)) / float(int(m_rec.group(1)) + int(m_rec.group(2)))
-            my_l10_wr = c_obj.home_l10_win_rate if is_home_side else c_obj.away_l10_win_rate
-            # 硬性拦截：赛季胜率 <30% 的摆烂鱼腩在背靠背体能劣势下（或近8/10场胜率<=25%），无论上上场是否赢过球，严禁因1分浅差混入实票矩阵！
-            if my_b2b and ((my_swr is not None and my_swr < 0.30) or (my_l10_wr is not None and my_l10_wr <= 0.25 and my_st <= -1)):
                 continue
             blind_ok = (
                 lg.blind_edge_pts is None
@@ -2131,6 +2277,7 @@ def build_disjoint_parlay_portfolio(
                 notes.append(c_obj.fund_summary)
             if c_obj.injury_summary and c_obj.injury_summary not in ("-", "赛程正常"):
                 notes.append(c_obj.injury_summary[:68])
+        aud_info = audit_leg_fundamentals_fact_checked(c_obj, lg, is_anchor=(anc is not None)) if c_obj is not None else {"audit_line": ""}
         return {
             "code": lg.code,
             "league": lg.league,
@@ -2146,6 +2293,7 @@ def build_disjoint_parlay_portfolio(
             "is_anchor": anc is not None,
             "ext_vs_jclq": ext_vs,
             "fund_note": " ｜ ".join(notes[:2]) if notes else "基本面与外盘同向",
+            "audit_line": aud_info.get("audit_line", ""),
             "button_guide": format_leg_button_instruction(lg),
         }
 

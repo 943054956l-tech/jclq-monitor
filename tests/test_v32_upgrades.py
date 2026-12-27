@@ -1008,7 +1008,7 @@ def run_v32_tests() -> None:
     )
     assert len(pf_v46) == 3, f"6场优质大盘(4NBA+2ACB)应生成3张互不重叠2串1: {pf_v46}"
 
-    # 验证 6-24 摆烂鱼腩背靠背(即使 streak=-1 未达2连败)在 +1.0 分浅差下被硬性拦截，绝不混入第1张主力票！
+    # 验证 6-24 摆烂鱼腩背靠背(即使 streak=-1 未达2连败) 与 顶着对手L8 7-1火热强让深盘且盲测严重背离(热火-8.5) 均被定单前自动双审拦截！
     g_lac_trap = MatchMarketContext(
         code="周日325", league="NBA", away_team="76人", home_team="快船",
         tip_cst="12-28 11:00", cutoff_cst="12-27 22:36",
@@ -1019,10 +1019,26 @@ def run_v32_tests() -> None:
         fund_summary="20-11(Net-1.0,L8:2-6/-9.6) @ 6-24(Net-7.1,L8:1-7/-13.3)",
         single_allowed_markets={"SFC"}, data_verified=True,
     )
+    g_mia_trap = MatchMarketContext(
+        code="周日320", league="NBA", away_team="黄蜂", home_team="热火",
+        tip_cst="12-28 07:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=3.95, sf_home_sp=1.08, spread_home=-8.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=-9.78, ext_spread_move=0.17, ext_home_win_prob=0.785,
+        ext_n_books=5, ext_book_std=0.30,
+        mu_margin_blind=4.72, mu_margin_cal=8.9, b2b_tag="客B2B", away_b2b=True, away_recent_streak=3, home_recent_streak=-2,
+        fund_summary="12-18(Net-4.8,L8:7-1/+8.6) @ 20-11(Net+0.4,L8:5-3/-4.5)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
     pf_no_lac = build_disjoint_parlay_portfolio(
-        [g_lac_trap, g_nyk, g_den, g_min, g_cle, g_rma, g_mur], min_odds=1.70, max_tickets=3, exclude_dxf=True
+        [g_lac_trap, g_mia_trap, g_nyk, g_den, g_min, g_cle, g_rma, g_mur], min_odds=1.70, max_tickets=3, exclude_dxf=True
     )
     assert all(lg["code"] != "周日325" for tk in pf_no_lac for lg in tk["legs"]), f"6胜24负背靠背快船必须被硬性剔除: {pf_no_lac}"
+    assert all(not (lg["code"] == "周日320" and lg["market"] == "RFSF") for tk in pf_no_lac for lg in tk["legs"]), (
+        f"对手L8 7-1且盲测背离-3.78分的热火-8.5深让盘必须被双审拦截: {pf_no_lac}"
+    )
+    assert all("利好：" in lg.get("audit_line", "") and "实情风险核查：" in lg.get("audit_line", "") for tk in pf_no_lac for lg in tk["legs"])
+    # 验证伤停摘要明确区分『季均X.X分』(得分)与『L8均XX分钟』(出场时间)，杜绝人工复核把分钟当得分胡说！
+    assert any("季均21.0分/L8均34分钟" in s for s in aud_orl.fresh_outs), f"伤停文本必须区分得分与分钟: {aud_orl.fresh_outs}"
     seen_pf_codes = [lg["code"] for tk in pf_v46 for lg in tk["legs"]]
     assert len(seen_pf_codes) == 6 and len(set(seen_pf_codes)) == 6, f"跨单场次必须100%零重叠: {seen_pf_codes}"
     assert all(tk["effective_odds"] >= 1.70 and all(lg["market"] != "DXF" for lg in tk["legs"]) for tk in pf_v46)

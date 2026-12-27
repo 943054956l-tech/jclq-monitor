@@ -964,6 +964,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                     f"    - [{lg_d['league']}] {lg_d['code']} {lg_d['matchup']} → {lg_d['market']} {lg_d['pick_label']} @{lg_d['sp']:.2f} "
                     f"(单腿胜率 {lg_d['prob']*100:.1f}% ｜ {lg_d['ext_vs_jclq']} ｜ {lg_d['fund_note']})"
                 )
+                if lg_d.get("audit_line"):
+                    txt_lines.append(f"      🔍 自动双审：{lg_d['audit_line']}")
             txt_lines.append(
                 f"    {tk['punch_guide']} ｜ 买50元奖金={tk['payout_50']:.2f}元 / 买100元奖金={tk['payout_100']:.2f}元"
             )
@@ -1181,8 +1183,14 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                 f"<b>{html.escape(lg_d['code'])} {html.escape(lg_d['matchup'])}</b> → "
                 f"<span style='color:#b91c1c;font-weight:bold;'>{html.escape(lg_d['market'])} {html.escape(lg_d['pick_label'])} @ {lg_d['sp']:.2f}</span> "
                 f"（预计胜率 <b>{lg_d['prob']*100:.1f}%</b> ｜ {html.escape(lg_d['ext_vs_jclq'])}）"
-                f"<br><span style='font-size:12px;color:#4b5563;'>基本面/排雷：{html.escape(lg_d['fund_note'])}</span>"
-                f"</li>"
+                f"<br><span style='font-size:12px;color:#4b5563;'>原始战绩/伤停：{html.escape(lg_d['fund_note'])}</span>"
+                + (
+                    f"<br><span style='font-size:11.5px;color:#065f46;background:#ecfdf5;padding:1px 5px;border-radius:3px;'>"
+                    f"🔍 定单前正反双审：{html.escape(str(lg_d['audit_line']))}</span>"
+                    if lg_d.get("audit_line")
+                    else ""
+                )
+                + f"</li>"
                 for lg_d in tk["legs"]
             )
             cards_html.append(

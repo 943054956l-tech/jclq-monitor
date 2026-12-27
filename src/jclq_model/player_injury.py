@@ -883,7 +883,10 @@ def audit_team_injuries(
                     pos_fresh_loss_sum[pos_grp] += loss_pts
                 sort_key = max(loss_pts, star_priority)
                 ranked_fresh_outs.append(
-                    (sort_key, f"{prof.name}({eff_label}, L8均{prof.l8_mpg:.0f}分, -{loss_pts:.1f}分)")
+                    (
+                        sort_key,
+                        f"{prof.name}({eff_label}, 季均{prof.ppg_season:.1f}分/L8均{prof.l8_mpg:.0f}分钟, 净损-{loss_pts:.1f}分)",
+                    )
                 )
                 ranked_core_map.append((sort_key, prof.name, f"OUT(-{loss_pts:.1f}分)"))
         elif bucket == "GTD":
