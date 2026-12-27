@@ -112,9 +112,11 @@ def verify_and_render_facts(target_codes: List[str] | None = None, fetch_live_in
             f"- {_format_explicit_spread(away_cn, home_cn, m.get('jclq_spread'), '竞彩让分')} "
             f"[让分客胜SP={m.get('rfsf_away_sp')} / 让分主胜SP={m.get('rfsf_home_sp')}]"
         )
+        ext_lbl = f"外盘公允让分({m.get('ext_n_books', 0)}家/{m.get('ext_sp_source')})"
+        wp_lbl = f"{m['ext_home_win_prob']*100:.1f}%" if m.get("ext_home_win_prob") is not None else "暂缺"
         out_lines.append(
-            f"- {_format_explicit_spread(away_cn, home_cn, m.get('ext_fair_spread'), f'外盘公允让分({m.get(\"ext_n_books\", 0)}家/{m.get(\"ext_sp_source\")})')} "
-            f"| 外盘主队去水胜率={f'{m[\"ext_home_win_prob\"]*100:.1f}%' if m.get('ext_home_win_prob') is not None else '暂缺'}"
+            f"- {_format_explicit_spread(away_cn, home_cn, m.get('ext_fair_spread'), ext_lbl)} "
+            f"| 外盘主队去水胜率={wp_lbl}"
         )
         bm = m.get("blind_margin")
         if bm is not None:
