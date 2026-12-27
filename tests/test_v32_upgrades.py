@@ -1038,7 +1038,7 @@ def run_v32_tests() -> None:
     )
     assert all("利好：" in lg.get("audit_line", "") and "实情风险核查：" in lg.get("audit_line", "") for tk in pf_no_lac for lg in tk["legs"])
     # 验证伤停摘要明确区分『季均X.X分』(得分)与『L8均XX分钟』(出场时间)，杜绝人工复核把分钟当得分胡说！
-    assert any("季均21.0分/L8均34分钟" in s for s in aud_orl.fresh_outs), f"伤停文本必须区分得分与分钟: {aud_orl.fresh_outs}"
+    assert any("季均21.0分/L8均34分钟" in s for s in aud_fresh.fresh_outs), f"伤停文本必须区分得分与分钟: {aud_fresh.fresh_outs}"
     seen_pf_codes = [lg["code"] for tk in pf_v46 for lg in tk["legs"]]
     assert len(seen_pf_codes) == 6 and len(set(seen_pf_codes)) == 6, f"跨单场次必须100%零重叠: {seen_pf_codes}"
     assert all(tk["effective_odds"] >= 1.70 and all(lg["market"] != "DXF" for lg in tk["legs"]) for tk in pf_v46)
