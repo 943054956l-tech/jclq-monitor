@@ -669,19 +669,73 @@
       "batch": "2",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "13:40:00",
+      "on_sale": 24,
+      "coverage": {
+        "official": 0,
+        "external_spread": 24,
+        "non_nba": 12,
+        "non_nba_spread": 12,
+        "non_nba_total": 12,
+        "non_nba_moneyline": 12,
+        "non_nba_form": 12
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 6,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 24,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "injury_unknown": 2,
+        "nba_games": 12,
+        "dxvs": {
+          "index": 24,
+          "quoted": 24,
+          "conflicts": 1,
+          "single_agree": 24,
+          "single_disagree": 0,
+          "handicap": 12,
+          "goals": 12,
+          "europe": 12,
+          "analysis": 12,
+          "issues": {}
+        }
+      },
+      "gaps": [
+        "official",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "52058649591",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "2",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "13:30:00",
-    "on_sale": 25,
+    "time_cst": "13:40:00",
+    "on_sale": 24,
     "coverage": {
       "official": 0,
-      "external_spread": 25,
-      "non_nba": 13,
-      "non_nba_spread": 13,
-      "non_nba_total": 13,
-      "non_nba_moneyline": 13,
-      "non_nba_form": 13
+      "external_spread": 24,
+      "non_nba": 12,
+      "non_nba_spread": 12,
+      "non_nba_total": 12,
+      "non_nba_moneyline": 12,
+      "non_nba_form": 12
     },
     "status": "degraded",
     "source_health": {
@@ -694,21 +748,21 @@
         "uniform": 567
       },
       "official": "unavailable",
-      "domestic_games": 25,
+      "domestic_games": 24,
       "espn_injuries": "ok",
       "rotowire": "ok",
       "injury_unknown": 2,
       "nba_games": 12,
       "dxvs": {
-        "index": 25,
-        "quoted": 25,
+        "index": 24,
+        "quoted": 24,
         "conflicts": 1,
-        "single_agree": 25,
+        "single_agree": 24,
         "single_disagree": 0,
-        "handicap": 13,
-        "goals": 13,
-        "europe": 13,
-        "analysis": 13,
+        "handicap": 12,
+        "goals": 12,
+        "europe": 12,
+        "analysis": 12,
         "issues": {}
       }
     },
