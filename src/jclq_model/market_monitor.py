@@ -927,7 +927,7 @@ def _odds_transport(url):
 def fetch_500_euro_asian_consensus(
     target_codes: Set[str],
     fetch_fundamentals_meta: Optional[Dict[str, dict]] = None,
-    polite_delay_sec: float = 0.25,
+    polite_delay_sec: float = 0.35,
 ) -> Dict[str, dict]:
     """V4.0 抓取 500.com 欧亚主流庄家（皇冠 / Bet365 / 澳门 / 威廉 / 立博 / 伟德 / 易胜博）实时去水共识盘与非 NBA 真实战绩排雷数据。
 
@@ -946,9 +946,10 @@ def fetch_500_euro_asian_consensus(
     issues = Counter()
     denied = set()
     use_fetch = False
+    retry_429_budget = 2
 
     def read(url, role):
-        nonlocal use_fetch
+        nonlocal use_fetch, retry_429_budget
         domain = "odds" if url.startswith(WUBAI_LQ_ODDS_BASE) else "index"
         if domain in denied:
             return ""
@@ -964,6 +965,10 @@ def fetch_500_euro_asian_consensus(
                     use_fetch = True
                     issues["connection/fetch"] += 1
                     resp = _odds_transport(url)
+            if resp.status_code == 429 and retry_429_budget > 0 and not use_fetch:
+                retry_429_budget -= 1
+                time.sleep(1.8)
+                resp = sess.get(url, timeout=(3, 5), allow_redirects=False)
             if resp.status_code in (401, 403, 429, 567):
                 denied.add(domain)
             return _html_500(resp)
@@ -1001,7 +1006,7 @@ def fetch_500_euro_asian_consensus(
         ext_wp: Optional[float] = None
         n_wp_books = 0
 
-        for page_type in ("rangfen", "zongfen", "ouzhi"):
+        for page_type in ("rangfen", "ouzhi", "zongfen"):
             if "odds" in denied:
                 break
             if polite_delay_sec > 0:

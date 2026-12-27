@@ -1432,7 +1432,7 @@ def build_buy_trigger_watchlist(
             )
 
     anchor_ranked.sort(key=lambda x: x[0], reverse=True)
-    safe_ml_anchors = [a for _, a in anchor_ranked[:3]]
+    safe_ml_anchors = [a for _, a in anchor_ranked[:6]]
 
     # 当存在【一缺一】满格达标主腿（含虽开单关但被体彩砍水至<1.70无法直出单关的强错价腿）时，自动生成『B预案：核心错价主腿 × 硬基本面独赢稳胆 (>=1.70x)』
     plan_b_anchor_pairs: List[dict] = []
@@ -1995,3 +1995,290 @@ def summarize_top_unique_pick(opt_res: Dict[str, object]) -> dict:
         "punch_guide": "",
         "has_dxf": False,
     }
+
+
+def build_disjoint_parlay_portfolio(
+    contexts: List[MatchMarketContext],
+    min_odds: float = 1.70,
+    max_parlay_odds: float = 4.50,
+    max_tickets: int = 3,
+    exclude_dxf: bool = True,
+) -> List[dict]:
+    """V4.6 大盘日多单互不重叠 2串1 出票矩阵生成器（NBA 主战场 + 欧亚小联赛全覆盖）。
+
+    核心纪律：
+    1. 实战默认 `exclude_dxf=True`（100% 纯胜负 SF + 让分胜负 RFSF，彻底剔除大小分高方差噪音）；
+    2. 跨单 100% 场次物理隔离（`used_codes` 互不重叠）：任一冷门绝不连坐两张实票；
+    3. 小联赛不物理隔离：当在售同时含已核验 NBA 与已核验非 NBA（西篮甲/德篮甲/欧篮联/澳篮联）场次时，
+       自动分配『方案一 · NBA 主力首推』+『方案二 · 欧亚小联赛精选』+『方案三 · 大盘日独立分散第二单』；
+    4. 防卡盘优先：优先锁定『双达标正式单』、『B预案（满格错价×零B2B独赢稳胆）』、『正向错价让分主腿×零B2B独赢稳胆』或『双零B2B硬基本面独赢稳胆』。
+    """
+    if max_tickets <= 0 or not contexts:
+        return []
+
+    verified_ctx = [c for c in contexts if c.data_verified]
+    if len(verified_ctx) < 1:
+        return []
+
+    ctx_by_code: Dict[str, MatchMarketContext] = {c.code: c for c in verified_ctx}
+    all_legs: List[CandidateLeg] = []
+    for c in verified_ctx:
+        all_legs.extend(evaluate_match_legs(c))
+    if exclude_dxf:
+        all_legs = [g for g in all_legs if g.market != "DXF"]
+
+    wl_all = build_buy_trigger_watchlist(
+        contexts=verified_ctx,
+        min_odds=min_odds,
+        nba_only=False,
+        max_watch_items=8,
+        precomputed_legs=all_legs,
+        exclude_dxf=exclude_dxf,
+    )
+    anchor_map: Dict[Tuple[str, str], dict] = {
+        (str(a["code"]), str(a["pick_code"])): a
+        for a in (wl_all.get("safe_ml_anchors") or [])
+        if isinstance(a, dict) and "code" in a and "pick_code" in a
+    }
+
+    clean_legs: List[CandidateLeg] = []
+    for lg in all_legs:
+        if lg.is_vetoed or lg.sp > 3.20 or lg.model_prob < 0.42:
+            continue
+        if lg.edge_tag in ("DIVERGE", "UNVERIFIED", "FLAT_SP_TRAP", "FALLING_KNIFE"):
+            continue
+        c_obj = ctx_by_code.get(lg.code)
+        if c_obj is None:
+            continue
+        is_home_side = lg.pick_code in ("RFSF_HOME", "SF_HOME")
+        my_gtd = c_obj.home_gtd_exposure_pts if is_home_side else c_obj.away_gtd_exposure_pts
+        my_b2b = (
+            (c_obj.home_b2b or "主" in c_obj.b2b_tag or "双B2B" in c_obj.b2b_tag)
+            if is_home_side
+            else (c_obj.away_b2b or "客" in c_obj.b2b_tag or "双B2B" in c_obj.b2b_tag)
+        )
+        my_st = c_obj.home_recent_streak if is_home_side else c_obj.away_recent_streak
+
+        is_anc = (lg.code, lg.pick_code) in anchor_map
+        is_qual = is_v31_qualified_leg(lg)
+        if is_anc or is_qual:
+            clean_legs.append(lg)
+            continue
+
+        if lg.market == "RFSF":
+            if my_gtd >= 3.2 and (lg.ext_edge_pts or 0.0) < 2.5:
+                continue
+            if (lg.ext_edge_pts or 0.0) >= 0.45 and (lg.blind_edge_pts is None or lg.blind_edge_pts >= -0.45) and lg.model_prob >= 0.50:
+                clean_legs.append(lg)
+        elif lg.market == "SF":
+            if my_gtd >= 1.5 or my_b2b or my_st <= -3:
+                continue
+            if lg.model_prob >= 0.58 and (lg.blind_edge_pts is None or lg.blind_edge_pts >= 2.0):
+                clean_legs.append(lg)
+
+    def _describe_leg(lg: CandidateLeg) -> dict:
+        c_obj = ctx_by_code.get(lg.code)
+        anc = anchor_map.get((lg.code, lg.pick_code))
+        if lg.market == "RFSF" and c_obj is not None and c_obj.ext_fair_spread_home is not None:
+            ext_vs = f"竞彩主让 {c_obj.spread_home:+.1f} vs 外盘{c_obj.ext_n_books}庄 {c_obj.ext_fair_spread_home:+.2f}（正向优 {lg.ext_edge_pts or 0.0:+.2f} 分）"
+        elif c_obj is not None and c_obj.ext_home_win_prob is not None:
+            side_wp = c_obj.ext_home_win_prob if lg.pick_code == "SF_HOME" else (1.0 - c_obj.ext_home_win_prob)
+            sp_ref = f"，外盘让分 {c_obj.ext_fair_spread_home:+.2f}" if c_obj.ext_fair_spread_home is not None else ""
+            ext_vs = f"外盘去水胜率 {side_wp*100:.1f}%{sp_ref}"
+        elif c_obj is not None and c_obj.ext_fair_spread_home is not None:
+            ext_vs = f"外盘{c_obj.ext_n_books}庄公允主让 {c_obj.ext_fair_spread_home:+.2f}"
+        else:
+            ext_vs = "已核验外盘共识"
+
+        notes: List[str] = []
+        if anc and anc.get("reason"):
+            notes.append(str(anc["reason"]))
+        elif c_obj is not None:
+            if c_obj.b2b_tag:
+                notes.append(f"赛程:{c_obj.b2b_tag}")
+            if c_obj.fund_summary:
+                notes.append(c_obj.fund_summary)
+            if c_obj.injury_summary and c_obj.injury_summary not in ("-", "赛程正常"):
+                notes.append(c_obj.injury_summary[:68])
+        return {
+            "code": lg.code,
+            "league": lg.league,
+            "matchup": lg.matchup,
+            "market": lg.market,
+            "pick_code": lg.pick_code,
+            "pick_label": lg.pick_label,
+            "line": lg.line,
+            "sp": round(float(lg.sp), 2),
+            "prob": round(float(anc["true_win_prob"]) if anc else float(lg.model_prob), 4),
+            "ext_edge": round(float(lg.ext_edge_pts), 2) if lg.ext_edge_pts is not None else None,
+            "is_qualified": is_v31_qualified_leg(lg),
+            "is_anchor": anc is not None,
+            "ext_vs_jclq": ext_vs,
+            "fund_note": " ｜ ".join(notes[:2]) if notes else "基本面与外盘同向",
+            "button_guide": format_leg_button_instruction(lg),
+        }
+
+    # 构建所有合规二串一候选对并打分（保留联赛中立质量分用于小联赛专席，避免 -0.035 非NBA惩罚压制西篮/德篮强胆）
+    pair_pool: List[dict] = []
+    for l1, l2 in combinations(clean_legs, 2):
+        if l1.code == l2.code:
+            continue
+        comb_sp = round(float(l1.sp) * float(l2.sp), 4)
+        if comb_sp < min_odds - 1e-9 or comb_sp > max_parlay_odds:
+            continue
+        p1 = float(anchor_map[(l1.code, l1.pick_code)]["true_win_prob"]) if (l1.code, l1.pick_code) in anchor_map else float(l1.model_prob)
+        p2 = float(anchor_map[(l2.code, l2.pick_code)]["true_win_prob"]) if (l2.code, l2.pick_code) in anchor_map else float(l2.model_prob)
+        jp = p1 * p2
+        if jp < 0.34:
+            continue
+        jev = jp * comb_sp - 1.0
+        q1, q2 = is_v31_qualified_leg(l1), is_v31_qualified_leg(l2)
+        a1, a2 = (l1.code, l1.pick_code) in anchor_map, (l2.code, l2.pick_code) in anchor_map
+
+        if q1 and q2 and jev >= -0.085:
+            channel = "A级·双达标正式单"
+            tier = "A" if jev >= 0.01 else "B"
+            stake = 1.00 if tier == "A" else 0.50
+            struct_bonus = 0.36
+        elif (q1 and a2) or (q2 and a1):
+            channel = "B预案·满格错价×独赢稳胆"
+            tier = "B"
+            stake = 0.50
+            struct_bonus = 0.28
+        elif (a1 and l2.market == "RFSF" and (l2.ext_edge_pts or 0.0) >= 0.55) or (
+            a2 and l1.market == "RFSF" and (l1.ext_edge_pts or 0.0) >= 0.55
+        ):
+            main_lg = l2 if a1 else l1
+            channel = "出票点优选·让分错价×独赢稳胆"
+            tier = "C"
+            stake = 0.25
+            struct_bonus = 0.17 + 0.03 * min(2.5, float(main_lg.ext_edge_pts or 0.0))
+        elif a1 and a2:
+            channel = "出票点优选·双硬基本面独赢稳胆"
+            tier = "C"
+            stake = 0.25
+            struct_bonus = 0.16 + 0.18 * jp
+        else:
+            channel = "出票点备选·正向双让分组合"
+            tier = "C"
+            stake = 0.25
+            struct_bonus = 0.04
+
+        # 联赛中立净分（消除 _resonance_bonus 对非NBA的 -0.035 偏置，方便小联赛内部公平PK）
+        rb1 = _resonance_bonus(l1) + (0.035 if l1.league != "NBA" else 0.0)
+        rb2 = _resonance_bonus(l2) + (0.035 if l2.league != "NBA" else 0.0)
+        neutral_score = jev + 0.70 * (rb1 + rb2) + 0.18 * min(jp, 0.60) + struct_bonus
+        nba_count = int(l1.league == "NBA") + int(l2.league == "NBA")
+        nba_first_score = neutral_score + 0.03 * nba_count
+
+        ordered = sorted(
+            [l1, l2],
+            key=lambda g: (1 if is_v31_qualified_leg(g) else 0, 1 if g.market == "RFSF" else 0, g.ev),
+            reverse=True,
+        )
+        tkt_obj = RecommendedTicket(
+            mode="PARLAY_2X1",
+            effective_odds=comb_sp,
+            joint_prob=round(jp, 5),
+            ev=round(jev, 5),
+            kelly_quarter=round(min(0.50, max(0.0, 0.25 * jev / max(comb_sp - 1.0, 0.1))), 4),
+            tier=tier,
+            stake_units=stake,
+            legs=ordered,
+            clv_redline=_build_clv_redline(ordered),
+            rationale=f"{channel} | 联合赔率{comb_sp:.2f}x | 联合胜率{jp*100:.1f}%",
+        )
+        pair_pool.append(
+            {
+                "codes": {ordered[0].code, ordered[1].code},
+                "nba_count": nba_count,
+                "neutral_score": neutral_score,
+                "nba_first_score": nba_first_score,
+                "channel": channel,
+                "tier": tier,
+                "stake_units": stake,
+                "effective_odds": comb_sp,
+                "joint_prob": round(jp, 4),
+                "ev": round(jev, 4),
+                "payout_50": round(50.0 * comb_sp, 2),
+                "payout_100": round(100.0 * comb_sp, 2),
+                "punch_guide": format_ticket_punch_guide(tkt_obj),
+                "clv_redline": tkt_obj.clv_redline,
+                "legs": [_describe_leg(ordered[0]), _describe_leg(ordered[1])],
+            }
+        )
+
+    if not pair_pool:
+        return []
+
+    n_nba_ctx = sum(1 for c in verified_ctx if c.league == "NBA")
+    n_non_nba_ctx = sum(1 for c in verified_ctx if c.league != "NBA")
+    has_nba = n_nba_ctx > 0
+    has_non_nba = n_non_nba_ctx > 0
+    used_codes: Set[str] = set()
+    selected: List[dict] = []
+
+    def _pick_best(predicate, score_key: str, slot_title: str) -> bool:
+        cands = [p for p in pair_pool if not (p["codes"] & used_codes) and predicate(p)]
+        if not cands:
+            return False
+        cands.sort(key=lambda x: x[score_key], reverse=True)
+        chosen = dict(cands[0])
+        chosen.pop("codes", None)
+        chosen.pop("neutral_score", None)
+        chosen.pop("nba_first_score", None)
+        chosen["slot_index"] = len(selected) + 1
+        chosen["slot_title"] = slot_title
+        used_codes.update(cands[0]["codes"])
+        selected.append(chosen)
+        return True
+
+    # 第 1 单：当 NBA 与小联赛各自均有 >=2 场时，优先选纯 NBA 组合（除非跨联赛出现了 A级双达标 / B预案满格票），为第 2 单保留完整欧亚小联赛专席！
+    if n_nba_ctx >= 2 and n_non_nba_ctx >= 2:
+        has_top_cross = any(
+            p["nba_count"] == 1 and p["channel"].startswith(("A级", "B预案"))
+            for p in pair_pool
+        )
+        picked_1 = False
+        if not has_top_cross:
+            picked_1 = _pick_best(lambda p: p["nba_count"] == 2, "nba_first_score", "方案一 · NBA主战场头号主推 2串1")
+        if not picked_1:
+            picked_1 = _pick_best(lambda p: p["nba_count"] >= 1, "nba_first_score", "方案一 · NBA主战场头号主推 2串1")
+        if not picked_1:
+            _pick_best(lambda _p: True, "neutral_score", "方案一 · 全盘头号主推 2串1")
+    elif has_nba:
+        picked_1 = _pick_best(lambda p: p["nba_count"] >= 1, "nba_first_score", "方案一 · NBA主战场头号主推 2串1")
+        if not picked_1:
+            _pick_best(lambda _p: True, "neutral_score", "方案一 · 全盘头号主推 2串1")
+    else:
+        _pick_best(lambda _p: True, "neutral_score", "方案一 · 欧亚主战场头号主推 2串1")
+
+    # 第 2 单：若有已核验非 NBA 小联赛且第 1 单未全占小联赛，专设『欧亚小联赛精选 2串1』（绝不物理隔离小联赛！）
+    if len(selected) < max_tickets and has_non_nba:
+        picked_non_nba = _pick_best(
+            lambda p: p["nba_count"] == 0,
+            "neutral_score",
+            "方案二 · 欧亚小联赛精选 2串1（西篮/德篮/欧篮/澳篮）",
+        )
+        if not picked_non_nba:
+            _pick_best(
+                lambda p: p["nba_count"] <= 1,
+                "neutral_score",
+                "方案二 · 跨联赛独立精选 2串1",
+            )
+
+    # 其余席位（如大盘日第 3 单，或纯单联赛第 2 单）：在剩余零重叠场次中按综合得分择优补足
+    while len(selected) < max_tickets:
+        if len(verified_ctx) < 2 * (len(selected) + 1):
+            break
+        # 仅在大盘日（已核验 >= 6 场）或仍存在高把握防卡盘组合时生成第 3 单，拒绝垃圾凑数
+        min_jp_floor = 0.38 if len(selected) >= 2 else 0.35
+        ok = _pick_best(
+            lambda p, fl=min_jp_floor: p["joint_prob"] >= fl,
+            "nba_first_score" if has_nba else "neutral_score",
+            f"方案{'二三四'[min(len(selected)-1, 2)]} · 大盘日独立分散 2串1（与前单0重叠）",
+        )
+        if not ok:
+            break
+
+    return selected

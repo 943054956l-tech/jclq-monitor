@@ -22,7 +22,9 @@ def window(now: datetime):
 
 def final_due(now: datetime, previous: dict | None) -> bool:
     _, digest, close = window(now)
-    return digest <= now < close and (previous or {}).get("last_final_digest_date") != now.date().isoformat()
+    # 周末主档 22:36 停售（部分德篮/西篮 21:35 停售），黄金出票定时邮件提前至 21:20 准点推送；工作日维持 21:10（21:36 停售前 26 分钟）。
+    ticket_open = now.replace(hour=21, minute=20, second=0, microsecond=0) if now.weekday() >= 5 else digest
+    return ticket_open <= now < close and (previous or {}).get("last_final_digest_date") != now.date().isoformat()
 
 
 def next_scan(now: datetime, regular: int = 600, sprint: int = 180) -> datetime:

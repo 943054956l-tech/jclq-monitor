@@ -34,7 +34,12 @@ ALIASES = {
 LEAGUES = {"德篮甲": "BBL", "德篮联": "BBL", "西篮甲": "ACB", "西篮联": "ACB",
            "澳篮甲": "NBL", "澳篮联": "NBL", "欧篮联": "EuroLeague", "欧篮冠": "EuroLeague",
            "美职篮": "NBA", "美职女篮": "WNBA"}
-MARKETS = {"handicap": "fair_sp_now", "goals": "fair_tot_now", "europe": "ext_h_wp", "analysis": "fundamentals"}
+MARKETS = {"handicap": "fair_sp_now", "europe": "ext_h_wp", "goals": "fair_tot_now", "analysis": "fundamentals"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    "Referer": ROOT + "/preview/basketball",
+}
 _FORM_CACHE = {}
 
 
@@ -184,13 +189,14 @@ def supplement(rows, primary, targets, health, *, budget=125):
     checks, issues = {}, Counter()
     stop = Event()
     start = time.monotonic()
-    next_request = start + 1.8
+    next_request = start + 2.5
     def record(exc):
         reason = str(exc) if re.fullmatch(r"HTTP_\d+|stale (?:response|index)|fixture identity|column order", str(exc)) else type(exc).__name__
         issues[reason] += 1
 
     try:
         with requests.Session() as session:
+            session.headers.update(HEADERS)
             index = index_page(read_page(session, "/preview/basketball", stop), datetime.now(CST))
     except Exception as exc:
         record(exc)
@@ -222,8 +228,9 @@ def supplement(rows, primary, targets, health, *, budget=125):
     for key, (ts, _) in list(_FORM_CACHE.items()):
         if start - ts >= 1800:
             del _FORM_CACHE[key]
-    # 同站串行访问。先覆盖所有让分，再分批补总分、独赢和低频战绩。
+    # 同站串行访问。先覆盖所有让分与欧指独赢，再分批补总分和低频战绩。
     with requests.Session() as session:
+        session.headers.update(HEADERS)
         for tab in MARKETS:
             for code, game, row, needed in plans:
                 if tab not in needed:
@@ -237,7 +244,7 @@ def supplement(rows, primary, targets, health, *, budget=125):
                     pause = next_request - time.monotonic()
                     if pause > 0:
                         time.sleep(pause)
-                    next_request = time.monotonic() + 1.8
+                    next_request = time.monotonic() + 2.5
                     try:
                         soup = read_page(session, f"/basketball/match/{game['id']}?tab={tab}", stop)
                         update = parse_detail(soup, game, tab, row, datetime.now(CST))

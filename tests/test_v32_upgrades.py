@@ -24,6 +24,7 @@ from jclq_model.player_injury import (
 from jclq_model.ticket_optimizer import (
     MatchMarketContext,
     build_buy_trigger_watchlist,
+    build_disjoint_parlay_portfolio,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
     summarize_top_unique_pick,
@@ -939,7 +940,92 @@ def run_v32_tests() -> None:
     sum_1222 = summarize_top_unique_pick(res_1222_mb)
     assert sum_1222["channel"] == "B预案(错价主腿×独赢稳胆)"
 
-    print("V4.5.2 ALL UPGRADE & DUAL-TRACK + PLAN_B_LOCK + MUST_BET ANTI-HOOK UNIT TESTS: PASS!")
+    # 9K. V4.6 大盘日多单互不重叠 2串1 出票矩阵 + 欧亚小联赛不物理隔离 + 周末 21:20 黄金出票点邮件推送验证
+    g_nyk = MatchMarketContext(
+        code="周日319", league="NBA", away_team="篮网", home_team="尼克斯",
+        tip_cst="12-28 07:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=5.10, sf_home_sp=1.06, spread_home=-9.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-11.27, ext_spread_move=-0.8, ext_home_win_prob=0.83,
+        ext_n_books=6, ext_book_std=0.25,
+        mu_margin_blind=11.0, mu_margin_cal=11.2, b2b_tag="客B2B", away_b2b=True,
+        fund_summary="11-20(Net-4.2,L8:2-6/-5.8) @ 21-10(Net+6.5,L8:6-2/+7.1)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    g_den = MatchMarketContext(
+        code="周日323", league="NBA", away_team="步行者", home_team="掘金",
+        tip_cst="12-28 09:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=3.75, sf_home_sp=1.12, spread_home=-8.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-9.91, ext_spread_move=-0.6, ext_home_win_prob=0.79,
+        ext_n_books=6, ext_book_std=0.30,
+        mu_margin_blind=9.8, mu_margin_cal=9.9, b2b_tag="客B2B", away_b2b=True,
+        fund_summary="14-18(Net-1.8,L8:3-5/-2.4) @ 19-11(Net+4.8,L8:6-2/+6.2)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    g_min = MatchMarketContext(
+        code="周日324", league="NBA", away_team="森林狼", home_team="勇士",
+        tip_cst="12-28 09:30", cutoff_cst="12-27 22:36",
+        sf_away_sp=1.55, sf_home_sp=1.87, spread_home=1.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=2.35, ext_spread_move=0.4, ext_home_win_prob=0.44,
+        ext_n_books=6, ext_book_std=0.25,
+        mu_margin_blind=-2.6, mu_margin_cal=-2.4,
+        fund_summary="18-13(Net+3.4,L8:5-3/+4.0) @ 15-15(Net+0.5,L8:3-5/-3.1)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    g_cle = MatchMarketContext(
+        code="周日317", league="NBA", away_team="奇才", home_team="骑士",
+        tip_cst="12-28 07:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=5.55, sf_home_sp=1.05, spread_home=-10.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(6家共识)", ext_fair_spread_home=-11.34, ext_spread_move=-0.5, ext_home_win_prob=0.83,
+        ext_n_books=6, ext_book_std=0.25,
+        mu_margin_blind=12.5, mu_margin_cal=11.6, b2b_tag="客B2B", away_b2b=True,
+        fund_summary="5-24(Net-11.2,L8:1-7/-12.5) @ 26-5(Net+10.4,L8:7-1/+11.2)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    g_rma = MatchMarketContext(
+        code="周日314", league="ACB", away_team="皇马", home_team="巴萨",
+        tip_cst="12-28 01:30", cutoff_cst="12-27 22:36",
+        sf_away_sp=1.50, sf_home_sp=1.96, spread_home=2.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="EuroAsia(7庄共识)", ext_fair_spread_home=4.22, ext_spread_move=0.51, ext_home_win_prob=0.3425,
+        ext_n_books=7, ext_book_std=0.20,
+        mu_margin_blind=-8.6, mu_margin_cal=-4.9, sigma_margin=11.5,
+        away_l10_win_rate=0.70, home_l10_win_rate=0.30, away_recent_streak=2, home_recent_streak=-2,
+        fund_summary="近10场7-3(2连胜,休4天) @ 近10场3-7(2连败,休4天)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    g_mur = MatchMarketContext(
+        code="周日312", league="ACB", away_team="穆尔天主", home_team="奥布拉多",
+        tip_cst="12-28 00:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=1.33, sf_home_sp=2.39, spread_home=4.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="EuroAsia(8庄共识)", ext_fair_spread_home=5.42, ext_spread_move=0.40, ext_home_win_prob=0.3121,
+        ext_n_books=8, ext_book_std=0.20,
+        mu_margin_blind=-9.5, mu_margin_cal=-6.1, sigma_margin=11.5,
+        away_l10_win_rate=0.60, home_l10_win_rate=0.40, away_recent_streak=3, home_recent_streak=-2,
+        fund_summary="近10场6-4(3连胜,休7天) @ 近10场4-6(2连败,休7天)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    pf_v46 = build_disjoint_parlay_portfolio(
+        [g_nyk, g_den, g_min, g_cle, g_rma, g_mur], min_odds=1.70, max_tickets=3, exclude_dxf=True
+    )
+    assert len(pf_v46) == 3, f"6场优质大盘(4NBA+2ACB)应生成3张互不重叠2串1: {pf_v46}"
+    seen_pf_codes = [lg["code"] for tk in pf_v46 for lg in tk["legs"]]
+    assert len(seen_pf_codes) == 6 and len(set(seen_pf_codes)) == 6, f"跨单场次必须100%零重叠: {seen_pf_codes}"
+    assert all(tk["effective_odds"] >= 1.70 and all(lg["market"] != "DXF" for lg in tk["legs"]) for tk in pf_v46)
+    assert any("欧亚小联赛精选" in tk["slot_title"] and {lg["code"] for lg in tk["legs"]} == {"周日314", "周日312"} for tk in pf_v46)
+
+    sun_2120_prev = copy.deepcopy(noisy_prev)
+    sun_2120_prev["scan_time_cst"] = "2026-12-27 21:10:00 CST"
+    sun_2120_prev["nba_only"] = False
+    sun_2120_curr = copy.deepcopy(sun_2120_prev)
+    sun_2120_curr["scan_time_cst"] = "2026-12-27 21:20:00 CST"
+    sun_2120_curr["ticket_portfolio"] = pf_v46
+    ch_2120, tag_2120 = diff_monitor_states(sun_2120_prev, sun_2120_curr, buy_only=True)
+    assert tag_2120 == "停售前定心丸终审" and len(ch_2120) == 1 and "3单互不重叠 2串1" in ch_2120[0]
+    subj_2120, txt_2120, html_2120 = _build_email_html(sun_2120_curr, ch_2120, tag_2120)
+    assert "该出票了！3单互不重叠2串1方案已就绪" in subj_2120
+    assert "欧亚小联赛精选" in html_2120 and "周日314" in html_2120 and "皇马" in html_2120
+    assert "欧亚小联赛精选" in txt_2120 and "奖金防呆核对" in html_2120
+
+    print("V4.6 ALL UPGRADE & DUAL-TRACK + DISJOINT MULTI-2X1 + WEEKEND 21:20 TICKET EMAIL UNIT TESTS: PASS!")
 
 
 if __name__ == "__main__":

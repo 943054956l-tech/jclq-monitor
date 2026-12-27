@@ -51,7 +51,9 @@ class ScanClock(unittest.TestCase):
         sat = "2026-12-19"
         self.assertEqual(next_scan(at("21:44", sat)), at("21:46", sat))
         self.assertFalse(final_due(at("21:10", sat), None))
+        self.assertTrue(final_due(at("21:20", sat), None))
         self.assertTrue(final_due(at("22:10", sat), None))
+        self.assertFalse(final_due(at("22:10", sat), {"last_final_digest_date": sat}))
         self.assertFalse(final_due(at("22:36", sat), None))
 
     def test_scheduled(self):

@@ -59,6 +59,7 @@ from jclq_model.player_injury import (
 from jclq_model.ticket_optimizer import (
     MatchMarketContext,
     RecommendedTicket,
+    build_disjoint_parlay_portfolio,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
     summarize_top_unique_pick,
@@ -581,20 +582,20 @@ def diff_monitor_states(
                 curr["last_final_digest_date"] = today_tag
                 return changes, "停售前买点终审"
             if final_heartbeat_on_pass:
+                pf_list = curr.get("ticket_portfolio") or []
                 pb_pairs = curr_wl.get("plan_b_anchor_pairs") or []
                 anc_list = curr_wl.get("safe_ml_anchors") or []
-                b_hint = (
-                    f"；但已就位【B预案：{pb_pairs[0]['leg1_code']}×{pb_pairs[0]['leg2_code']}={pb_pairs[0]['combined_odds']:.2f}倍】供选投"
-                    if pb_pairs
-                    else (
-                        f"；已筛出零背靠背独赢稳胆储备【{anc_list[0]['code']} {anc_list[0]['pick_label']} @{anc_list[0]['sp']:.2f}】"
-                        if anc_list
-                        else "，本轮没有符合条件的备选组合"
-                    )
-                )
+                if pf_list:
+                    b_hint = f"；已按最新临场伤停与欧亚实盘生成【{len(pf_list)}单互不重叠 2串1 实战出票清单（含NBA+小联赛）】供直接核对打票"
+                elif pb_pairs:
+                    b_hint = f"；但已就位【B预案：{pb_pairs[0]['leg1_code']}×{pb_pairs[0]['leg2_code']}={pb_pairs[0]['combined_odds']:.2f}倍】供选投"
+                elif anc_list:
+                    b_hint = f"；已筛出零背靠背独赢稳胆储备【{anc_list[0]['code']} {anc_list[0]['pick_label']} @{anc_list[0]['sp']:.2f}】"
+                else:
+                    b_hint = "，本轮没有符合条件的备选组合"
                 changes.insert(
                     0,
-                    f"⏰ 【{scan_dt.strftime('%H:%M')} 停售前定心丸终审汇报】本轮核查在售 {len(curr_m)} 场，{rem_txt}。"
+                    f"⏰ 【{scan_dt.strftime('%H:%M')} 黄金出票点终审方案推送】本轮核查在售 {len(curr_m)} 场，{rem_txt}。"
                     f"当前严格模式无双错价 A 预案{b_hint}！",
                 )
                 curr["last_final_digest_date"] = today_tag
@@ -900,14 +901,19 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     rush_pairs = wl.get("rush_pair_suggestions") or []
     plan_b_pairs = wl.get("plan_b_anchor_pairs") or []
     safe_anchors = wl.get("safe_ml_anchors") or []
+    portfolio = curr.get("ticket_portfolio") or []
+    is_ticket_time_email = ("终审" in tag) or (tag == "手动巡检")
+    show_portfolio_box = bool(portfolio) and (is_ticket_time_email or strict["signature"] != "PASS")
     warnings = _coverage_warnings(curr)
     warning_html = "".join(
         f'<p style="color:#9a3412;background:#fff7ed;padding:8px;"><b>{html.escape(w)}</b></p>' for w in warnings
     )
 
-    # 邮件标题彻底摒弃负 EV 应急备选误导，直击当前买点进度！
+    # 邮件标题直击当前买点进度；到了黄金出票点终审时直接标明出票方案已就绪！
     if strict["signature"] != "PASS":
         subject_verdict = f"✅正式买点 {strict['mode']} ({strict['effective_odds']:.2f}x)"
+    elif is_ticket_time_email and portfolio:
+        subject_verdict = f"🎟️该出票了！{len(portfolio)}单互不重叠2串1方案已就绪"
     elif ready_legs:
         subject_verdict = f"严格PASS | 🟢已就位{len(ready_legs)}腿(一缺一)"
     elif sniper_list and sniper_list[0].get("status") != "WAIT_US_OPEN":
@@ -918,9 +924,13 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         subject_verdict = "资料待核 | " + subject_verdict
     subject = f"【竞彩篮球盯盘·{tag}】{subject_verdict} ({curr['scan_time_cst'][:16]})"
 
-    # 仅在 MustBet 组合综合期望接近保本（EV >= -4.5%）时才展示应急参考，彻底屏蔽 -15% 深度负 EV 垃圾单！
+    # 常规盘中预警保持高纪律（仅 EV >= -4.5% 展示应急单）；到了黄金出票点终审若未生成多单矩阵则兜底展示 MustBet 首选！
     mb_ev = float(mb.get("ev", 0.0) or 0.0)
-    show_mb_box = (strict["signature"] == "PASS" and mb["signature"] != "PASS" and mb_ev >= -0.045)
+    show_mb_box = (
+        strict["signature"] == "PASS"
+        and mb["signature"] != "PASS"
+        and (mb_ev >= -0.045 or (is_ticket_time_email and not show_portfolio_box))
+    )
 
     txt_lines = [
         f"=== 竞彩篮球云端盯盘 ({curr['scan_time_cst']}) ===",
@@ -937,7 +947,24 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         txt_lines.append(f"  {strict['punch_guide']}")
         txt_lines.append(f"  撤单红线：{strict['clv_redline']}")
     else:
-        txt_lines.append(f"  🛑 当前暂未成单 (PASS · 0.00U)：{strict['summary']}")
+        txt_lines.append(f"  🛑 严格双错价门槛状态 (PASS · 0.00U)：{strict['summary']}")
+
+    if show_portfolio_box:
+        txt_lines.extend(["", "【🎟️ 出票时刻 · 实战多单互不重叠 2串1 出票清单（主轨纯胜负+让分，NBA+小联赛全覆盖）】"])
+        for tk in portfolio:
+            txt_lines.append(
+                f"  ★ {tk['slot_title']} [{tk['channel']} · {tk['tier']}级 {tk['stake_units']:.2f}U]："
+                f"联合赔率 {tk['effective_odds']:.2f}x ｜ 预计联合胜率 {tk['joint_prob']*100:.1f}%"
+            )
+            for lg_d in tk["legs"]:
+                txt_lines.append(
+                    f"    - [{lg_d['league']}] {lg_d['code']} {lg_d['matchup']} → {lg_d['market']} {lg_d['pick_label']} @{lg_d['sp']:.2f} "
+                    f"(单腿胜率 {lg_d['prob']*100:.1f}% ｜ {lg_d['ext_vs_jclq']} ｜ {lg_d['fund_note']})"
+                )
+            txt_lines.append(
+                f"    {tk['punch_guide']} ｜ 投50元={tk['payout_50']:.2f}元 / 投100元={tk['payout_100']:.2f}元"
+            )
+            txt_lines.append(f"    撤单红线：{tk['clv_redline']}")
 
     txt_lines.extend(["", "【三、🎯 今日明确可能买点狙击沙盘（何时出手一目了然）】"])
     if ready_legs:
@@ -1139,6 +1166,45 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         </div>
         """
 
+    portfolio_html = ""
+    if show_portfolio_box:
+        cards_html = []
+        for tk in portfolio:
+            t_legs_li = "".join(
+                f"<li style='margin:5px 0;'>"
+                f"<span style='background:#e0f2fe;color:#0369a1;padding:1px 6px;border-radius:3px;font-size:11px;font-weight:bold;'>{html.escape(lg_d['league'])}</span> "
+                f"<b>{html.escape(lg_d['code'])} {html.escape(lg_d['matchup'])}</b> → "
+                f"<span style='color:#b91c1c;font-weight:bold;'>{html.escape(lg_d['market'])} {html.escape(lg_d['pick_label'])} @ {lg_d['sp']:.2f}</span> "
+                f"（预计胜率 <b>{lg_d['prob']*100:.1f}%</b> ｜ {html.escape(lg_d['ext_vs_jclq'])}）"
+                f"<br><span style='font-size:12px;color:#4b5563;'>基本面/排雷：{html.escape(lg_d['fund_note'])}</span>"
+                f"</li>"
+                for lg_d in tk["legs"]
+            )
+            cards_html.append(
+                f"<div style='background:#ffffff;border:1.5px solid #16a34a;border-radius:6px;padding:10px 14px;margin:10px 0;'>"
+                f"<div style='font-size:14px;font-weight:bold;color:#14532d;'>"
+                f"🎟️ {html.escape(tk['slot_title'])} "
+                f"<span style='font-size:12px;background:#dcfce7;color:#166534;padding:2px 7px;border-radius:4px;'>"
+                f"{html.escape(tk['channel'])} · {tk['effective_odds']:.2f} 倍 · 联合胜率 {tk['joint_prob']*100:.1f}% · 建议 {tk['tier']}级({tk['stake_units']:.2f}U)"
+                f"</span></div>"
+                f"<ul style='margin:6px 0;padding-left:20px;font-size:13px;color:#1f2937;'>{t_legs_li}</ul>"
+                f"<div style='background:#fff7ed;border:1px dashed #ea580c;border-radius:4px;padding:7px 10px;font-size:13px;color:#9a3412;'>"
+                f"{html.escape(tk['punch_guide'])}<br>"
+                f"<b>💰 奖金防呆核对：投 50元(25倍) = <code>{tk['payout_50']:.2f} 元</code> ｜ 投 100元(50倍) = <code>{tk['payout_100']:.2f} 元</code></b>"
+                f"</div>"
+                f"<div style='margin-top:5px;font-size:11.5px;color:#6b7280;'><b>撤单红线：</b>{html.escape(tk['clv_redline'])}</div>"
+                f"</div>"
+            )
+        portfolio_html = f"""
+        <div style="background:#f0fdf4;border:2px solid #15803d;border-left:6px solid #15803d;padding:12px 16px;margin:14px 0;border-radius:8px;">
+          <h3 style="margin:0 0 4px 0;color:#14532d;font-size:16px;">⏰ 黄金出票点 · 今晚实战多单互不重叠 2串1 出票清单（纯胜负+让分版）</h3>
+          <p style="margin:0 0 8px 0;font-size:12.5px;color:#166534;">
+            已按最新临场伤停与美盘/欧亚多庄共识完成全盘排雷：<b>各单场次 100% 物理隔离互不重叠（防单场爆冷连坐），覆盖 NBA 主战场与欧亚小联赛精选</b>。多单同投建议总仓位控制在平日 1.0U~1.5U 以内。
+          </p>
+          {''.join(cards_html)}
+        </div>
+        """
+
     mb_html = ""
     if show_mb_box:
         mb_legs = "".join(
@@ -1156,7 +1222,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
           </p>
         </div>
         """
-    elif strict["signature"] == "PASS" and mb["signature"] != "PASS":
+    elif strict["signature"] == "PASS" and mb["signature"] != "PASS" and not show_portfolio_box:
         mb_html = (
             f"<p style='margin:6px 0;font-size:12px;color:#6b7280;'>"
             f"🛡️ 防误导保护：当前全盘强行凑单最高期望仅为 <b>EV {mb_ev*100:+.1f}%</b>（低于 -4.5% 警戒线），已自动屏蔽负 EV 应急买单框，严守资金回撤纪律。"
@@ -1274,6 +1340,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         <ul style="margin:6px 0 0 0;padding-left:20px;font-size:13px;color:#78350f;">{chg_li}</ul>
       </div>
       {strict_box}
+      {portfolio_html}
       {ready_html}
       {dxf_ref_html}
       {sniper_html}
@@ -1453,10 +1520,8 @@ def _execute_single_scan_with_models(
             source_health["dxvs"] = {"issues": {type(exc).__name__: 1}}
             print(f"::warning title=JCLQ DX::备用源暂不可用 {type(exc).__name__}")
 
-    # 仅选 NBA 的班次，非 NBA 的慢速备用采集放在邮件判定之后。
-    # NBA 需要补盘时依旧先核对。正式投票仍统一使用原来的联赛条件。
-    defer = (requested and bool(ea_fund_meta) and ea_targets == set(ea_fund_meta)
-             and sum(r["league"] == "NBA" for r in jclq_rows) >= 4)
+    # V4.6 取消非 NBA 小联赛延迟隔离：全盘在选票与出票邮件生成前统一完成欧亚多庄实盘与近10场基本面补全。
+    defer = False
     if requested and jclq_rows and not defer:
         fill_backup(jclq_rows)
         # 长轮询期间已停售的场次不带入后续流程。
@@ -1726,10 +1791,11 @@ def _execute_single_scan_with_models(
     source_health.pop("injury_teams", None)
     source_health["injury_unknown"] = sum(m["injury_status"] == "unknown" for m in matches_state.values())
     source_health["nba_games"] = n_nba_on_sale
-    use_nba_only = n_nba_on_sale >= 4
+    # V4.6 按用户规范取消小联赛物理隔离：NBA 与欧亚小联赛全量纳入深度分析、选单与多单互不重叠 2串1 矩阵！
+    use_nba_only = False
 
-    # V4.5 双轨制：实战盯盘与邮件触发 100% 由【纯胜负+让分版】(exclude_dxf=True) 驱动，彻底杜绝虚高小分噪音报警；
-    # 同时附带运行【含大小分全玩法参考版】(exclude_dxf=False)，随信展示供观察参考。
+    # V4.5/V4.6 双轨制：实战盯盘与邮件触发 100% 由【纯胜负+让分版】(exclude_dxf=True) 驱动，彻底杜绝虚高小分噪音报警；
+    # 同时附带运行【含大小分全玩法参考版】(exclude_dxf=False) 与【多单互不重叠 2串1 矩阵】，随信展示供出票与对照。
     opt_strict = optimize_tickets_over_min_odds(
         contexts, min_odds=min_odds, nba_only=use_nba_only, must_bet=False, exclude_dxf=True
     )
@@ -1739,10 +1805,14 @@ def _execute_single_scan_with_models(
     opt_dxf_ref = optimize_tickets_over_min_odds(
         contexts, min_odds=min_odds, nba_only=use_nba_only, must_bet=False, exclude_dxf=False
     )
+    ticket_portfolio = build_disjoint_parlay_portfolio(
+        contexts, min_odds=min_odds, max_tickets=3, exclude_dxf=True
+    )
 
     curr_state = {
         "scan_time_cst": now_cst_str,
         "last_data_refresh_et": today_et,
+        "last_post_west_sync_cst": (prev_state or {}).get("last_post_west_sync_cst", ""),
         "jclq_source": src_label,
         "source_health": source_health,
         "n_on_sale": len(contexts),
@@ -1750,6 +1820,7 @@ def _execute_single_scan_with_models(
         "buy_watchlist": opt_strict.get("buy_watchlist", {"ready_single_legs": [], "sniper_watchlist": []}),
         "strict": _serialize_ticket(opt_strict["primary_recommendation"], str(opt_strict["verdict"]), str(opt_strict["pass_reason"])),
         "must_bet": _serialize_ticket(opt_must["primary_recommendation"], str(opt_must["verdict"]), str(opt_must["pass_reason"])),
+        "ticket_portfolio": ticket_portfolio,
         "main_unique_pick": summarize_top_unique_pick(opt_strict),
         "dxf_reference": summarize_top_unique_pick(opt_dxf_ref),
         "matches": matches_state,
@@ -1910,6 +1981,22 @@ def run_cloud_monitor_cycle(
         started = datetime.now(CST)
         if not slate_html_path and not in_hours(started):
             return last_summary or {"closed": True}
+        if not slate_html_path and started.hour >= 15:
+            post_west_tag = started.strftime("%Y-%m-%d")
+            if (prev_state or {}).get("last_post_west_sync_cst") != post_west_tag:
+                try:
+                    print(f"[cloud_monitor] 15:00+ 美西完赛全量补同步 NBA 主库与球员技术统计 ({post_west_tag})...")
+                    run_fetch(seasons=[2024, 2025, 2026, 2027], max_workers=16)
+                    run_audit()
+                    box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)
+                    suite, calibrator, final_states, final_lg_state = _fit_production_models()
+                    player_profiles = build_player_profiles(MASTER_CSV, box_cache_path=box_cache_p)
+                    today_et = (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m-%d")
+                    if prev_state is None:
+                        prev_state = {}
+                    prev_state["last_post_west_sync_cst"] = post_west_tag
+                except Exception as exc:
+                    print(f"::warning::午后美西赛果补同步未完成 {type(exc).__name__}")
         try:
             curr_state, last_summary = _execute_single_scan_with_models(
                 min_odds=min_odds, leagues_cfg=leagues_cfg, aliases_cfg=aliases_cfg, suite=suite,
