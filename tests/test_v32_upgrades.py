@@ -1010,7 +1010,7 @@ def run_v32_tests() -> None:
     seen_pf_codes = [lg["code"] for tk in pf_v46 for lg in tk["legs"]]
     assert len(seen_pf_codes) == 6 and len(set(seen_pf_codes)) == 6, f"跨单场次必须100%零重叠: {seen_pf_codes}"
     assert all(tk["effective_odds"] >= 1.70 and all(lg["market"] != "DXF" for lg in tk["legs"]) for tk in pf_v46)
-    assert any("欧亚小联赛精选" in tk["slot_title"] and {lg["code"] for lg in tk["legs"]} == {"周日314", "周日312"} for tk in pf_v46)
+    assert any("第 2 张实票 · 欧亚小联赛单" in tk["slot_title"] and {lg["code"] for lg in tk["legs"]} == {"周日314", "周日312"} for tk in pf_v46)
 
     sun_2120_prev = copy.deepcopy(noisy_prev)
     sun_2120_prev["scan_time_cst"] = "2026-12-27 21:10:00 CST"
@@ -1019,11 +1019,13 @@ def run_v32_tests() -> None:
     sun_2120_curr["scan_time_cst"] = "2026-12-27 21:20:00 CST"
     sun_2120_curr["ticket_portfolio"] = pf_v46
     ch_2120, tag_2120 = diff_monitor_states(sun_2120_prev, sun_2120_curr, buy_only=True)
-    assert tag_2120 == "停售前定心丸终审" and len(ch_2120) == 1 and "3单互不重叠 2串1" in ch_2120[0]
+    assert tag_2120 == "停售前定心丸终审" and len(ch_2120) == 1 and "3张 2串1 实票打票单" in ch_2120[0]
     subj_2120, txt_2120, html_2120 = _build_email_html(sun_2120_curr, ch_2120, tag_2120)
-    assert "该出票了！3单互不重叠2串1方案已就绪" in subj_2120
-    assert "欧亚小联赛精选" in html_2120 and "周日314" in html_2120 and "皇马" in html_2120
-    assert "欧亚小联赛精选" in txt_2120 and "奖金防呆核对" in html_2120
+    assert "直接照单打票！今晚共定死3张2串1实票" in subj_2120
+    assert "不用选！直接照单打完下面这 3 张 2串1 实票" in html_2120
+    assert "暂未成单，空仓等待下方买点触发" not in html_2120
+    assert "欧亚小联赛单" in html_2120 and "周日314" in html_2120 and "皇马" in html_2120
+    assert "欧亚小联赛单" in txt_2120 and "奖金防呆核对" in html_2120
 
     print("V4.6 ALL UPGRADE & DUAL-TRACK + DISJOINT MULTI-2X1 + WEEKEND 21:20 TICKET EMAIL UNIT TESTS: PASS!")
 

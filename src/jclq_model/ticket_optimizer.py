@@ -2233,7 +2233,7 @@ def build_disjoint_parlay_portfolio(
         selected.append(chosen)
         return True
 
-    # 第 1 单：当 NBA 与小联赛各自均有 >=2 场时，优先选纯 NBA 组合（除非跨联赛出现了 A级双达标 / B预案满格票），为第 2 单保留完整欧亚小联赛专席！
+    # 第 1 张实票：当 NBA 与小联赛各自均有 >=2 场时，优先选纯 NBA 组合（除非跨联赛出现了 A级双达标 / B预案满格票），为第 2 张实票保留完整欧亚小联赛专席！
     if n_nba_ctx >= 2 and n_non_nba_ctx >= 2:
         has_top_cross = any(
             p["nba_count"] == 1 and p["channel"].startswith(("A级", "B预案"))
@@ -2241,42 +2241,49 @@ def build_disjoint_parlay_portfolio(
         )
         picked_1 = False
         if not has_top_cross:
-            picked_1 = _pick_best(lambda p: p["nba_count"] == 2, "nba_first_score", "方案一 · NBA主战场头号主推 2串1")
+            picked_1 = _pick_best(lambda p: p["nba_count"] == 2, "nba_first_score", "第 1 张实票 · NBA主力单（直接打）")
         if not picked_1:
-            picked_1 = _pick_best(lambda p: p["nba_count"] >= 1, "nba_first_score", "方案一 · NBA主战场头号主推 2串1")
+            picked_1 = _pick_best(lambda p: p["nba_count"] >= 1, "nba_first_score", "第 1 张实票 · NBA主力单（直接打）")
         if not picked_1:
-            _pick_best(lambda _p: True, "neutral_score", "方案一 · 全盘头号主推 2串1")
+            _pick_best(lambda _p: True, "neutral_score", "第 1 张实票 · 头号主力单（直接打）")
     elif has_nba:
-        picked_1 = _pick_best(lambda p: p["nba_count"] >= 1, "nba_first_score", "方案一 · NBA主战场头号主推 2串1")
+        picked_1 = _pick_best(lambda p: p["nba_count"] >= 1, "nba_first_score", "第 1 张实票 · NBA主力单（直接打）")
         if not picked_1:
-            _pick_best(lambda _p: True, "neutral_score", "方案一 · 全盘头号主推 2串1")
+            _pick_best(lambda _p: True, "neutral_score", "第 1 张实票 · 头号主力单（直接打）")
     else:
-        _pick_best(lambda _p: True, "neutral_score", "方案一 · 欧亚主战场头号主推 2串1")
+        _pick_best(lambda _p: True, "neutral_score", "第 1 张实票 · 欧亚主力单（直接打）")
 
-    # 第 2 单：若有已核验非 NBA 小联赛且第 1 单未全占小联赛，专设『欧亚小联赛精选 2串1』（绝不物理隔离小联赛！）
+    def _is_high_conviction_extra(p: dict, min_jp: float) -> bool:
+        if p["joint_prob"] < min_jp:
+            return False
+        if p["channel"] != "出票点备选·正向双让分组合":
+            return True
+        return all((lg.get("ext_edge") or 0.0) >= 1.2 for lg in p["legs"])
+
+    # 第 2 张实票：若有已核验非 NBA 小联赛且达高把握门槛，直接定死一张『欧亚小联赛实票』（非备选，与第 1 张并列同打！）
     if len(selected) < max_tickets and has_non_nba:
         picked_non_nba = _pick_best(
-            lambda p: p["nba_count"] == 0,
+            lambda p: p["nba_count"] == 0 and _is_high_conviction_extra(p, 0.37),
             "neutral_score",
-            "方案二 · 欧亚小联赛精选 2串1（西篮/德篮/欧篮/澳篮）",
+            "第 2 张实票 · 欧亚小联赛单（直接打）",
         )
         if not picked_non_nba:
             _pick_best(
-                lambda p: p["nba_count"] <= 1,
+                lambda p: p["nba_count"] <= 1 and _is_high_conviction_extra(p, 0.38),
                 "neutral_score",
-                "方案二 · 跨联赛独立精选 2串1",
+                "第 2 张实票 · 跨联赛加买单（直接打）",
             )
 
-    # 其余席位（如大盘日第 3 单，或纯单联赛第 2 单）：在剩余零重叠场次中按综合得分择优补足
+    # 第 3 张实票（仅在大盘日剩余零重叠场次仍存在联合胜率 >= 40% 的高把握防卡盘组合时才加打，宁缺毋滥绝不硬凑！）
     while len(selected) < max_tickets:
         if len(verified_ctx) < 2 * (len(selected) + 1):
             break
-        # 仅在大盘日（已核验 >= 6 场）或仍存在高把握防卡盘组合时生成第 3 单，拒绝垃圾凑数
-        min_jp_floor = 0.38 if len(selected) >= 2 else 0.35
+        min_jp_floor = 0.40 if len(selected) >= 2 else 0.38
+        ticket_no = len(selected) + 1
         ok = _pick_best(
-            lambda p, fl=min_jp_floor: p["joint_prob"] >= fl,
+            lambda p, fl=min_jp_floor: _is_high_conviction_extra(p, fl),
             "nba_first_score" if has_nba else "neutral_score",
-            f"方案{'二三四'[min(len(selected)-1, 2)]} · 大盘日独立分散 2串1（与前单0重叠）",
+            f"第 {ticket_no} 张实票 · 大盘分散加买单（直接打）",
         )
         if not ok:
             break

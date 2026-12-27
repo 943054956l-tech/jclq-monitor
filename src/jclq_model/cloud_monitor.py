@@ -586,7 +586,7 @@ def diff_monitor_states(
                 pb_pairs = curr_wl.get("plan_b_anchor_pairs") or []
                 anc_list = curr_wl.get("safe_ml_anchors") or []
                 if pf_list:
-                    b_hint = f"；已按最新临场伤停与欧亚实盘生成【{len(pf_list)}单互不重叠 2串1 实战出票清单（含NBA+小联赛）】供直接核对打票"
+                    b_hint = f"；已为你直接定死今晚全部【{len(pf_list)}张 2串1 实票打票单（不用选，逐张照打即可）】"
                 elif pb_pairs:
                     b_hint = f"；但已就位【B预案：{pb_pairs[0]['leg1_code']}×{pb_pairs[0]['leg2_code']}={pb_pairs[0]['combined_odds']:.2f}倍】供选投"
                 elif anc_list:
@@ -909,11 +909,11 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         f'<p style="color:#9a3412;background:#fff7ed;padding:8px;"><b>{html.escape(w)}</b></p>' for w in warnings
     )
 
-    # 邮件标题直击当前买点进度；到了黄金出票点终审时直接标明出票方案已就绪！
+    # 邮件标题直击当前买点进度；到了黄金出票点终审时直接标明定死几张实票照单直打！
     if strict["signature"] != "PASS":
         subject_verdict = f"✅正式买点 {strict['mode']} ({strict['effective_odds']:.2f}x)"
     elif is_ticket_time_email and portfolio:
-        subject_verdict = f"🎟️该出票了！{len(portfolio)}单互不重叠2串1方案已就绪"
+        subject_verdict = f"🎟️直接照单打票！今晚共定死{len(portfolio)}张2串1实票"
     elif ready_legs:
         subject_verdict = f"严格PASS | 🟢已就位{len(ready_legs)}腿(一缺一)"
     elif sniper_list and sniper_list[0].get("status") != "WAIT_US_OPEN":
@@ -950,11 +950,14 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         txt_lines.append(f"  🛑 严格双错价门槛状态 (PASS · 0.00U)：{strict['summary']}")
 
     if show_portfolio_box:
-        txt_lines.extend(["", "【🎟️ 出票时刻 · 实战多单互不重叠 2串1 出票清单（主轨纯胜负+让分，NBA+小联赛全覆盖）】"])
+        txt_lines.extend([
+            "",
+            f"【🧾 今晚最终直出打票清单（不用你选！一共就打下面这 {len(portfolio)} 张 2串1 实票，场次互不重叠）】",
+        ])
         for tk in portfolio:
             txt_lines.append(
-                f"  ★ {tk['slot_title']} [{tk['channel']} · {tk['tier']}级 {tk['stake_units']:.2f}U]："
-                f"联合赔率 {tk['effective_odds']:.2f}x ｜ 预计联合胜率 {tk['joint_prob']*100:.1f}%"
+                f"  ★ {tk['slot_title']} [{tk['channel']}]："
+                f"赔率 {tk['effective_odds']:.2f}x ｜ 预计命中率 {tk['joint_prob']*100:.1f}%"
             )
             for lg_d in tk["legs"]:
                 txt_lines.append(
@@ -962,7 +965,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                     f"(单腿胜率 {lg_d['prob']*100:.1f}% ｜ {lg_d['ext_vs_jclq']} ｜ {lg_d['fund_note']})"
                 )
             txt_lines.append(
-                f"    {tk['punch_guide']} ｜ 投50元={tk['payout_50']:.2f}元 / 投100元={tk['payout_100']:.2f}元"
+                f"    {tk['punch_guide']} ｜ 买50元奖金={tk['payout_50']:.2f}元 / 买100元奖金={tk['payout_100']:.2f}元"
             )
             txt_lines.append(f"    撤单红线：{tk['clv_redline']}")
 
@@ -988,7 +991,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                 f"{pb['leg2_code']} {pb['leg2_label']} = {pb['combined_odds']:.2f}倍 "
                 f"(搭子估计胜率{pb['leg2_win_prob']*100:.1f}% ｜ 50元奖金={pb['payout_50']:.2f}元 / 100元奖金={pb['payout_100']:.2f}元)"
             )
-    elif safe_anchors and strict["signature"] == "PASS":
+    elif not (is_ticket_time_email and show_portfolio_box) and safe_anchors and strict["signature"] == "PASS":
         anc0 = safe_anchors[0]
         txt_lines.append(
             f"  [🛡️ B预案独赢候选]：{anc0['code']} {anc0['matchup']} "
@@ -1049,6 +1052,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
           <p style="margin:4px 0;font-size:12px;color:#374151;"><b>撤单红线：</b>{html.escape(strict['clv_redline'])}</p>
         </div>
         """
+    elif is_ticket_time_email and show_portfolio_box:
+        strict_box = ""
     else:
         strict_box = f"""
         <div style="background:#fef2f2;border-left:5px solid #dc2626;padding:12px 16px;margin:14px 0;border-radius:6px;">
@@ -1057,9 +1062,9 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         </div>
         """
 
-    # 构建 V3.6 核心组件：🎯 今日明确可能买点狙击沙盘 HTML
+    # 构建 V3.6 核心组件：🎯 今日明确可能买点狙击沙盘 HTML（出票时刻已有直出实票清单时隐藏冗余预案框，避免选择干扰！）
     ready_html = ""
-    if ready_legs and strict["signature"] == "PASS":
+    if not (is_ticket_time_email and show_portfolio_box) and ready_legs and strict["signature"] == "PASS":
         r_items_html = "".join(
             f"<li style='margin:6px 0;'>"
             f"<b>{html.escape(r['code'])} {html.escape(r['matchup'])}</b> → "
@@ -1101,7 +1106,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
           {rush_pair_box}
         </div>
         """
-    elif safe_anchors and strict["signature"] == "PASS":
+    elif not (is_ticket_time_email and show_portfolio_box) and safe_anchors and strict["signature"] == "PASS":
         anc0 = safe_anchors[0]
         ready_html = f"""
         <div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:5px solid #0284c7;padding:9px 14px;margin:12px 0;border-radius:6px;font-size:13px;color:#0c4a6e;">
@@ -1197,9 +1202,9 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             )
         portfolio_html = f"""
         <div style="background:#f0fdf4;border:2px solid #15803d;border-left:6px solid #15803d;padding:12px 16px;margin:14px 0;border-radius:8px;">
-          <h3 style="margin:0 0 4px 0;color:#14532d;font-size:16px;">⏰ 黄金出票点 · 今晚实战多单互不重叠 2串1 出票清单（纯胜负+让分版）</h3>
+          <h3 style="margin:0 0 4px 0;color:#14532d;font-size:16px;">🧾 今晚最终直出打票单（不用选！直接照单打完下面这 {len(portfolio)} 张 2串1 实票）</h3>
           <p style="margin:0 0 8px 0;font-size:12.5px;color:#166534;">
-            已按最新临场伤停与美盘/欧亚多庄共识完成全盘排雷：<b>各单场次 100% 物理隔离互不重叠（防单场爆冷连坐），覆盖 NBA 主战场与欧亚小联赛精选</b>。多单同投建议总仓位控制在平日 1.0U~1.5U 以内。
+            以下不是备选方案，而是按你“今天场次多、拆成多个独立二串一分散买”锁定的最终实票组合：<b>共 {len(portfolio)} 张票，每张票各打一单，{2*len(portfolio)} 场比赛 100% 不重复（任一场爆冷绝不连累另一张票）</b>。
           </p>
           {''.join(cards_html)}
         </div>
