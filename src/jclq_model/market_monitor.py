@@ -1178,6 +1178,10 @@ def enrich_context_with_euro_asia(
     ctx.home_recent_streak = int(hf.get("streak", 0))
     ctx.away_l10_win_rate = float(af.get("win_rate", 0.5))
     ctx.home_l10_win_rate = float(hf.get("win_rate", 0.5))
+    ctx.away_recent_win_rate = float(af.get("win_rate", 0.5))
+    ctx.home_recent_win_rate = float(hf.get("win_rate", 0.5))
+    ctx.away_recent_net = float(af.get("net_l10", 0.0))
+    ctx.home_recent_net = float(hf.get("net_l10", 0.0))
     ctx.fund_summary = str(fnd.get("fund_summary") or "")
 
     ctx.a_l5_opp_ppg = float(af["l5_opp_ppg"])

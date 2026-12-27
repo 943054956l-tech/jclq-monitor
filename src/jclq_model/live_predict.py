@@ -658,10 +658,22 @@ def _build_nba_team_fundamentals(master_csv: Path) -> Dict[str, dict]:
                 ]
             )
         )
+        last_r = tsub.iloc[-1]
+        last_margin = int(
+            (last_r["home_pts"] - last_r["away_pts"])
+            if last_r["home_team"] == t
+            else (last_r["away_pts"] - last_r["home_pts"])
+        )
         out[str(t)] = {
             "record": f"{wins}-{losses}",
+            "season_wins": int(wins),
+            "season_losses": int(losses),
+            "season_win_rate": round(wins / float(len(tsub)), 4) if len(tsub) >= 10 else None,
             "streak": streak,
             "l10_win_rate": sum(outcomes[-10:]) / min(10, len(outcomes)),
+            "l8_win_rate": round(l8_w / float(max(l8_n, 1)), 4),
+            "l8_net": round(net_l8, 1),
+            "last_game_margin": last_margin,
             "net": round(net_season, 1),
             "l8": f"{l8_w}-{l8_n - l8_w}/{net_l8:+.1f}",
         }
@@ -669,11 +681,19 @@ def _build_nba_team_fundamentals(master_csv: Path) -> Dict[str, dict]:
 
 
 def _apply_nba_recent_form(ctx: MatchMarketContext, away: Optional[dict], home: Optional[dict]) -> None:
-    """将同一完赛底库的近期战绩接到优化器已经使用的字段。"""
+    """将同一完赛底库的强类型近期战绩直连优化器（零字符串反拆失真）。"""
     for side, team in (("away", away), ("home", home)):
         if team:
             setattr(ctx, side + "_recent_streak", team["streak"])
             setattr(ctx, side + "_l10_win_rate", team["l10_win_rate"])
+            if team.get("season_win_rate") is not None:
+                setattr(ctx, side + "_season_win_rate", team["season_win_rate"])
+            if team.get("l8_win_rate") is not None:
+                setattr(ctx, side + "_recent_win_rate", team["l8_win_rate"])
+            if team.get("l8_net") is not None:
+                setattr(ctx, side + "_recent_net", team["l8_net"])
+            if team.get("last_game_margin") is not None:
+                setattr(ctx, side + "_last_game_margin", team["last_game_margin"])
 
 
 def _apply_non_nba_verified_stats(

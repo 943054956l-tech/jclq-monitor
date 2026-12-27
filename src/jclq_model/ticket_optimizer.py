@@ -124,6 +124,13 @@ class MatchMarketContext:
     late_jclq_total_move: Optional[float] = None
     away_season_win_rate: Optional[float] = None
     home_season_win_rate: Optional[float] = None
+    # V4.6.3 强类型原始战绩字段直传（杜绝把结构化数字拼成摘要字符串后再用正则二次反拆造成单位/符号错乱）
+    away_recent_win_rate: Optional[float] = None
+    home_recent_win_rate: Optional[float] = None
+    away_recent_net: Optional[float] = None
+    home_recent_net: Optional[float] = None
+    away_last_game_margin: Optional[int] = None
+    home_last_game_margin: Optional[int] = None
 
 
 @dataclass
@@ -2008,9 +2015,19 @@ def summarize_top_unique_pick(opt_res: Dict[str, object]) -> dict:
 
 
 def _extract_team_window_stats(ctx: MatchMarketContext, is_home_side: bool) -> dict:
-    """从原始基本面字段与 fund_summary 精确提取单队赛季胜率、近8/10场胜率与连胜败（严禁自由发挥猜数字）。"""
+    """优先直接读取强类型原始数值字段（仅在离线手写 fixture 未填强类型字段时才对 fund_summary 兜底解析）。"""
     swr = ctx.home_season_win_rate if is_home_side else ctx.away_season_win_rate
-    l_wr = ctx.home_l10_win_rate if is_home_side else ctx.away_l10_win_rate
+    l_wr = (
+        ctx.home_recent_win_rate
+        if (is_home_side and ctx.home_recent_win_rate is not None)
+        else (
+            ctx.away_recent_win_rate
+            if (not is_home_side and ctx.away_recent_win_rate is not None)
+            else (ctx.home_l10_win_rate if is_home_side else ctx.away_l10_win_rate)
+        )
+    )
+    l_net: Optional[float] = ctx.home_recent_net if is_home_side else ctx.away_recent_net
+    last_margin: Optional[int] = ctx.home_last_game_margin if is_home_side else ctx.away_last_game_margin
     streak = ctx.home_recent_streak if is_home_side else ctx.away_recent_streak
     b2b = (
         (ctx.home_b2b or "主" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
@@ -2018,7 +2035,6 @@ def _extract_team_window_stats(ctx: MatchMarketContext, is_home_side: bool) -> d
         else (ctx.away_b2b or "客" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
     )
     rec_txt = ""
-    l_net: Optional[float] = None
     if ctx.fund_summary and "@" in ctx.fund_summary:
         seg_a, seg_h = ctx.fund_summary.split("@", 1)
         seg = (seg_h if is_home_side else seg_a).strip()
@@ -2028,23 +2044,26 @@ def _extract_team_window_stats(ctx: MatchMarketContext, is_home_side: bool) -> d
             w_c, l_c = int(m_rec.group(1)), int(m_rec.group(2))
             if w_c + l_c >= 10:
                 swr = w_c / float(w_c + l_c)
-        m_l8 = re.search(r"L8:(\d+)-(\d+)/([+-]?\d+(?:\.\d+)?)", seg)
-        if m_l8:
-            lw, ll = int(m_l8.group(1)), int(m_l8.group(2))
-            if lw + ll > 0:
-                l_wr = lw / float(lw + ll)
-            l_net = float(m_l8.group(3))
-        else:
-            m_l10 = re.search(r"近(\d+)场(\d+)-(\d+)\([^)]*Net([+-]?\d+(?:\.\d+)?)", seg)
-            if m_l10:
-                lw, ll = int(m_l10.group(2)), int(m_l10.group(3))
-                if lw + ll > 0 and l_wr is None:
+        if ctx.home_recent_win_rate is None and is_home_side or (ctx.away_recent_win_rate is None and not is_home_side):
+            m_l8 = re.search(r"L8:(\d+)-(\d+)/([+-]?\d+(?:\.\d+)?)", seg)
+            if m_l8:
+                lw, ll = int(m_l8.group(1)), int(m_l8.group(2))
+                if lw + ll > 0:
                     l_wr = lw / float(lw + ll)
-                l_net = float(m_l10.group(4))
+                if l_net is None:
+                    l_net = float(m_l8.group(3))
+            elif l_net is None:
+                m_l10 = re.search(r"近(\d+)场(\d+)-(\d+)\([^)]*Net([+-]?\d+(?:\.\d+)?)", seg)
+                if m_l10:
+                    lw, ll = int(m_l10.group(2)), int(m_l10.group(3))
+                    if lw + ll > 0 and l_wr is None:
+                        l_wr = lw / float(lw + ll)
+                    l_net = float(m_l10.group(4))
     return {
         "season_wr": swr,
         "recent_wr": l_wr,
         "recent_net": l_net,
+        "last_game_margin": last_margin,
         "streak": streak,
         "is_b2b": b2b,
         "raw_text": rec_txt,
