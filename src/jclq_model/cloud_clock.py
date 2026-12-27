@@ -4,6 +4,9 @@ from pathlib import Path
 import json
 import os
 
+# 用户当日打完实票后提前收工日期（仅对该自然日提前休盘，次日 11:00 自动恢复正常盯盘与晚间定时发信）
+MANUAL_CLOSED_DATE_CST = "2026-12-27"
+
 
 def hours(now: datetime) -> tuple[datetime, datetime]:
     opening = now.replace(hour=11, minute=0, second=0, microsecond=0)
@@ -63,6 +66,8 @@ def previous_scan(health: dict, now: datetime) -> datetime | None:
 
 def resume_at(path: Path, now: datetime) -> datetime:
     """上班已成功完成本时段就等下一刻，超时或失败则立即实抓。"""
+    if path.name == "scan_health.json" and now.date().isoformat() == MANUAL_CLOSED_DATE_CST:
+        return hours(now)[0] + timedelta(days=1)
     if not in_hours(now):
         return next_scan(now)
     if not path.is_file():

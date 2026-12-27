@@ -21,7 +21,7 @@ import pandas as pd
 import requests
 
 from jclq_model.cloud_clock import (
-    final_due, hours, in_hours, next_wake, record_scan, save_json, shift_end, resume_at, recent_moves, movement_report,
+    MANUAL_CLOSED_DATE_CST, final_due, hours, in_hours, next_wake, record_scan, save_json, shift_end, resume_at, recent_moves, movement_report,
 )
 from jclq_model.official import confirm_markets, fetch_board, fetch_pending_finals
 from jclq_model.dx_feed import supplement
@@ -1943,6 +1943,9 @@ def run_cloud_monitor_cycle(
 
     health_path = STATE_DIR / "scan_health.json"
     if not slate_html_path:
+        if STATE_DIR == ROOT_DIR / "data" / "monitor_state" and now_cst.date().isoformat() == MANUAL_CLOSED_DATE_CST:
+            print(f"[monitor] 今日({MANUAL_CLOSED_DATE_CST})实票已出完提前收工停盘，本班不取数不发信，明日 11:00 自动恢复巡检")
+            return {"closed": True}
         first = resume_at(health_path, now_cst) if scheduled else now_cst
         if scheduled and not in_hours(now_cst) and 0 < (first - now_cst).total_seconds() <= 35 * 60:
             # GitHub 的等待计时器已完成，开盘前不拉取赛程、伤停或盘口。
