@@ -2145,10 +2145,64 @@
       "batch": "3",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "18:10:00",
+      "on_sale": 24,
+      "coverage": {
+        "official": 0,
+        "external_spread": 24,
+        "non_nba": 12,
+        "non_nba_spread": 12,
+        "non_nba_total": 12,
+        "non_nba_moneyline": 12,
+        "non_nba_form": 12
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 6,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 24,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 24,
+          "quoted": 24,
+          "conflicts": 2,
+          "single_agree": 23,
+          "single_disagree": 0,
+          "handicap": 12,
+          "goals": 12,
+          "europe": 12,
+          "analysis": 12,
+          "issues": {}
+        },
+        "injury_unknown": 2,
+        "nba_games": 12
+      },
+      "gaps": [
+        "official",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "52058649591",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "3",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "18:00:00",
+    "time_cst": "18:10:00",
     "on_sale": 24,
     "coverage": {
       "official": 0,
@@ -2162,8 +2216,8 @@
     "status": "degraded",
     "source_health": {
       "cpbao": "ok",
-      "wubai": "unavailable",
-      "conflicts": 0,
+      "wubai": "ok",
+      "conflicts": 6,
       "backup_added": 0,
       "official_requests": {
         "jc": 567,
@@ -2176,8 +2230,8 @@
       "dxvs": {
         "index": 24,
         "quoted": 24,
-        "conflicts": 1,
-        "single_agree": 24,
+        "conflicts": 2,
+        "single_agree": 23,
         "single_disagree": 0,
         "handicap": 12,
         "goals": 12,
@@ -2191,7 +2245,7 @@
     "gaps": [
       "official",
       "injuries",
-      "wubai"
+      "quote_conflicts"
     ],
     "mail": "silent",
     "run": "52058649591",
