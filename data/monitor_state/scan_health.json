@@ -35,41 +35,74 @@
         "batch": "3",
         "time_cst": "22:50:00"
       }
+    },
+    {
+      "time_cst": "11:10:00",
+      "on_sale": 26,
+      "coverage": {
+        "official": 0,
+        "external_spread": 12
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 7,
+        "backup_added": 0,
+        "official": "unavailable",
+        "domestic_games": 26,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "injury_unknown": 2,
+        "nba_games": 12
+      },
+      "gaps": [
+        "official",
+        "external_spread",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "51876295526",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "4",
+      "gap_seconds": 599,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "11:00:01",
-    "on_sale": 0,
+    "time_cst": "11:10:00",
+    "on_sale": 26,
     "coverage": {
       "official": 0,
-      "external_spread": 0
+      "external_spread": 12
     },
-    "status": "ok",
+    "status": "degraded",
     "source_health": {
       "cpbao": "ok",
-      "wubai": "empty",
-      "conflicts": 0,
+      "wubai": "ok",
+      "conflicts": 7,
       "backup_added": 0,
-      "official": "not_requested",
-      "domestic_games": 0,
+      "official": "unavailable",
+      "domestic_games": 26,
       "espn_injuries": "ok",
       "rotowire": "ok",
-      "injury_unknown": 0,
-      "nba_games": 0
+      "injury_unknown": 2,
+      "nba_games": 12
     },
-    "gaps": [],
+    "gaps": [
+      "official",
+      "external_spread",
+      "injuries",
+      "quote_conflicts"
+    ],
     "mail": "silent",
     "run": "51876295526",
     "event": "workflow_run",
     "attempt": "1",
     "batch": "4",
-    "gap_seconds": 43801,
-    "delay_seconds": 1,
-    "handoff_from": {
-      "run": "51876295526",
-      "attempt": "1",
-      "batch": "3",
-      "time_cst": "22:50:00"
-    }
+    "gap_seconds": 599,
+    "delay_seconds": 0
   }
 }
