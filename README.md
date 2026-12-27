@@ -7,6 +7,8 @@
 - `scan_health.json` 的 `ok` 表示本次未发现已检测的数据缺口，`degraded` 是已执行但覆盖有缺口，`failed` 是扫描失败。另看 `mail`、`source_health` 和 `gaps`。已有历史记录仍沿用当时定义。部分缺失不会让同一时段重复发信。
 - 主源与 500.com 各保留完整的一行报价，缺场补入，冲突记录。官方开售表主入口异常时检查同站备用表，明确空盘不回退。无法确认官方开售时继续暂停单关，第三方过关报价会标明核验状态。伤停缺数或缺球员档案会标注待核。
 - 跟踪已通知的 B 首选与抢盘参考。配对更换或失效时更新通知，参考配对的第二腿未达标，赛后独立核对，不混入正式结果。保留 V4.5.2 的选票顺序和阈值，严格模式仍可能含负模型期望值。大小分仅作对照，胜分差沿用原有单关分支。
+- [大象比分公开赛程](https://www.dxvs.com/preview/basketball)用于第三方核价。仅在联赛、期号、场次、主客和开球时间一致时逐玩法对照。每场的 third_party_comparison 记录核价结果。single_agree 只表示第三方对相同价格给出相同单关标记，不能解锁官方单关。官方请求状态见 source_health.official_requests，第三方数据不计入 official。
+- 非 NBA 先用 500，缺什么补什么。备用只读赛前页，按让分、总分、独赢、近况的顺序串行查询，遇限流停止。每家双边独立去水取中位数，排除体彩自身和统计行。切源分开记录。近况缓存半小时，跨赛间隔按日期估算。监控记录中的 non_nba_spread、non_nba_total、non_nba_moneyline、non_nba_form 分别表示各项可核实的比赛数。仅选 NBA 且 NBA 已有外盘时，慢速备用查询放在提醒判定之后。
 
 由 GitHub Actions 独立运行。查看[正式任务](../../actions/workflows/jclq_monitor.yml)、[只读自检](../../actions/workflows/cloud_check.yml)和[北京时间巡检记录](data/monitor_state/scan_health.json)。记录中的 `time_cst` 为扫描开始时刻。空盘记 0，源异常记 null。邮件 `accepted` 仅表示 SMTP 接受。
 

@@ -25,8 +25,11 @@ class Coverage(unittest.TestCase):
         error = requests.HTTPError(response=requests.Response())
         error.response.status_code = 567
         get.side_effect = [error, EMPTY]
-        self.assertEqual(official.fetch_board(NOW), {})
+        health = {}
+        self.assertEqual(official.fetch_board(NOW, health=health), {})
         self.assertTrue(get.call_args.args[0].startswith("uniform/"))
+        self.assertEqual(get.call_args.args[1], {"channel": "c"})
+        self.assertEqual(health["official_requests"], {"jc": 567, "uniform": "empty"})
         get.side_effect = [error, {}]
         self.assertIsNone(official.fetch_board(NOW))
         error.response.status_code = 429

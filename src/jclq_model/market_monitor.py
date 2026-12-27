@@ -26,7 +26,7 @@ import subprocess
 from types import SimpleNamespace
 from collections import Counter
 from email.utils import parsedate_to_datetime
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -393,6 +393,10 @@ def record_and_compute_intraday_steam(
     ext_fair_spread: Optional[float],
     ext_fair_total: Optional[float],
     now_utc: Optional[datetime] = None,
+    *,
+    ext_sp_source: Optional[str] = None,
+    ext_tot_source: Optional[str] = None,
+    ext_wp_source: Optional[str] = None,
 ) -> Dict[str, Optional[float]]:
     """追加分时快照并计算过去 15–180 分钟内的临停售加速移盘斜率（捕捉晚间突破）。"""
     ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
@@ -416,9 +420,12 @@ def record_and_compute_intraday_steam(
                     age_min = (now_ts - float(rec.get("ts", 0.0))) / 60.0
                     # 选取距今 10 到 240 分钟之间最早的一次有效快照作晚间变盘锚点
                     if 10.0 <= age_min <= 240.0:
-                        if prev_sp_ref is None and rec.get("ext_sp") is not None:
+                        # 只用同一市场、同一来源的历史值。旧记录不推测来源。
+                        if (prev_sp_ref is None and rec.get("ext_sp") is not None
+                                and rec.get("ext_sp_source") == ext_sp_source):
                             prev_sp_ref = float(rec["ext_sp"])
-                        if prev_tot_ref is None and rec.get("ext_tot") is not None:
+                        if (prev_tot_ref is None and rec.get("ext_tot") is not None
+                                and rec.get("ext_tot_source") == ext_tot_source):
                             prev_tot_ref = float(rec["ext_tot"])
                         if prev_jclq_sp_ref is None and rec.get("jclq_sp") is not None:
                             prev_jclq_sp_ref = float(rec["jclq_sp"])
@@ -435,6 +442,9 @@ def record_and_compute_intraday_steam(
         "jclq_tot": jclq_total,
         "ext_sp": ext_fair_spread,
         "ext_tot": ext_fair_total,
+        "ext_sp_source": ext_sp_source,
+        "ext_tot_source": ext_tot_source,
+        "ext_wp_source": ext_wp_source,
     }
     with INTRADAY_JSONL.open("a", encoding="utf-8") as f:
         f.write(json.dumps(snap, ensure_ascii=False) + "\n")
@@ -661,6 +671,11 @@ def parse_500_rangfen_or_zongfen_html(html_text: str, is_total: bool = False) ->
 
 def parse_500_ouzhi_html(html_text: str) -> Optional[float]:
     """解析 500.com 篮球欧指(ouzhi.php)，剔除竞彩官方(官*)后对各国际庄家做 Power 去水，输出主队公允胜率。"""
+    return _parse_500_moneylines(html_text)[0]
+
+
+def _parse_500_moneylines(html_text: str) -> Tuple[Optional[float], int]:
+    """只计入独赢去水成功的独立庄家。"""
     soup = BeautifulSoup(html_text, "html.parser")
     home_wps: List[float] = []
     seen = set()
@@ -696,11 +711,11 @@ def parse_500_ouzhi_html(html_text: str) -> Optional[float]:
         except Exception:
             continue
     if not home_wps:
-        return None
-    return round(float(np.median(home_wps)), 4)
+        return None, 0
+    return round(float(np.median(home_wps)), 4), len(home_wps)
 
 
-def _parse_single_team_shuju_table(tb, match_local_date: datetime.date, current_league_cn: str = "") -> Optional[dict]:
+def _parse_single_team_shuju_table(tb, match_local_date: date, current_league_cn: str = "") -> Optional[dict]:
     """解析 shuju.php 单队最近 10 场各项赛事真实完赛表（自动计算胜率、连胜/连败、得失分与跨联赛 48h 背靠背）。"""
     games: List[dict] = []
     for tr in tb.find_all("tr")[1:]:
@@ -726,6 +741,12 @@ def _parse_single_team_shuju_table(tb, match_local_date: datetime.date, current_
             "total": team_pts + opp_pts,
             "margin": team_pts - opp_pts,
         })
+    return _summarize_team_history(games, match_local_date, current_league_cn)
+
+
+def _summarize_team_history(games: List[dict], match_local_date: date,
+                            current_league_cn: str = "") -> Optional[dict]:
+    """不同来源的已完赛记录使用相同的近期状态算法。"""
     if len(games) < 3:
         return None
 
@@ -817,6 +838,11 @@ def parse_500_shuju_fundamentals_html(
 
     away_f = _parse_single_team_shuju_table(cand_tables[0], match_local_date, league_cn)
     home_f = _parse_single_team_shuju_table(cand_tables[1], match_local_date, league_cn)
+    return _combine_team_form(away_f, home_f)
+
+
+def _combine_team_form(away_f: Optional[dict], home_f: Optional[dict]) -> Optional[dict]:
+    """保持各数据源的主客方向和基本面估值一致。"""
     if not away_f or not home_f:
         return None
 
@@ -973,6 +999,7 @@ def fetch_500_euro_asian_consensus(
         sp_info: dict = {}
         tot_info: dict = {}
         ext_wp: Optional[float] = None
+        n_wp_books = 0
 
         for page_type in ("rangfen", "zongfen", "ouzhi"):
             if "odds" in denied:
@@ -991,7 +1018,7 @@ def fetch_500_euro_asian_consensus(
                 elif page_type == "zongfen":
                     tot_info = parse_500_rangfen_or_zongfen_html(ht, is_total=True)
                 else:
-                    ext_wp = parse_500_ouzhi_html(ht)
+                    ext_wp, n_wp_books = _parse_500_moneylines(ht)
                 if not {"rangfen": sp_info, "zongfen": tot_info, "ouzhi": ext_wp}[page_type]:
                     issues[f"{page_type}/empty"] += 1
             except Exception as exc:
@@ -1042,6 +1069,10 @@ def fetch_500_euro_asian_consensus(
             "tot_book_std": float(tot_info.get("std") or 0.0),
             "tot_books_detail": str(tot_info.get("detail") or ""),
             "ext_h_wp": ext_wp,
+            "n_wp_books": n_wp_books,
+            "sp_source": "500" if sp_info else None,
+            "tot_source": "500" if tot_info else None,
+            "wp_source": "500" if ext_wp is not None else None,
             "fundamentals": fund_info,
         }
 
@@ -1076,30 +1107,55 @@ def enrich_context_with_euro_asia(
     if not ea_info:
         return None
 
-    need_ext = (ctx.ext_fair_spread_home is None and ctx.ext_fair_total is None)
-    if need_ext and (ea_info.get("fair_sp_now") is not None or ea_info.get("fair_tot_now") is not None):
+    def valid_price(key, lower=-math.inf, upper=math.inf):
+        value = ea_info.get(key)
+        return (isinstance(value, (int, float)) and not isinstance(value, bool)
+                and lower < value < upper)
+
+    # 分市场补齐，保留现有主盘的身份、初盘、庄家数和移动量。
+    add_sp = ctx.ext_fair_spread_home is None and valid_price("fair_sp_now")
+    add_tot = ctx.ext_fair_total is None and valid_price("fair_tot_now", 0)
+    add_wp = ctx.ext_home_win_prob is None and valid_price("ext_h_wp", 0, 1)
+    if (add_sp or add_tot or add_wp) and not ctx.ext_source:
         ctx.ext_source = str(ea_info.get("provider") or "EuroAsia")
+    if add_sp:
+        ctx.ext_sp_source = ea_info.get("sp_source") or "500"
         ctx.ext_open_spread_home = ea_info.get("open_sp")
-        ctx.ext_fair_spread_home = ea_info.get("fair_sp_now")
-        ctx.ext_spread_move = ea_info.get("sp_move")
-        ctx.ext_n_books = int(ea_info.get("n_sp_books") or ea_info.get("n_tot_books") or 0)
+        ctx.ext_fair_spread_home = ea_info["fair_sp_now"]
+        ctx.ext_spread_move = ea_info.get("sp_move") if ctx.ext_open_spread_home is not None else None
+        ctx.ext_n_books = int(ea_info.get("n_sp_books") or 0)
         ctx.ext_book_std = float(ea_info.get("sp_book_std") or 0.0)
         ctx.ext_books_detail = str(ea_info.get("sp_books_detail") or "")
+    elif ctx.ext_fair_spread_home is None:
+        ctx.ext_n_books = 0
+    if add_tot:
+        ctx.ext_tot_source = ea_info.get("tot_source") or "500"
         ctx.ext_open_total = ea_info.get("open_tot")
-        ctx.ext_fair_total = ea_info.get("fair_tot_now")
-        ctx.ext_total_move = ea_info.get("tot_move")
-        if ea_info.get("ext_h_wp") is not None:
-            ctx.ext_home_win_prob = ea_info["ext_h_wp"]
+        ctx.ext_fair_total = ea_info["fair_tot_now"]
+        ctx.ext_total_move = ea_info.get("tot_move") if ctx.ext_open_total is not None else None
+        ctx.ext_n_tot_books = int(ea_info.get("n_tot_books") or 0)
+        ctx.ext_tot_book_std = float(ea_info.get("tot_book_std") or 0.0)
+        ctx.ext_tot_books_detail = str(ea_info.get("tot_books_detail") or "")
+    if add_wp:
+        ctx.ext_wp_source = ea_info.get("wp_source") or "500"
+        ctx.ext_home_win_prob = ea_info["ext_h_wp"]
+        ctx.ext_n_wp_books = int(ea_info.get("n_wp_books") or 0)
 
+    if add_sp or add_tot:
         st_info = record_and_compute_intraday_steam(
             code=mk_or_code,
             jclq_spread=ctx.spread_home,
             jclq_total=ctx.total_line,
             ext_fair_spread=ctx.ext_fair_spread_home,
             ext_fair_total=ctx.ext_fair_total,
+            ext_sp_source=getattr(ctx, "ext_sp_source", None),
+            ext_tot_source=getattr(ctx, "ext_tot_source", None),
+            ext_wp_source=getattr(ctx, "ext_wp_source", None),
         )
-        ctx.late_spread_steam = st_info["late_sp_steam"]
-        ctx.late_total_steam = st_info["late_tot_steam"]
+        if add_sp:
+            ctx.late_spread_steam = st_info["late_sp_steam"]
+        if add_tot:
+            ctx.late_total_steam = st_info["late_tot_steam"]
 
     if ctx.league == "NBA":
         return None

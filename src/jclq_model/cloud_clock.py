@@ -135,13 +135,14 @@ def recent_moves(path: Path, now: datetime) -> dict:
     return points
 
 
-def movement_report(points, spread, total):
+def movement_report(points, spread, total, *, ext_sp_source=None, ext_tot_source=None, ext_wp_source=None):
+    """让分和总分分别校验来源。独赢仅记录来源，不用于这两项的速度计算。"""
     report = {}
     for target, (minutes, row) in points.items():
         entry = {"elapsed_min": round(minutes, 1)}
-        for key, current in (("ext_sp", spread), ("ext_tot", total)):
+        for key, current, source in (("ext_sp", spread, ext_sp_source), ("ext_tot", total, ext_tot_source)):
             old = row.get(key)
-            if current is not None and old is not None:
+            if current is not None and old is not None and row.get(key + "_source") == source:
                 delta = current - float(old)
                 entry[key] = round(delta, 2)
                 entry[key + "_per_hour"] = round(delta * 60 / minutes, 2)
@@ -165,6 +166,11 @@ def record_scan(path: Path, now: datetime, summary: dict):
         gaps.append("official")
     if n and coverage.get("external_spread", 0) < n:
         gaps.append("external_spread")
+    for field in ("non_nba_total", "non_nba_moneyline", "non_nba_form"):
+        if coverage.get(field, 0) < coverage.get("non_nba", 0):
+            gaps.append(field)
+    if (sources.get("dxvs") or {}).get("issues"):
+        gaps.append("dxvs")
     if sources.get("injury_unknown"):
         gaps.append("injuries")
     if sources.get("conflicts"):

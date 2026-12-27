@@ -30,7 +30,7 @@ class Official(unittest.TestCase):
         self.assertFalse(confirm_markets({**game, "tip_utc": NOW}, board(ROW)))
 
     def test_closed_channel(self):
-        for flag in ("single", "bettingSingle", "cbtSingle", "allUp", "cbtAllUp", "bettingAllup"):
+        for flag in ("single", "bettingSingle", "cbtSingle", "allUp", "cbtAllUp", "bettingAllup", "cbtValue"):
             game = copy.deepcopy(SOURCE)
             confirm_markets(game, board({**ROW, "poolList": [{**POOL, flag: 0}]}))
             self.assertEqual(game["single_allowed_markets"], [])

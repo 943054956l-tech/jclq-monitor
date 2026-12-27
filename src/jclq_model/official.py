@@ -63,7 +63,8 @@ def read_board(data, now):
                 if len(pools) != 1 or not quote:
                     continue
                 p = pools[0]
-                if p.get("poolOddsType") != "F" or p.get("poolStatus") not in (None, "", "Selling"):
+                if (p.get("poolOddsType") != "F" or p.get("poolStatus") not in (None, "", "Selling")
+                        or str(p.get("cbtValue")) == "0"):
                     continue
                 if (p.get("poolCloseDate") or p.get("poolCloseTime")) and now >= _time(p, "poolClose"):
                     continue
@@ -82,20 +83,30 @@ def read_board(data, now):
     return board
 
 
-def fetch_board(now):
+def fetch_board(now, *, health=None):
     """两份官方计算器入口使用相同校验。有效的空表或停售信号具有最终效力。"""
     errors = []
+    if health is not None:
+        health["official_requests"] = {}
     for channel in ("jc", "uniform"):
         try:
+            # 统一入口使用官网混合计算器请求所有玩法的参数。
+            params = {"channel": "c"}
+            if channel == "jc":
+                params["poolCode"] = "mnl,hdc,hilo,wnm"
             data = _request(f"{channel}/basketball/getMatchCalculatorV1.qry",
-                            {"poolCode": "mnl,hdc,hilo,wnm", "channel": "c"})
+                            params)
             table = read_board(data, now)
         except (requests.RequestException, KeyError, ValueError, TypeError, AttributeError, OverflowError) as exc:
             status = getattr(getattr(exc, "response", None), "status_code", None)
+            if health is not None:
+                health["official_requests"][channel] = status or type(exc).__name__
             errors.append(f"{channel}={status or type(exc).__name__}")
             if status in (401, 403, 429):
                 break
         else:
+            if health is not None:
+                health["official_requests"][channel] = "matched" if table else "empty"
             if errors:
                 print(f"::notice title=JCLQ official::官方备用表已响应 {' '.join(errors)}")
             return table

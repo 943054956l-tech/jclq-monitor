@@ -24,6 +24,7 @@ from jclq_model.cloud_clock import (
     final_due, hours, in_hours, next_wake, record_scan, save_json, shift_end, resume_at, recent_moves, movement_report,
 )
 from jclq_model.official import confirm_markets, fetch_board, fetch_pending_finals
+from jclq_model.dx_feed import supplement
 from jclq_model.publish import publish
 from jclq_model.review_alerts import record_and_review
 from jclq_model.data_audit import run_audit
@@ -251,6 +252,8 @@ def _explain_jclq_spread_or_water_reason(
     jc_prev = pm.get("jclq_spread")
     ext_now = cm.get("ext_fair_spread")
     ext_prev = pm.get("ext_fair_spread")
+    if pm.get("ext_sp_source") != cm.get("ext_sp_source"):
+        return "两轮外盘让分来源不同，只记录本轮竞彩变化。"
     desp = (ext_now - ext_prev) if (ext_now is not None and ext_prev is not None) else 0.0
     flash_list = cm.get("flash_news") or []
 
@@ -294,6 +297,8 @@ def _explain_jclq_total_reason(pm: dict, cm: dict, p_diffs: List[str], *, is_wat
     jc_prev = pm.get("jclq_total")
     ext_now = cm.get("ext_fair_total")
     ext_prev = pm.get("ext_fair_total")
+    if pm.get("ext_tot_source") != cm.get("ext_tot_source"):
+        return "两轮外盘总分来源不同，只记录本轮竞彩变化。"
     detot = (ext_now - ext_prev) if (ext_now is not None and ext_prev is not None) else 0.0
 
     if p_diffs:
@@ -313,8 +318,10 @@ def _explain_jclq_total_reason(pm: dict, cm: dict, p_diffs: List[str], *, is_wat
 def _explain_us_move_reason(pm: dict, cm: dict, p_diffs: List[str], *, is_total: bool = False) -> str:
     """定量归因美国 6 大庄家共识急动或首次开盘的原因（结合实时伤停、B2B 背靠背疲劳、庄家离散度与竞彩滞后）。"""
     b2b = str(cm.get("b2b_tag") or "")
-    n_bk = cm.get("ext_n_books") or 1
-    std_bk = cm.get("ext_book_std") or 0.0
+    n_bk = cm.get("ext_n_tot_books" if is_total else "ext_n_books") or 1
+    std_bk = cm.get("ext_tot_book_std" if is_total else "ext_book_std") or 0.0
+    if cm.get("ext_tot_source" if is_total else "ext_sp_source") in ("dxvs", "500"):
+        return f"本轮汇总 {n_bk} 家外盘，跨庄标准差 {std_bk:.2f}。变动原因待核。"
     flash_list = cm.get("flash_news") or []
 
     if p_diffs:
@@ -351,30 +358,30 @@ def summarize_match_market_diagnosis(m: dict) -> str:
     ext_move = m.get("ext_spread_move")
 
     if ext_sp is None:
-        return f"{prefix}美盘暂未挂牌（背靠背球队刚完赛待提交伤病名单，紧盯下午美盘首开线与竞彩 {jc_sp} 的裂口）"
+        return f"{prefix}本轮缺少可核实的外盘让分"
 
     parts: List[str] = []
     if jc_open is not None and jc_sp is not None and abs(jc_sp - jc_open) >= 0.5:
         parts.append(f"竞彩初{jc_open:+.1f}→现{jc_sp:+.1f}")
     if ext_move is not None and abs(ext_move) >= 0.5:
-        parts.append(f"美盘较初盘动{ext_move:+.1f}")
+        parts.append(f"外盘较初盘动{ext_move:+.1f}")
 
     if jc_sp is not None:
         gap = jc_sp - ext_sp
         if abs(gap) >= 1.8:
             side_fav = "主队受让/浅让偏优" if gap > 0 else "客队受让/浅让偏优"
             if jc_open is not None and abs(jc_sp - jc_open) >= 1.5 and (ext_move is None or abs(ext_move) < 0.8):
-                reason = f"国内彩池追热买歪盘口，较美盘倒挂/滞后 {abs(gap):.1f} 分({side_fav})"
+                reason = f"竞彩变动后与外盘相差 {abs(gap):.1f} 分({side_fav})"
             else:
-                reason = f"美盘先行变盘体彩滞后 {abs(gap):.1f} 分({side_fav})"
+                reason = f"竞彩与外盘相差 {abs(gap):.1f} 分({side_fav})"
         elif abs(gap) >= 0.8:
             low_water = min(m.get("rfsf_away_sp") or 1.70, m.get("rfsf_home_sp") or 1.70)
             if low_water <= 1.66:
                 reason = f"差 {abs(gap):.1f} 分，但体彩已压低水({low_water:.2f})提前设防"
             else:
-                reason = f"温和错价 {abs(gap):.1f} 分，观察晚间美盘是否继续推大"
+                reason = f"竞彩与外盘相差 {abs(gap):.1f} 分"
         else:
-            reason = "竞彩与6大美盘定价高度贴合(0错价)"
+            reason = f"竞彩与外盘接近，差 {abs(gap):.1f} 分"
         parts.append(reason)
 
     num_b = int(m.get("ext_num_bets") or 0)
@@ -763,6 +770,8 @@ def diff_monitor_states(
                     )
 
         # 2C. 美盘首次挂牌开盘（仅在开盘裂口 >= 1.5 分或总分裂口 >= 2.0 分时告警，0 裂口贴合开盘静默存档）或外围多庄共识急动
+        same_sp = pm.get("ext_sp_source") == cm.get("ext_sp_source")
+        same_tot = pm.get("ext_tot_source") == cm.get("ext_tot_source")
         if pm.get("ext_fair_spread") is None and cm.get("ext_fair_spread") is not None:
             jc_s = cm.get("jclq_spread")
             gap_open = (jc_s - cm["ext_fair_spread"]) if jc_s is not None else 0.0
@@ -778,36 +787,38 @@ def diff_monitor_states(
                     if abs(gap_open) >= 1.5
                     else f"总分首开与竞彩({cm.get('jclq_total')})产生 {tot_gap_open:.1f} 分显著裂口！"
                 )
+                headline = ("美盘正式开盘落位" if cm.get("league") == "NBA" and
+                            cm.get("ext_sp_source") in ("US", None) else "外盘报价可用")
                 changes.append(
-                    f"🆕 [美盘正式开盘落位] {label}：{cm.get('ext_n_books', 1)}家美盘首次挂出主让 {cm['ext_fair_spread']:+.1f} / "
-                    f"总分 {cm.get('ext_fair_total') or '-'} ｜ 【原因剖析】背靠背/早盘待定场次正式定价落位{b2b_s}，{gap_verdict}"
+                    f"🆕 [{headline}] {label} 本轮 {cm.get('ext_n_books', 0)} 家主队让分 {cm['ext_fair_spread']:+.1f} / "
+                    f"总分 {cm.get('ext_fair_total') or '-'} ｜ 【原因剖析】本轮首次取得有效让分{b2b_s}，{gap_verdict}"
                 )
-        elif cm.get("ext_fair_spread") is not None and pm.get("ext_fair_spread") is not None:
+        elif same_sp and cm.get("ext_fair_spread") is not None and pm.get("ext_fair_spread") is not None:
             desp = cm["ext_fair_spread"] - pm["ext_fair_spread"]
             if abs(desp) >= 0.95:
                 why_us = _explain_us_move_reason(pm, cm, p_diffs, is_total=False)
                 changes.append(
-                    f"📈 [美盘让分异动] {label}：外围多庄公允让分从 {pm['ext_fair_spread']:+.1f} 移至 {cm['ext_fair_spread']:+.1f} "
+                    f"📈 [外盘让分异动] {label} 公允让分从 {pm['ext_fair_spread']:+.1f} 移至 {cm['ext_fair_spread']:+.1f} "
                     f"({desp:+.1f}分，当前竞彩 {cm['jclq_spread']}) ｜ {why_us}"
                 )
 
-        if cm.get("ext_fair_total") is not None and pm.get("ext_fair_total") is not None:
+        if same_tot and cm.get("ext_fair_total") is not None and pm.get("ext_fair_total") is not None:
             detot = cm["ext_fair_total"] - pm["ext_fair_total"]
             curr_tg = abs(cm["ext_fair_total"] - (cm.get("jclq_total") or cm["ext_fair_total"]))
             prev_tg = abs(pm["ext_fair_total"] - (pm.get("jclq_total") or pm["ext_fair_total"]))
             if abs(detot) >= 1.95 or (abs(detot) >= 1.45 and (curr_tg >= 1.8 or prev_tg >= 1.8)):
                 why_ust = _explain_us_move_reason(pm, cm, p_diffs, is_total=True)
                 changes.append(
-                    f"📈 [美盘总分异动] {label}：外围公允总分从 {pm['ext_fair_total']:.1f} 移至 {cm['ext_fair_total']:.1f} "
+                    f"📈 [外盘总分异动] {label} 公允总分从 {pm['ext_fair_total']:.1f} 移至 {cm['ext_fair_total']:.1f} "
                     f"({detot:+.1f}分，当前竞彩 {cm['jclq_total']}) ｜ {why_ust}"
                 )
 
         # 2D. 未砍水正向让分错价 (>=1.8分) 与 未砍水大小分错价 (>=2.2分) 突破预警
-        if (cm.get("best_unslashed_rfsf_edge") or 0.0) >= 1.8 and (pm.get("best_unslashed_rfsf_edge") or 0.0) < 1.8:
+        if (same_sp or pm.get("ext_fair_spread") is None) and (cm.get("best_unslashed_rfsf_edge") or 0.0) >= 1.8 and (pm.get("best_unslashed_rfsf_edge") or 0.0) < 1.8:
             changes.append(
                 f"💎 [新让分错价浮现] {label}：未砍水让分正向滞后突破 {cm['best_unslashed_rfsf_edge']:+.1f} 分！"
             )
-        if (cm.get("best_unslashed_dxf_edge") or 0.0) >= 2.2 and (pm.get("best_unslashed_dxf_edge") or 0.0) < 2.2:
+        if (same_tot or pm.get("ext_fair_total") is None) and (cm.get("best_unslashed_dxf_edge") or 0.0) >= 2.2 and (pm.get("best_unslashed_dxf_edge") or 0.0) < 2.2:
             changes.append(
                 f"💎 [新总分错价浮现] {label}：未砍水大小分正向滞后突破 {cm['best_unslashed_dxf_edge']:+.1f} 分！"
             )
@@ -852,11 +863,30 @@ def _coverage_warnings(curr: dict) -> List[str]:
     elif games and verified is not None and verified < games:
         notes.append(f"官方仅核对 {verified}/{games} 场，未核实场次的第三方报价仅供核查。")
     health = curr.get("source_health") or {}
+    dx = health.get("dxvs") or {}
+    if games and dx.get("quoted"):
+        notes.append(f"大象比分有 {dx['quoted']}/{games} 场至少一项竞彩报价与主表相符，"
+                     f"另有 {dx['conflicts']} 项不同或不完整。第三方单关标记仅作核对。")
     if health.get("injury_unknown"):
         notes.append(f"NBA 有 {health['injury_unknown']} 场伤停资料未核全，仍可能有临场变动。")
     if health.get("conflicts"):
         notes.append(f"数据源差异记录 {health['conflicts']}，请复核盘口和赔率。")
     return notes
+
+
+def _external_summary(m):
+    parts = []
+    for label, key, src, count, fmt in (
+        ("让", "ext_fair_spread", "ext_sp_source", "ext_n_books", "+.1f"),
+        ("总", "ext_fair_total", "ext_tot_source", "ext_n_tot_books", ".1f"),
+        ("主胜", "ext_home_win_prob", "ext_wp_source", "ext_n_wp_books", ".1%"),
+    ):
+        if m.get(key) is None:
+            continue
+        source = {"dxvs": "大象比分", "500": "500", "US": "美盘"}.get(m.get(src), "外盘")
+        books = f" {m[count]}家" if m.get(count) else ""
+        parts.append(f"{label} {m[key]:{fmt}} ({source}{books})")
+    return " / ".join(parts) or "待核"
 
 
 def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, str, str]:
@@ -1140,7 +1170,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             continue
         sp_s = f"{m['jclq_spread']:+.1f} ({m['rfsf_away_sp'] or '-'}/{m['rfsf_home_sp'] or '-'})" if m["jclq_spread"] is not None else "-"
         tot_s = f"{m['jclq_total']:.1f} ({m['dxf_over_sp'] or '-'}/{m['dxf_under_sp'] or '-'})" if m["jclq_total"] is not None else "-"
-        ext_s = f"让 {m['ext_fair_spread']:+.1f} / 总 {m['ext_fair_total']:.1f} ({m['ext_n_books']}庄)" if (m["ext_fair_spread"] is not None and m["ext_fair_total"] is not None) else "暂缺"
+        ext_s = _external_summary(m)
         bl_s = f"{m['blind_margin']:+.1f} / {m['blind_total']:.1f}" if m["blind_margin"] is not None else "-"
         diag_s = m.get("market_diagnosis") or summarize_match_market_diagnosis(m)
         rows_tr.append(
@@ -1183,11 +1213,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                 continue
             sp_s = f"{m['jclq_spread']:+.1f} ({m['rfsf_away_sp'] or '-'}/{m['rfsf_home_sp'] or '-'})" if m["jclq_spread"] is not None else "-"
             tot_s = f"{m['jclq_total']:.1f} ({m['dxf_over_sp'] or '-'}/{m['dxf_under_sp'] or '-'})" if m["jclq_total"] is not None else "-"
-            ext_s = (
-                f"让 {m['ext_fair_spread']:+.1f} / 总 {m['ext_fair_total']:.1f} ({m['ext_n_books']}庄)"
-                if (m["ext_fair_spread"] is not None and m["ext_fair_total"] is not None)
-                else "暂缺"
-            )
+            ext_s = _external_summary(m)
             fnd_s = m.get("fund_summary") or "-"
             inj_s = m.get("injury_summary") or "-"
             non_nba_rows_tr.append(
@@ -1383,13 +1409,15 @@ def _execute_single_scan_with_models(
     prune_intraday_snapshots(keep_days=14)
     history = recent_moves(INTRADAY_JSONL, now_cst)
     requested = bool(jclq_rows and not slate_html_path)
-    board = fetch_board(now_cst) if requested else None
+    board = fetch_board(now_cst, health=source_health) if requested else None
     n_matched = sum((r["code"], r.get("tip_utc")) in (board or {}) for r in jclq_rows)
     source_health["official"] = (
         "not_requested" if not requested else "unavailable" if board is None else
         "empty" if not board else "unmatched" if not n_matched else
         "partial" if n_matched < len(jclq_rows) else "ok")
     source_health["domestic_games"] = len(jclq_rows)
+    # 仅保留第三方原始行供交叉核价。官方许可仍由 confirm_markets 单独裁决。
+    primary_rows = {r["code"]: dict(r) for r in jclq_rows}
     jclq_rows = [r for r in jclq_rows if confirm_markets(r, board)]
 
     espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2)
@@ -1408,10 +1436,122 @@ def _execute_single_scan_with_models(
             if not mb_hit or (mb_hit.get("fair_sp_now") is None and mb_hit.get("fair_tot_now") is None):
                 ea_targets.add(r["code"])
     euro_asia_live = fetch_500_euro_asian_consensus(ea_targets, fetch_fundamentals_meta=ea_fund_meta) if ea_targets else {}
+    comparisons = {}
+
+    def fill_backup(active_rows):
+        nonlocal euro_asia_live, comparisons
+        try:
+            elapsed = (datetime.now(CST) - now_cst).total_seconds()
+            remaining = (hours(now_cst)[1] - datetime.now(CST)).total_seconds()
+            if min(135 - elapsed, remaining) < 8:
+                source_health["dxvs"] = {"issues": {"budget": 1}}
+                return
+            euro_asia_live, comparisons = supplement(
+                [primary_rows[r["code"]] for r in active_rows], euro_asia_live, ea_targets, source_health,
+                budget=min(135 - elapsed, remaining - 8))
+        except Exception as exc:
+            source_health["dxvs"] = {"issues": {type(exc).__name__: 1}}
+            print(f"::warning title=JCLQ DX::备用源暂不可用 {type(exc).__name__}")
+
+    # 仅选 NBA 的班次，非 NBA 的慢速备用采集放在邮件判定之后。
+    # NBA 需要补盘时依旧先核对。正式投票仍统一使用原来的联赛条件。
+    defer = (requested and bool(ea_fund_meta) and ea_targets == set(ea_fund_meta)
+             and sum(r["league"] == "NBA" for r in jclq_rows) >= 4)
+    if requested and jclq_rows and not defer:
+        fill_backup(jclq_rows)
+        # 长轮询期间已停售的场次不带入后续流程。
+        if ea_targets:
+            now_cst = datetime.now(CST)
+            jclq_rows = [r for r in jclq_rows if on_sale(r)]
     nba_fund_map = _build_nba_team_fundamentals(MASTER_CSV)
 
     contexts: List[MatchMarketContext] = []
     matches_state: Dict[str, dict] = {}
+
+    def snapshot(ctx, r, b2b_tag, injury_status, core_inj_dict):
+        best_unslashed_rfsf = 0.0
+        if ctx.spread_home is not None and ctx.ext_fair_spread_home is not None:
+            eh = ctx.spread_home - ctx.ext_fair_spread_home
+            if eh > 0 and (ctx.rfsf_home_sp or 0.0) >= 1.70:
+                best_unslashed_rfsf = round(eh, 2)
+            elif (-eh) > 0 and (ctx.rfsf_away_sp or 0.0) >= 1.70:
+                best_unslashed_rfsf = round(-eh, 2)
+
+        best_unslashed_dxf = 0.0
+        if ctx.total_line is not None and ctx.ext_fair_total is not None:
+            et = ctx.ext_fair_total - ctx.total_line
+            if et > 0 and (ctx.dxf_over_sp or 0.0) >= 1.70:
+                best_unslashed_dxf = round(et, 2)
+            elif (-et) > 0 and (ctx.dxf_under_sp or 0.0) >= 1.70:
+                best_unslashed_dxf = round(-et, 2)
+
+        mk_key = str(r.get("mk") or ctx.code)
+        sources = {key: getattr(ctx, key, None) for key in ("ext_sp_source", "ext_tot_source", "ext_wp_source")}
+        moves = movement_report(history.get(mk_key, {}), ctx.ext_fair_spread_home, ctx.ext_fair_total, **sources)
+        # 优先使用最新 15 分钟的实际变动，不被数小时前的同向大幅移动掩盖。
+        near = moves.get("15", {})
+        ctx.late_spread_steam = near.get("ext_sp", ctx.late_spread_steam)
+        ctx.late_total_steam = near.get("ext_tot", ctx.late_total_steam)
+        prev_mk_obj = ((prev_state or {}).get("matches") or {}).get(mk_key, {})
+        m_obj = {
+            "mk": mk_key,
+            "moves_minutes": moves,
+            "official_id": r["official_id"],
+            "official_status": r["official_status"],
+            "official_blocked": r.get("official_blocked", []),
+            "third_party_comparison": comparisons.get(r["code"]),
+            "tipoff_utc": r["tip_utc"].isoformat() if r.get("tip_utc") is not None else None,
+            "home_abbr": r.get("home_abbr"),
+            "away_abbr": r.get("away_abbr"),
+            "single_allowed_markets": sorted(ctx.single_allowed_markets),
+            "sf_home_sp": ctx.sf_home_sp,
+            "sf_away_sp": ctx.sf_away_sp,
+            "sfc_sp_map": ctx.sfc_sp_map,
+            "code": ctx.code,
+            "league": ctx.league,
+            "matchup": f"{ctx.away_team}@{ctx.home_team}",
+            "cutoff_cst": ctx.cutoff_cst,
+            "b2b_tag": b2b_tag,
+            "open_jclq_spread": prev_mk_obj.get("open_jclq_spread", ctx.spread_home),
+            "open_jclq_total": prev_mk_obj.get("open_jclq_total", ctx.total_line),
+            "jclq_spread": ctx.spread_home,
+            "rfsf_away_sp": ctx.rfsf_away_sp,
+            "rfsf_home_sp": ctx.rfsf_home_sp,
+            "jclq_total": ctx.total_line,
+            "dxf_over_sp": ctx.dxf_over_sp,
+            "dxf_under_sp": ctx.dxf_under_sp,
+            "ext_fair_spread": ctx.ext_fair_spread_home,
+            "ext_source": ctx.ext_source,
+            **sources,
+            "ext_n_tot_books": getattr(ctx, "ext_n_tot_books", 0),
+            "ext_tot_book_std": getattr(ctx, "ext_tot_book_std", 0.0),
+            "ext_n_wp_books": getattr(ctx, "ext_n_wp_books", 0),
+            "ext_home_win_prob": ctx.ext_home_win_prob,
+            "ext_books_detail": ctx.ext_books_detail,
+            "ext_spread_move": ctx.ext_spread_move,
+            "ext_fair_total": ctx.ext_fair_total,
+            "ext_total_move": ctx.ext_total_move,
+            "ext_n_books": ctx.ext_n_books,
+            "ext_book_std": ctx.ext_book_std,
+            "ext_num_bets": ctx.ext_num_bets,
+            "sp_home_ticket_pct": ctx.sp_home_ticket_pct,
+            "sp_home_money_pct": ctx.sp_home_money_pct,
+            "tot_over_ticket_pct": ctx.tot_over_ticket_pct,
+            "tot_over_money_pct": ctx.tot_over_money_pct,
+            "blind_margin": ctx.mu_margin_blind,
+            "blind_total": ctx.mu_total_blind,
+            "best_unslashed_rfsf_edge": best_unslashed_rfsf,
+            "best_unslashed_dxf_edge": best_unslashed_dxf,
+            "injury_summary": ctx.injury_summary,
+            "injury_status": injury_status,
+            "away_recent_streak": ctx.away_recent_streak or None,
+            "home_recent_streak": ctx.home_recent_streak or None,
+            "fund_summary": ctx.fund_summary,
+            "flash_news": ctx.flash_news_notes[:3],
+            "core_injuries": core_inj_dict,
+        }
+        m_obj["market_diagnosis"] = summarize_match_market_diagnosis(m_obj)
+        matches_state[mk_key] = m_obj
 
     for r in jclq_rows:
         lg = r["league"]
@@ -1521,10 +1661,15 @@ def _execute_single_scan_with_models(
 
             if mb_info and (mb_info["fair_sp_now"] is not None or mb_info["fair_tot_now"] is not None):
                 ctx.ext_source = mb_info["provider"]
+                ctx.ext_sp_source = "US" if mb_info["fair_sp_now"] is not None else None
+                ctx.ext_tot_source = "US" if mb_info["fair_tot_now"] is not None else None
+                ctx.ext_wp_source = "US" if mb_info["ext_h_wp"] is not None else None
+                ctx.ext_n_tot_books = int(mb_info.get("n_tot_books") or 0)
+                ctx.ext_tot_book_std = float(mb_info.get("tot_book_std") or 0.0)
                 ctx.ext_open_spread_home = mb_info["open_sp"]
                 ctx.ext_fair_spread_home = mb_info["fair_sp_now"]
                 ctx.ext_spread_move = mb_info["sp_move"]
-                ctx.ext_n_books = int(mb_info.get("n_sp_books") or 1)
+                ctx.ext_n_books = int(mb_info.get("n_sp_books") or 0) if ctx.ext_sp_source else 0
                 ctx.ext_book_std = float(mb_info.get("sp_book_std") or 0.0)
                 ctx.ext_books_detail = str(mb_info.get("sp_books_detail") or "")
                 ctx.ext_open_total = mb_info["open_tot"]
@@ -1543,6 +1688,9 @@ def _execute_single_scan_with_models(
                     jclq_total=ctx.total_line,
                     ext_fair_spread=ctx.ext_fair_spread_home,
                     ext_fair_total=ctx.ext_fair_total,
+                    ext_sp_source=ctx.ext_sp_source,
+                    ext_tot_source=ctx.ext_tot_source,
+                    ext_wp_source=ctx.ext_wp_source,
                 )
                 ctx.late_spread_steam = st_info["late_sp_steam"]
                 ctx.late_total_steam = st_info["late_tot_steam"]
@@ -1566,89 +1714,13 @@ def _execute_single_scan_with_models(
             ctx.sigma_total = round(float(cal_out["sigma_total_c"][0]), 2)
             ctx.df_total = round(float(cal_out["df_total_c"][0]), 2)
             ctx.data_verified = True
-        elif r["code"] in euro_asia_live:
+        elif not defer and r["code"] in euro_asia_live:
             enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
             b2b_tag = ctx.b2b_tag
 
         contexts.append(ctx)
 
-        best_unslashed_rfsf = 0.0
-        if ctx.spread_home is not None and ctx.ext_fair_spread_home is not None:
-            eh = ctx.spread_home - ctx.ext_fair_spread_home
-            if eh > 0 and (ctx.rfsf_home_sp or 0.0) >= 1.70:
-                best_unslashed_rfsf = round(eh, 2)
-            elif (-eh) > 0 and (ctx.rfsf_away_sp or 0.0) >= 1.70:
-                best_unslashed_rfsf = round(-eh, 2)
-
-        best_unslashed_dxf = 0.0
-        if ctx.total_line is not None and ctx.ext_fair_total is not None:
-            et = ctx.ext_fair_total - ctx.total_line
-            if et > 0 and (ctx.dxf_over_sp or 0.0) >= 1.70:
-                best_unslashed_dxf = round(et, 2)
-            elif (-et) > 0 and (ctx.dxf_under_sp or 0.0) >= 1.70:
-                best_unslashed_dxf = round(-et, 2)
-
-        mk_key = str(r.get("mk") or ctx.code)
-        moves = movement_report(history.get(mk_key, {}), ctx.ext_fair_spread_home, ctx.ext_fair_total)
-        # 优先使用最新 15 分钟的实际变动，不被数小时前的同向大幅移动掩盖。
-        near = moves.get("15", {})
-        ctx.late_spread_steam = near.get("ext_sp", ctx.late_spread_steam)
-        ctx.late_total_steam = near.get("ext_tot", ctx.late_total_steam)
-        prev_mk_obj = ((prev_state or {}).get("matches") or {}).get(mk_key, {})
-        m_obj = {
-            "mk": mk_key,
-            "moves_minutes": moves,
-            "official_id": r["official_id"],
-            "official_status": r["official_status"],
-            "official_blocked": r.get("official_blocked", []),
-            "tipoff_utc": r["tip_utc"].isoformat() if r.get("tip_utc") is not None else None,
-            "home_abbr": r.get("home_abbr"),
-            "away_abbr": r.get("away_abbr"),
-            "single_allowed_markets": sorted(ctx.single_allowed_markets),
-            "sf_home_sp": ctx.sf_home_sp,
-            "sf_away_sp": ctx.sf_away_sp,
-            "sfc_sp_map": ctx.sfc_sp_map,
-            "code": ctx.code,
-            "league": ctx.league,
-            "matchup": f"{ctx.away_team}@{ctx.home_team}",
-            "cutoff_cst": ctx.cutoff_cst,
-            "b2b_tag": b2b_tag,
-            "open_jclq_spread": prev_mk_obj.get("open_jclq_spread", ctx.spread_home),
-            "open_jclq_total": prev_mk_obj.get("open_jclq_total", ctx.total_line),
-            "jclq_spread": ctx.spread_home,
-            "rfsf_away_sp": ctx.rfsf_away_sp,
-            "rfsf_home_sp": ctx.rfsf_home_sp,
-            "jclq_total": ctx.total_line,
-            "dxf_over_sp": ctx.dxf_over_sp,
-            "dxf_under_sp": ctx.dxf_under_sp,
-            "ext_fair_spread": ctx.ext_fair_spread_home,
-            "ext_source": ctx.ext_source,
-            "ext_home_win_prob": ctx.ext_home_win_prob,
-            "ext_books_detail": ctx.ext_books_detail,
-            "ext_spread_move": ctx.ext_spread_move,
-            "ext_fair_total": ctx.ext_fair_total,
-            "ext_total_move": ctx.ext_total_move,
-            "ext_n_books": ctx.ext_n_books,
-            "ext_book_std": ctx.ext_book_std,
-            "ext_num_bets": ctx.ext_num_bets,
-            "sp_home_ticket_pct": ctx.sp_home_ticket_pct,
-            "sp_home_money_pct": ctx.sp_home_money_pct,
-            "tot_over_ticket_pct": ctx.tot_over_ticket_pct,
-            "tot_over_money_pct": ctx.tot_over_money_pct,
-            "blind_margin": ctx.mu_margin_blind,
-            "blind_total": ctx.mu_total_blind,
-            "best_unslashed_rfsf_edge": best_unslashed_rfsf,
-            "best_unslashed_dxf_edge": best_unslashed_dxf,
-            "injury_summary": ctx.injury_summary,
-            "injury_status": injury_status,
-            "away_recent_streak": ctx.away_recent_streak or None,
-            "home_recent_streak": ctx.home_recent_streak or None,
-            "fund_summary": ctx.fund_summary,
-            "flash_news": ctx.flash_news_notes[:3],
-            "core_injuries": core_inj_dict,
-        }
-        m_obj["market_diagnosis"] = summarize_match_market_diagnosis(m_obj)
-        matches_state[mk_key] = m_obj
+        snapshot(ctx, r, b2b_tag, injury_status, core_inj_dict)
 
     n_nba_on_sale = sum(1 for c in contexts if c.league == "NBA")
     source_health.pop("injury_teams", None)
@@ -1683,9 +1755,22 @@ def _execute_single_scan_with_models(
         "matches": matches_state,
     }
 
-    covered = sum(c.ext_fair_spread_home is not None for c in contexts)
     verified = sum(bool(m.get("official_id")) for m in matches_state.values())
-    curr_state["coverage"] = {"official": verified, "external_spread": covered}
+
+    def coverage():
+        others = [c for c in contexts if c.league != "NBA"]
+        return {
+            "official": verified,
+            "external_spread": sum(c.ext_fair_spread_home is not None for c in contexts),
+            "non_nba": len(others),
+            "non_nba_spread": sum(c.ext_fair_spread_home is not None for c in others),
+            "non_nba_total": sum(c.ext_fair_total is not None for c in others),
+            "non_nba_moneyline": sum(c.ext_home_win_prob is not None for c in others),
+            "non_nba_form": sum(bool(c.fund_summary) for c in others),
+        }
+
+    curr_state["coverage"] = coverage()
+    covered = curr_state["coverage"]["external_spread"]
     changes, tag = diff_monitor_states(prev_state, curr_state, buy_only=buy_only)
     if force_notify and not changes and len(contexts) > 0:
         changes = ["🔔 手动触发完整买点狙击沙盘推送"]
@@ -1694,7 +1779,9 @@ def _execute_single_scan_with_models(
     email_sent = False
     if changes:
         if contexts:
-            changes.append(f"本轮在售 {len(contexts)} 场，官网核对 {verified} 场，外部让分 {covered} 场。"
+            coverage_note = (f"NBA 外部让分 {covered}/{n_nba_on_sale} 场，其他联赛另行采集。"
+                             if defer else f"外部让分 {covered} 场。")
+            changes.append(f"本轮在售 {len(contexts)} 场，官网核对 {verified} 场。{coverage_note}"
                            "未核实官方开售的场次不推单关，缺少外盘的场次不作错价判断。")
         print(f"[cloud_monitor] 检测到 {len(changes)} 项高价值异动 ({tag}):")
         for c in changes:
@@ -1706,6 +1793,20 @@ def _execute_single_scan_with_models(
         print(f"[cloud_monitor] [{now_cst_str}] 本轮扫描{mode_note}（在售 {len(contexts)} 场 | 源={src_label}），保持静默。")
 
     mail_failed = bool(changes and not email_sent)
+    if defer:
+        if email_sent:
+            save_json(STATE_JSON, curr_state)
+        fill_backup(jclq_rows)
+        for r, ctx in zip(jclq_rows, contexts):
+            if ctx.league == "NBA":
+                matches_state[r["mk"] or ctx.code]["third_party_comparison"] = comparisons.get(ctx.code)
+                continue
+            info = euro_asia_live.get(ctx.code)
+            if info:
+                lg_base = leagues_cfg["league_baselines"].get(ctx.league, {})
+                enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, info, lg_base)
+            snapshot(ctx, r, ctx.b2b_tag, "not_applicable", {})
+        curr_state["coverage"] = coverage()
     if not mail_failed:
         save_json(STATE_JSON, curr_state)
     try:
