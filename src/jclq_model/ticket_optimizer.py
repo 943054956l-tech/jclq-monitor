@@ -2079,8 +2079,16 @@ def build_disjoint_parlay_portfolio(
             if my_gtd >= 3.2 and (lg.ext_edge_pts or 0.0) < 2.5:
                 continue
             my_swr = c_obj.home_season_win_rate if is_home_side else c_obj.away_season_win_rate
-            if my_b2b and my_swr is not None and my_swr < 0.28 and my_st <= -2:
-                continue  # 拦截 <28% 胜率连败摆烂队背靠背伪浅差受让（除非已达 >=2.0 分硬错价 is_qual）
+            if my_swr is None and c_obj.fund_summary and "@" in c_obj.fund_summary:
+                seg_a, seg_h = c_obj.fund_summary.split("@", 1)
+                seg_t = seg_h.strip() if is_home_side else seg_a.strip()
+                m_rec = re.match(r"^(\d+)-(\d+)\b", seg_t)
+                if m_rec and (int(m_rec.group(1)) + int(m_rec.group(2))) >= 10:
+                    my_swr = int(m_rec.group(1)) / float(int(m_rec.group(1)) + int(m_rec.group(2)))
+            my_l10_wr = c_obj.home_l10_win_rate if is_home_side else c_obj.away_l10_win_rate
+            # 硬性拦截：赛季胜率 <30% 的摆烂鱼腩在背靠背体能劣势下（或近8/10场胜率<=25%），无论上上场是否赢过球，严禁因1分浅差混入实票矩阵！
+            if my_b2b and ((my_swr is not None and my_swr < 0.30) or (my_l10_wr is not None and my_l10_wr <= 0.25 and my_st <= -1)):
+                continue
             blind_ok = (
                 lg.blind_edge_pts is None
                 or lg.blind_edge_pts >= -0.45

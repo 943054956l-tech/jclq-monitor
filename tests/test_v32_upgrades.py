@@ -1007,6 +1007,22 @@ def run_v32_tests() -> None:
         [g_nyk, g_den, g_min, g_cle, g_rma, g_mur], min_odds=1.70, max_tickets=3, exclude_dxf=True
     )
     assert len(pf_v46) == 3, f"6场优质大盘(4NBA+2ACB)应生成3张互不重叠2串1: {pf_v46}"
+
+    # 验证 6-24 摆烂鱼腩背靠背(即使 streak=-1 未达2连败)在 +1.0 分浅差下被硬性拦截，绝不混入第1张主力票！
+    g_lac_trap = MatchMarketContext(
+        code="周日325", league="NBA", away_team="76人", home_team="快船",
+        tip_cst="12-28 11:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=1.09, sf_home_sp=3.82, spread_home=9.5, rfsf_away_sp=1.65, rfsf_home_sp=1.75,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=8.5, ext_spread_move=-1.0, ext_home_win_prob=0.227,
+        ext_n_books=5, ext_book_std=0.25,
+        mu_margin_blind=-4.08, mu_margin_cal=-8.1, b2b_tag="主B2B", home_b2b=True, home_recent_streak=-1,
+        fund_summary="20-11(Net-1.0,L8:2-6/-9.6) @ 6-24(Net-7.1,L8:1-7/-13.3)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    pf_no_lac = build_disjoint_parlay_portfolio(
+        [g_lac_trap, g_nyk, g_den, g_min, g_cle, g_rma, g_mur], min_odds=1.70, max_tickets=3, exclude_dxf=True
+    )
+    assert all(lg["code"] != "周日325" for tk in pf_no_lac for lg in tk["legs"]), f"6胜24负背靠背快船必须被硬性剔除: {pf_no_lac}"
     seen_pf_codes = [lg["code"] for tk in pf_v46 for lg in tk["legs"]]
     assert len(seen_pf_codes) == 6 and len(set(seen_pf_codes)) == 6, f"跨单场次必须100%零重叠: {seen_pf_codes}"
     assert all(tk["effective_odds"] >= 1.70 and all(lg["market"] != "DXF" for lg in tk["legs"]) for tk in pf_v46)
