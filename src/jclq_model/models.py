@@ -191,7 +191,7 @@ class BasketballFundamentalSuite:
     def fit(
         cls,
         train_df: pd.DataFrame,
-        ridge_weight: float = 0.80,
+        ridge_weight: float = 0.78,
         half_life_days: float = 340.0,
         seed: int = 42,
     ) -> "BasketballFundamentalSuite":
@@ -221,17 +221,17 @@ class BasketballFundamentalSuite:
         # ---- Layer 2 (Model B): 强正则残差混合 ML 集成（防过拟合）----
         prep_m_b = _StdPreprocessor.fit(train_df, FUNDAMENTAL_MARGIN_FEATURES)
         Zm_b = prep_m_b.transform(train_df)
-        ridge_m_b = Ridge(alpha=640.0)
+        ridge_m_b = Ridge(alpha=550.0)
         ridge_m_b.fit(Zm_b, res_m_a, sample_weight=w)
 
         hgb_m_b = HistGradientBoostingRegressor(
             loss="squared_error",
-            max_iter=70,
-            learning_rate=0.022,
+            max_iter=75,
+            learning_rate=0.025,
             max_leaf_nodes=5,
             max_depth=2,
-            min_samples_leaf=95,
-            l2_regularization=95.0,
+            min_samples_leaf=90,
+            l2_regularization=85.0,
             max_features=0.70,
             random_state=seed,
         )
@@ -239,17 +239,17 @@ class BasketballFundamentalSuite:
 
         prep_t_b = _StdPreprocessor.fit(train_df, FUNDAMENTAL_TOTAL_FEATURES)
         Zt_b = prep_t_b.transform(train_df)
-        ridge_t_b = Ridge(alpha=720.0)
+        ridge_t_b = Ridge(alpha=600.0)
         ridge_t_b.fit(Zt_b, res_t_a, sample_weight=w)
 
         hgb_t_b = HistGradientBoostingRegressor(
             loss="squared_error",
-            max_iter=70,
-            learning_rate=0.022,
+            max_iter=75,
+            learning_rate=0.025,
             max_leaf_nodes=5,
             max_depth=2,
-            min_samples_leaf=95,
-            l2_regularization=105.0,
+            min_samples_leaf=90,
+            l2_regularization=95.0,
             max_features=0.70,
             random_state=seed + 1,
         )

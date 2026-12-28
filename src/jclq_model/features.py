@@ -68,13 +68,6 @@ FUNDAMENTAL_MARGIN_FEATURES: List[str] = [
     "same_opp_rematch_prev_margin",
     "home_first_back_long_road",
     "away_road_trip_depth",
-    # V5.0 高阶技术统计与球风对位特征（抢断活球失误压迫、护筐盖帽vs内线冲击、助攻运转质量、造犯规罚球纪律、背靠背阵容厚度不对称）
-    "ast_tov_quality_diff",
-    "live_ball_stl_clash_diff",
-    "rim_blk_paint_clash_diff",
-    "foul_discipline_clash_diff",
-    "pts_off_tov_net_diff",
-    "b2b_weak_roster_asymmetry_diff",
 ]
 
 FUNDAMENTAL_TOTAL_FEATURES: List[str] = [
@@ -116,8 +109,6 @@ FUNDAMENTAL_TOTAL_FEATURES: List[str] = [
     "high_alt_visitor_fatigue",
     "same_opp_rematch_flag",
     "is_playoff",
-    "foul_pf_ftr_sum",
-    "tov_pts_pace_sum",
 ]
 
 # 异方差波动率预测特征（用于预测单场动态 sigma_margin / sigma_total）
@@ -326,9 +317,9 @@ def _compute_shot_luck_window(st: _TeamState, lg_ortg: float, lg_3p: float, wind
     sl_drtg = w * sl_drtg_raw + (1.0 - w) * st.adj_drtg_l
 
     l5 = games[-5:]
-    l5_pts = float(np.mean([g["my_pts"] for g in l5]))
-    l5_opp_pts = float(np.mean([g["opp_pts"] for g in l5]))
-    l5_tot_med = float(np.median([g["my_pts"] + g["opp_pts"] for g in l5]))
+    l5_pts = float(np.mean([g.get("reg_my_pts", g["my_pts"]) for g in l5]))
+    l5_opp_pts = float(np.mean([g.get("reg_opp_pts", g["opp_pts"]) for g in l5]))
+    l5_tot_med = float(np.median([g.get("reg_my_pts", g["my_pts"]) + g.get("reg_opp_pts", g["opp_pts"]) for g in l5]))
 
     all_g = list(st.recent_box)
     if len(all_g) >= 4:
@@ -792,7 +783,8 @@ def _update_states_after_batch(
             h_fb_r, h_pa_r, a_pa_r,
             h_ast_r, h_stl_r, h_blk_r, h_pf_r, h_tov_pts_r, a_tov_pts_r,
             {
-                "my_pts": h_pts * reg_scale, "opp_pts": a_pts * reg_scale,
+                "my_pts": h_pts, "opp_pts": a_pts,
+                "reg_my_pts": h_pts * reg_scale, "reg_opp_pts": a_pts * reg_scale,
                 "my_poss": float(row["h_poss"]), "opp_poss": float(row["a_poss"]),
                 "my_tpm": float(row["h_tpm"]), "my_tpa": float(row["h_tpa"]),
                 "opp_tpm": float(row["a_tpm"]), "opp_tpa": float(row["a_tpa"]),
@@ -806,18 +798,19 @@ def _update_states_after_batch(
             a_fb_r, a_pa_r, h_pa_r,
             a_ast_r, a_stl_r, a_blk_r, a_pf_r, a_tov_pts_r, h_tov_pts_r,
             {
-                "my_pts": a_pts * reg_scale, "opp_pts": h_pts * reg_scale,
+                "my_pts": a_pts, "opp_pts": h_pts,
+                "reg_my_pts": a_pts * reg_scale, "reg_opp_pts": h_pts * reg_scale,
                 "my_poss": float(row["a_poss"]), "opp_poss": float(row["h_poss"]),
                 "my_tpm": float(row["a_tpm"]), "my_tpa": float(row["a_tpa"]),
                 "opp_tpm": float(row["h_tpm"]), "opp_tpa": float(row["h_tpa"]),
             },
         )
 
-        # 更新联盟滚动统计
+        # 更新联盟滚动统计（ppg_sum 同步按 48 分钟规整，保证与球队 s_pts_sum 同一量纲）
         lg_state["n"] += 2.0
         lg_state["ortg_sum"] += h_ortg + a_ortg
         lg_state["pace_sum"] += 2.0 * pace_48
-        lg_state["ppg_sum"] += h_pts + a_pts
+        lg_state["ppg_sum"] += (h_pts + a_pts) * reg_scale
         h3 = float(row["h_3pp"]) if pd.notna(row["h_3pp"]) else 0.362
         a3 = float(row["a_3pp"]) if pd.notna(row["a_3pp"]) else 0.362
         lg_state["tp_sum"] += h3 + a3

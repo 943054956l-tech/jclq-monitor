@@ -1275,8 +1275,22 @@ def run_v32_tests() -> None:
     picked_1223 = {g.code for g in pr_1223.legs}
     assert "周三318" not in picked_1223 and "周三312" in picked_1223, f"单票MustBet严禁跳过马刺1.05选第4名湖人1.44: {picked_1223}"
 
+    # V5.0.2 回归：加时赛 (53/58分钟) 百回合去三分运气效率 sl_ortg 分子分母必须保持同口径(总分/总回合)，同时 L5 场均得分按 48 分钟规整
+    from jclq_model.features import _TeamState, _compute_shot_luck_window
+    st_ot = _TeamState(adj_ortg_l=115.0, adj_drtg_l=115.0, tp_base_ewm=0.360)
+    for _ in range(8):
+        st_ot.recent_box.append({
+            "my_pts": 130.0, "opp_pts": 128.0,
+            "reg_my_pts": 130.0 * (48.0 / 53.0), "reg_opp_pts": 128.0 * (48.0 / 53.0),
+            "my_poss": 112.0, "opp_poss": 112.0,
+            "my_tpm": 14.0, "my_tpa": 39.0, "opp_tpm": 14.0, "opp_tpa": 39.0,
+        })
+    sl_ot = _compute_shot_luck_window(st_ot, lg_ortg=115.0, lg_3p=0.360, window=8)
+    assert sl_ot["sl_ortg"] > 114.5, f"加时赛 sl_ortg 严禁被 48/53 错缩分子导致暴跌: {sl_ot}"
+    assert abs(sl_ot["l5_pts"] - 130.0 * (48.0 / 53.0)) < 0.05, f"L5 场均得分应按 48 分钟规整: {sl_ot}"
+
     assert all("recommended_stake_rmb" in tk and "stake_rule_note" in tk for tk in pf_v46)
-    print("V5.0 ALL UPGRADE (DATA AUDIT + TECH STATS + CLEARED RETURN + EXT LINE DYNAMICS + ROBUST LAYER3): PASS!")
+    print("V5.0.2 ALL UPGRADE (DATA AUDIT + OT FIX + CLEARED RETURN + EXT LINE DYNAMICS + ROBUST LAYER3): PASS!")
 
 
 if __name__ == "__main__":
