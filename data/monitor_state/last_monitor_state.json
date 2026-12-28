@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-28 12:10:00 CST",
+  "scan_time_cst": "2026-12-28 12:20:00 CST",
   "last_data_refresh_et": "2026-12-27",
   "last_post_west_sync_cst": "2026-12-27",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 2,
+    "conflicts": 1,
     "backup_added": 0,
     "official_requests": {
       "jc": 567,
@@ -20,7 +20,7 @@
       "index": 5,
       "quoted": 5,
       "conflicts": 2,
-      "single_agree": 4,
+      "single_agree": 5,
       "single_disagree": 0,
       "handicap": 1,
       "goals": 1,
@@ -53,10 +53,10 @@
         "line": -9.5,
         "sp": 1.7,
         "curr_vs_ext": "竞彩 凯尔特人-9.5@1.70 vs 美盘 凯尔特人-10.4",
-        "current_edge_pts": 0.92,
+        "current_edge_pts": 0.86,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.08,
-        "progress_pct": 46,
+        "shortfall_pts": 1.14,
+        "progress_pct": 43,
         "us_target_line": -11.5,
         "jclq_target_line": -7.5,
         "trigger_us": "美盘看好主队走强至 凯尔特人-11.5 及更深(主≤-11.5)",
@@ -166,9 +166,9 @@
     "effective_odds": 3.825,
     "tier": "C",
     "stake_units": 0.25,
-    "joint_prob": 0.23995,
-    "ev": -0.08217,
-    "summary": "MustBet应急最优二串一(RFSF+SF) | 零红队禁区+防卡盘优先 | 联合赔率3.82x | 联合胜率24.0% | EV=-8.22%",
+    "joint_prob": 0.2392,
+    "ev": -0.08508,
+    "summary": "MustBet应急最优二串一(RFSF+SF) | 零红队禁区+防卡盘优先 | 联合赔率3.82x | 联合胜率23.9% | EV=-8.51%",
     "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周一303` 骑士@凯尔特人 → 点**【右键 · 让分主胜 1.70】**（即主队凯尔特人-9.5(主)） ＋ `周一305` 森林狼@掘金 → 点**【左键 · 主负(客胜) 2.25】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `382.50 元`（回报 `3.83` 倍，差1分钱即点反！）**",
     "clv_redline": "周一303凯尔特人-9.5(主)：停售前若外围向反向移动>=1.5分撤单；周一305森林狼胜(客)：核查临场核心伤停与主胜水位异动",
     "legs": [
@@ -180,9 +180,9 @@
         "line": -9.5,
         "pick_label": "凯尔特人-9.5(主)",
         "sp": 1.7,
-        "prob": 0.5233,
-        "ev": -0.1104,
-        "ext_edge": 0.92
+        "prob": 0.5217,
+        "ev": -0.1132,
+        "ext_edge": 0.86
       },
       {
         "code": "周一305",
@@ -228,7 +228,7 @@
       "mk": "20261228-301",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.3,
+          "elapsed_min": 59.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -334,7 +334,7 @@
       "mk": "20261228-302",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.3,
+          "elapsed_min": 59.4,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.0,
@@ -355,12 +355,14 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF"
-        ],
-        "conflicts": [
           "SFC"
         ],
-        "single_agree": [],
+        "conflicts": [
+          "DXF"
+        ],
+        "single_agree": [
+          "SFC"
+        ],
         "single_disagree": []
       },
       "tipoff_utc": "2026-12-29T00:30:00+00:00",
@@ -375,8 +377,8 @@
         "客胜11-15": 14.0,
         "客胜16-20": 22.0,
         "客胜21-25": 35.0,
-        "客胜26+": 42.0,
-        "主胜1-5": 4.2,
+        "客胜26+": 38.0,
+        "主胜1-5": 4.25,
         "主胜6-10": 3.75,
         "主胜11-15": 5.25,
         "主胜16-20": 7.6,
@@ -394,8 +396,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 222.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "dxf_over_sp": 1.62,
+      "dxf_under_sp": 1.78,
       "ext_fair_spread": -6.06,
       "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
@@ -408,7 +410,7 @@
       "ext_books_detail": "DK:-5.5/FD:-6.5/BR:-6.5/MGM:-5.5",
       "ext_open_spread": -7.05,
       "ext_spread_move": 0.99,
-      "short_spread_vel": 0.04,
+      "short_spread_vel": 0.0,
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -6.1,
       "intraday_max_ext_sp": -6.06,
@@ -432,7 +434,7 @@
       "fund_summary": "8-25(Net-6.5,L8:1-7/-6.1) @ 12-19(Net-2.9,L8:2-6/-10.5)",
       "flash_news": [
         "Jamison Battle: Questionable for Monday (December 27, 2026)",
-        "Scottie Barnes: Remains out for Monday (December 27, 2026)"
+        "Scottie Barnes: Remaining out Monday (December 27, 2026)"
       ],
       "core_injuries": {
         "主:Scottie Barnes": "OLD_OUT(连休5场)",
@@ -445,18 +447,18 @@
       "mk": "20261228-303",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.3,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.04,
-          "ext_tot": 0.05,
-          "ext_tot_per_hour": 0.05
+          "elapsed_min": 59.4,
+          "ext_sp": -0.06,
+          "ext_sp_per_hour": -0.06,
+          "ext_tot": -0.14,
+          "ext_tot_per_hour": -0.14
         },
         "15": {
           "elapsed_min": 19.4,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.19
+          "ext_sp": 0.06,
+          "ext_sp_per_hour": 0.19,
+          "ext_tot": -0.14,
+          "ext_tot_per_hour": -0.43
         }
       },
       "official_id": null,
@@ -479,8 +481,8 @@
       "home_abbr": "BOS",
       "away_abbr": "CLE",
       "single_allowed_markets": [],
-      "sf_home_sp": 1.08,
-      "sf_away_sp": 3.95,
+      "sf_home_sp": 1.1,
+      "sf_away_sp": 3.7,
       "sfc_sp_map": {
         "客胜1-5": 8.5,
         "客胜6-10": 9.0,
@@ -508,26 +510,26 @@
       "jclq_total": 225.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
-      "ext_fair_spread": -10.42,
-      "ext_source": "MultiBook(5家共识)",
+      "ext_fair_spread": -10.36,
+      "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
       "ext_tot_source": "US",
       "ext_wp_source": "US",
-      "ext_n_tot_books": 5,
-      "ext_tot_book_std": 0.19,
+      "ext_n_tot_books": 6,
+      "ext_tot_book_std": 0.23,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.7937,
-      "ext_books_detail": "DK:-10.5/FD:-10.5/MGM:-10.5/HR:-10.5",
+      "ext_books_detail": "DK:-10.5/FD:-10.5/BR:-10.5/MGM:-10.5",
       "ext_open_spread": -9.95,
-      "ext_spread_move": -0.47,
-      "short_spread_vel": -0.12,
-      "late_spread_steam": 0.0,
+      "ext_spread_move": -0.41,
+      "short_spread_vel": 0.06,
+      "late_spread_steam": 0.06,
       "intraday_min_ext_sp": -10.42,
       "intraday_max_ext_sp": -10.3,
-      "ext_fair_total": 223.05,
-      "ext_total_move": -0.18,
-      "ext_n_books": 5,
-      "ext_book_std": 0.11,
+      "ext_fair_total": 222.97,
+      "ext_total_move": -0.26,
+      "ext_n_books": 6,
+      "ext_book_std": 0.1,
       "ext_num_bets": 116,
       "sp_home_ticket_pct": null,
       "sp_home_money_pct": null,
@@ -535,8 +537,8 @@
       "tot_over_money_pct": null,
       "blind_margin": 9.52,
       "blind_total": 219.62,
-      "best_unslashed_rfsf_edge": 0.92,
-      "best_unslashed_dxf_edge": 2.45,
+      "best_unslashed_rfsf_edge": 0.86,
+      "best_unslashed_dxf_edge": 2.53,
       "injury_summary": "客老伤已消化(1人) / 伤停待核（主队名单未完整覆盖）",
       "injury_status": "unknown",
       "away_recent_streak": 3,
@@ -597,9 +599,9 @@
       "jclq_spread": -6.5,
       "rfsf_away_sp": 1.75,
       "rfsf_home_sp": 1.65,
-      "jclq_total": 221.5,
-      "dxf_over_sp": 1.62,
-      "dxf_under_sp": 1.78,
+      "jclq_total": 222.5,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_sp_source": null,
