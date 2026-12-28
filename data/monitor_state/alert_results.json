@@ -622,6 +622,62 @@
       ],
       "result": "红",
       "checked_cst": "2026-12-26 16:30:00 CST"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-28 12:40:00 CST",
+      "legs": [
+        {
+          "mk": "20261228-304",
+          "league": "NBA",
+          "away_abbr": "GS",
+          "home_abbr": "PHX",
+          "tipoff_utc": "2026-12-29T02:00:00+00:00",
+          "event_id": null,
+          "matchup": "勇士@太阳",
+          "code": "周一304",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -6.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "抢盘参考（第二腿未达标）",
+      "sent_cst": "2026-12-28 12:40:00 CST",
+      "legs": [
+        {
+          "mk": "20261228-303",
+          "league": "NBA",
+          "away_abbr": "CLE",
+          "home_abbr": "BOS",
+          "tipoff_utc": "2026-12-29T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "骑士@凯尔特人",
+          "code": "周一303",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -9.5,
+          "sp": 1.7
+        },
+        {
+          "mk": "20261228-304",
+          "league": "NBA",
+          "away_abbr": "GS",
+          "home_abbr": "PHX",
+          "tipoff_utc": "2026-12-29T02:00:00+00:00",
+          "event_id": null,
+          "matchup": "勇士@太阳",
+          "code": "周一304",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -6.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
