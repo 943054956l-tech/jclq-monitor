@@ -60,66 +60,138 @@
         "batch": "4",
         "time_cst": "21:52:00"
       }
+    },
+    {
+      "time_cst": "11:10:00",
+      "on_sale": 5,
+      "coverage": {
+        "official": 0,
+        "external_spread": 3,
+        "non_nba": 1,
+        "non_nba_spread": 1,
+        "non_nba_total": 1,
+        "non_nba_moneyline": 1,
+        "non_nba_form": 1
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 1,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 5,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 5,
+          "quoted": 5,
+          "conflicts": 3,
+          "single_agree": 5,
+          "single_disagree": 0,
+          "handicap": 1,
+          "goals": 1,
+          "europe": 1,
+          "analysis": 1,
+          "issues": {
+            "handicap_empty": 2,
+            "europe_empty": 2,
+            "goals_empty": 2
+          }
+        },
+        "injury_unknown": 2,
+        "nba_games": 4
+      },
+      "gaps": [
+        "official",
+        "external_spread",
+        "dxvs",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "52213310604",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "2",
+      "gap_seconds": 599,
+      "delay_seconds": 0,
+      "handoff_from": {
+        "run": "52213310604",
+        "attempt": "1",
+        "batch": "1",
+        "time_cst": "11:00:01"
+      }
     }
   ],
   "last": {
-    "time_cst": "11:00:01",
-    "on_sale": 0,
+    "time_cst": "11:10:00",
+    "on_sale": 5,
     "coverage": {
       "official": 0,
-      "external_spread": 0,
-      "non_nba": 0,
-      "non_nba_spread": 0,
-      "non_nba_total": 0,
-      "non_nba_moneyline": 0,
-      "non_nba_form": 0
+      "external_spread": 3,
+      "non_nba": 1,
+      "non_nba_spread": 1,
+      "non_nba_total": 1,
+      "non_nba_moneyline": 1,
+      "non_nba_form": 1
     },
-    "status": "ok",
+    "status": "degraded",
     "source_health": {
       "cpbao": "ok",
-      "wubai": "empty",
-      "conflicts": 0,
+      "wubai": "ok",
+      "conflicts": 1,
       "backup_added": 0,
-      "official": "not_requested",
-      "domestic_games": 0,
+      "official_requests": {
+        "jc": 567,
+        "uniform": 567
+      },
+      "official": "unavailable",
+      "domestic_games": 5,
       "espn_injuries": "ok",
       "rotowire": "ok",
-      "injury_unknown": 0,
-      "nba_games": 0
+      "dxvs": {
+        "index": 5,
+        "quoted": 5,
+        "conflicts": 3,
+        "single_agree": 5,
+        "single_disagree": 0,
+        "handicap": 1,
+        "goals": 1,
+        "europe": 1,
+        "analysis": 1,
+        "issues": {
+          "handicap_empty": 2,
+          "europe_empty": 2,
+          "goals_empty": 2
+        }
+      },
+      "injury_unknown": 2,
+      "nba_games": 4
     },
-    "gaps": [],
+    "gaps": [
+      "official",
+      "external_spread",
+      "dxvs",
+      "injuries",
+      "quote_conflicts"
+    ],
     "mail": "silent",
     "run": "52213310604",
     "event": "workflow_run",
     "attempt": "1",
-    "batch": "1",
-    "gap_seconds": 47281,
-    "delay_seconds": 1,
-    "missed": [
-      "2026-12-27T21:55+08:00",
-      "2026-12-27T21:58+08:00",
-      "2026-12-27T22:01+08:00",
-      "2026-12-27T22:04+08:00",
-      "2026-12-27T22:07+08:00",
-      "2026-12-27T22:10+08:00",
-      "2026-12-27T22:13+08:00",
-      "2026-12-27T22:16+08:00",
-      "2026-12-27T22:19+08:00",
-      "2026-12-27T22:22+08:00",
-      "2026-12-27T22:25+08:00",
-      "2026-12-27T22:28+08:00",
-      "2026-12-27T22:31+08:00",
-      "2026-12-27T22:34+08:00",
-      "2026-12-27T22:36+08:00",
-      "2026-12-27T22:40+08:00",
-      "2026-12-27T22:50+08:00"
-    ],
-    "truncated": false,
+    "batch": "2",
+    "gap_seconds": 599,
+    "delay_seconds": 0,
     "handoff_from": {
-      "run": "52058649591",
+      "run": "52213310604",
       "attempt": "1",
-      "batch": "4",
-      "time_cst": "21:52:00"
+      "batch": "1",
+      "time_cst": "11:00:01"
     }
   }
 }
