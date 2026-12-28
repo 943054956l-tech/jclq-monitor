@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-28 19:30:00 CST",
+  "scan_time_cst": "2026-12-28 19:40:00 CST",
   "last_data_refresh_et": "2026-12-28",
   "last_post_west_sync_cst": "2026-12-28",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 1,
+    "conflicts": 2,
     "backup_added": 0,
     "official_requests": {
       "jc": 567,
@@ -19,7 +19,7 @@
     "dxvs": {
       "index": 5,
       "quoted": 5,
-      "conflicts": 1,
+      "conflicts": 2,
       "single_agree": 5,
       "single_disagree": 0,
       "handicap": 1,
@@ -265,16 +265,16 @@
     "has_dxf": false
   },
   "dxf_reference": {
-    "has_pick": true,
-    "channel": "先手抢盘配对(第2腿差1.7分)",
-    "signature": "周一303:DXF 小225.5 @1.70|周一304:RFSF 太阳-9.5(主) @1.70",
-    "title": "周一303 骑士@凯尔特人 DXF 小225.5 @1.70 × 周一304 勇士@太阳 RFSF 太阳-9.5(主) @1.70",
-    "odds": 2.89,
+    "has_pick": false,
+    "channel": "PASS",
+    "signature": "PASS",
+    "title": "空仓观望（当前无达标买点）",
+    "odds": 0.0,
     "prob": 0.0,
-    "tier": "C",
-    "stake_units": 0.25,
-    "punch_guide": "`周一303` 骑士@凯尔特人 → 点**【小分 1.70】**（总分<225.5） ＋ `周一304` 勇士@太阳 → 点**【右键 · 让分主胜 1.70】**（即主队太阳-9.5(主)） ｜ 投50元=144.50元 / 投100元=289.00元",
-    "has_dxf": true
+    "tier": "PASS",
+    "stake_units": 0.0,
+    "punch_guide": "",
+    "has_dxf": false
   },
   "matches": {
     "20261228-301": {
@@ -350,8 +350,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 165.5,
-      "dxf_over_sp": 1.74,
-      "dxf_under_sp": 1.66,
+      "dxf_over_sp": 1.78,
+      "dxf_under_sp": 1.62,
       "ext_fair_spread": -15.4,
       "ext_source": "大象比分",
       "ext_sp_source": "dxvs",
@@ -395,8 +395,8 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.6,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.04,
+          "ext_sp_per_hour": 0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -422,10 +422,11 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF",
           "SFC"
         ],
-        "conflicts": [],
+        "conflicts": [
+          "DXF"
+        ],
         "single_agree": [
           "SFC"
         ],
@@ -462,8 +463,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 224.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "dxf_over_sp": 1.62,
+      "dxf_under_sp": 1.78,
       "ext_fair_spread": -4.54,
       "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
@@ -581,8 +582,8 @@
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
       "jclq_total": 225.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -10.19,
       "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
@@ -604,10 +605,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.07,
       "ext_num_bets": 1060,
-      "sp_home_ticket_pct": 48.0,
-      "sp_home_money_pct": 38.0,
-      "tot_over_ticket_pct": 64.0,
-      "tot_over_money_pct": 69.0,
+      "sp_home_ticket_pct": 49.0,
+      "sp_home_money_pct": 37.0,
+      "tot_over_ticket_pct": 62.0,
+      "tot_over_money_pct": 66.0,
       "blind_margin": 11.31,
       "blind_total": 221.87,
       "best_unslashed_rfsf_edge": 0.69,
@@ -621,7 +622,7 @@
       "core_injuries": {
         "客:Jaylon Tyson": "OLD_OUT(连休5场)"
       },
-      "market_diagnosis": "[客B2B] 竞彩与外盘接近，差 0.7 分"
+      "market_diagnosis": "[客B2B] 竞彩与外盘接近，差 0.7 分 ｜ 💰聪明钱向客队(票51%/钱63%)"
     },
     "20261228-304": {
       "mk": "20261228-304",
@@ -718,10 +719,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.11,
       "ext_num_bets": 1125,
-      "sp_home_ticket_pct": 39.0,
-      "sp_home_money_pct": 34.0,
-      "tot_over_ticket_pct": 64.0,
-      "tot_over_money_pct": 69.0,
+      "sp_home_ticket_pct": 41.0,
+      "sp_home_money_pct": 33.0,
+      "tot_over_ticket_pct": 61.0,
+      "tot_over_money_pct": 71.0,
       "blind_margin": 9.85,
       "blind_total": 220.56,
       "best_unslashed_rfsf_edge": 0.29,
@@ -750,8 +751,8 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.6,
-          "ext_sp": -0.19,
-          "ext_sp_per_hour": -0.06,
+          "ext_sp": 0.01,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -840,9 +841,9 @@
       "ext_n_books": 6,
       "ext_book_std": 0.09,
       "ext_num_bets": 661,
-      "sp_home_ticket_pct": 68.0,
-      "sp_home_money_pct": 62.0,
-      "tot_over_ticket_pct": 53.0,
+      "sp_home_ticket_pct": 70.0,
+      "sp_home_money_pct": 60.0,
+      "tot_over_ticket_pct": 51.0,
       "tot_over_money_pct": 54.0,
       "blind_margin": 3.89,
       "blind_total": 228.72,
