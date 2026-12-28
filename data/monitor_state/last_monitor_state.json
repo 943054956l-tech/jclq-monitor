@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-28 11:40:00 CST",
+  "scan_time_cst": "2026-12-28 11:50:00 CST",
   "last_data_refresh_et": "2026-12-27",
   "last_post_west_sync_cst": "2026-12-27",
   "jclq_source": "cpbao.com",
@@ -19,8 +19,8 @@
     "dxvs": {
       "index": 5,
       "quoted": 5,
-      "conflicts": 2,
-      "single_agree": 4,
+      "conflicts": 1,
+      "single_agree": 5,
       "single_disagree": 0,
       "handicap": 1,
       "goals": 1,
@@ -228,7 +228,7 @@
       "mk": "20261228-301",
       "moves_minutes": {
         "15": {
-          "elapsed_min": 19.4,
+          "elapsed_min": 19.3,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -327,9 +327,9 @@
       "mk": "20261228-302",
       "moves_minutes": {
         "15": {
-          "elapsed_min": 19.4,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.12,
+          "elapsed_min": 19.3,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -396,7 +396,7 @@
       "ext_open_spread": -7.05,
       "ext_spread_move": 0.99,
       "short_spread_vel": 0.04,
-      "late_spread_steam": 0.04,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -6.1,
       "intraday_max_ext_sp": -6.06,
       "ext_fair_total": 223.5,
@@ -404,8 +404,8 @@
       "ext_n_books": 6,
       "ext_book_std": 0.12,
       "ext_num_bets": 232,
-      "sp_home_ticket_pct": 50.0,
-      "sp_home_money_pct": 52.0,
+      "sp_home_ticket_pct": 52.0,
+      "sp_home_money_pct": 50.0,
       "tot_over_ticket_pct": 58.0,
       "tot_over_money_pct": 42.0,
       "blind_margin": 4.03,
@@ -432,9 +432,9 @@
       "mk": "20261228-303",
       "moves_minutes": {
         "15": {
-          "elapsed_min": 19.4,
-          "ext_sp": -0.12,
-          "ext_sp_per_hour": -0.37,
+          "elapsed_min": 19.3,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -485,9 +485,9 @@
       "jclq_spread": -9.5,
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
-      "jclq_total": 224.5,
-      "dxf_over_sp": 1.62,
-      "dxf_under_sp": 1.78,
+      "jclq_total": 225.5,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": -10.42,
       "ext_source": "MultiBook(5家共识)",
       "ext_sp_source": "US",
@@ -496,12 +496,12 @@
       "ext_n_tot_books": 5,
       "ext_tot_book_std": 0.13,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.7932,
+      "ext_home_win_prob": 0.7937,
       "ext_books_detail": "DK:-10.5/FD:-10.5/MGM:-10.5/HR:-10.5",
       "ext_open_spread": -9.95,
       "ext_spread_move": -0.47,
       "short_spread_vel": -0.04,
-      "late_spread_steam": -0.12,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -10.42,
       "intraday_max_ext_sp": -10.3,
       "ext_fair_total": 223.11,
@@ -516,7 +516,7 @@
       "blind_margin": 9.52,
       "blind_total": 219.62,
       "best_unslashed_rfsf_edge": 0.92,
-      "best_unslashed_dxf_edge": 1.39,
+      "best_unslashed_dxf_edge": 2.39,
       "injury_summary": "客老伤已消化(1人) / 伤停待核（主队名单未完整覆盖）",
       "injury_status": "unknown",
       "away_recent_streak": 3,
@@ -631,12 +631,13 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF"
-        ],
-        "conflicts": [
+          "DXF",
           "SFC"
         ],
-        "single_agree": [],
+        "conflicts": [],
+        "single_agree": [
+          "SFC"
+        ],
         "single_disagree": []
       },
       "tipoff_utc": "2026-12-29T03:30:00+00:00",
