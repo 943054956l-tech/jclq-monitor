@@ -431,17 +431,17 @@ def _compute_ext_spread_dynamics(ctx: MatchMarketContext, side: str) -> Tuple[fl
     fav_short = (-short_v) if side == "home" else short_v
 
     cands = [cur_sp]
-    if ctx.ext_open_spread_home is not None and math.isfinite(ctx.ext_open_spread_home):
-        cands.append(float(ctx.ext_open_spread_home))
-    if ctx.intraday_min_ext_sp is not None and math.isfinite(ctx.intraday_min_ext_sp):
-        cands.append(float(ctx.intraday_min_ext_sp))
-    if ctx.intraday_max_ext_sp is not None and math.isfinite(ctx.intraday_max_ext_sp):
-        cands.append(float(ctx.intraday_max_ext_sp))
-
-    if side == "home":
-        peak_rev = max(0.0, round(cur_sp - min(cands), 2))
-    else:
-        peak_rev = max(0.0, round(max(cands) - cur_sp, 2))
+    open_ref = float(ctx.ext_open_spread_home) if (ctx.ext_open_spread_home is not None and math.isfinite(ctx.ext_open_spread_home)) else cur_sp
+    peak_rev = 0.0
+    if side == "home" and ctx.intraday_min_ext_sp is not None and math.isfinite(ctx.intraday_min_ext_sp):
+        min_sp = float(ctx.intraday_min_ext_sp)
+        # 仅当日内真实打出过超出初盘 >=0.8 分的深盘极值后又反向买回回吐，才判定为『冲高回落反扑』
+        if min_sp <= open_ref - 0.80:
+            peak_rev = max(0.0, round(cur_sp - min_sp, 2))
+    elif side == "away" and ctx.intraday_max_ext_sp is not None and math.isfinite(ctx.intraday_max_ext_sp):
+        max_sp = float(ctx.intraday_max_ext_sp)
+        if max_sp >= open_ref + 0.80:
+            peak_rev = max(0.0, round(max_sp - cur_sp, 2))
 
     if fav_move <= -1.0 or fav_late <= -1.0 or fav_short <= -0.85:
         regime = "CONTRA_STEAM_KNIFE"
@@ -1881,10 +1881,17 @@ def optimize_tickets_over_min_odds(
                     used_plan_b_in_must_bet = True
 
     if primary is None and must_bet:
-        safe_anchor_keys = {
-            (str(a["code"]), str(a["pick_code"]))
-            for a in (buy_watchlist.get("safe_ml_anchors") or [])
+        # V5.0.1 单票主推硬铁律：单张唯一主推单仅准从稳胆安全性排名前 3 的真铁胆中选搭子（第 4-6 名仅留给大盘日多单副票），
+        # 严禁为了贪 1.40+ 表面赔率跳过前 3 名高胜率真铁胆(如马刺1.05/绿军1.08)去选第 4-6 名低胜率伪稳胆(如湖人1.44)！
+        top3_anchors = [
+            a
+            for a in (buy_watchlist.get("safe_ml_anchors") or [])[:3]
             if isinstance(a, dict) and "code" in a and "pick_code" in a
+        ]
+        safe_anchor_keys = {(str(a["code"]), str(a["pick_code"])) for a in top3_anchors}
+        anc_rank_bonus = {
+            (str(a["code"]), str(a["pick_code"])): 0.025 * (3 - idx)
+            for idx, a in enumerate(top3_anchors)
         }
         safe_legs = [
             lg
@@ -1959,11 +1966,13 @@ def optimize_tickets_over_min_odds(
                 anc_lg = l1 if l1_is_anc else l2
                 if main_lg.blind_edge_pts is None or main_lg.blind_edge_pts >= -0.25:
                     rfsf_main_pref = 0.025 if main_lg.market == "RFSF" else 0.0
+                    rk_b = anc_rank_bonus.get((anc_lg.code, anc_lg.pick_code), 0.0)
                     anti_hook_bonus = (
-                        0.14
-                        + 0.25 * jp
+                        0.16
+                        + 0.28 * jp
                         + 0.03 * min(3.0, float(main_lg.ext_edge_pts or 0.0))
-                        + 0.04 * anc_lg.model_prob
+                        + 0.16 * anc_lg.model_prob
+                        + rk_b
                         + rfsf_main_pref
                     )
 

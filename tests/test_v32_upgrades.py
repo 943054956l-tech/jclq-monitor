@@ -1222,6 +1222,59 @@ def run_v32_tests() -> None:
                               np.array([220.0, 220.0]), np.array([18.0, 18.0]), np.array([220.0, 220.0]))
     assert abs(out_mild["mu_margin_c"][1] - 2.0) < 0.30  # 10分极端背离被门控衰减至 <0.30 分，不逆顶巨星轮休盘
 
+    # V5.0.1 回归：单票 MustBet 必须锁死前 3 铁胆并优先最高胜率第 1 铁胆(马刺1.05)，严禁贪高赔率选第 4 稳胆(湖人1.44)！
+    c_lac_1223 = MatchMarketContext(
+        code="周三319", league="NBA", away_team="勇士", home_team="快船",
+        tip_cst="12-24 11:30", cutoff_cst="12-23 21:36",
+        sf_away_sp=1.33, sf_home_sp=2.34, spread_home=6.5, rfsf_away_sp=1.65, rfsf_home_sp=1.75,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=5.07, ext_spread_move=0.57,
+        ext_n_books=5, ext_book_std=0.25, mu_margin_blind=2.41, mu_margin_cal=-4.96,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    c_sas_1223 = MatchMarketContext(
+        code="周三312", league="NBA", away_team="马刺", home_team="篮网",
+        tip_cst="12-24 08:30", cutoff_cst="12-23 21:36",
+        sf_away_sp=1.05, sf_home_sp=4.40, spread_home=10.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=11.34, ext_spread_move=-0.08,
+        ext_n_books=5, ext_book_std=0.20, mu_margin_blind=-10.31, mu_margin_cal=-11.33,
+        fund_summary="24-7(Net+8.1,L8:6-2/+5.5) @ 9-21(Net-6.4,L8:2-6/-7.2)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    c_bos_1223 = MatchMarketContext(
+        code="周三308", league="NBA", away_team="开拓者", home_team="凯尔特人",
+        tip_cst="12-24 08:30", cutoff_cst="12-23 21:36",
+        sf_away_sp=3.95, sf_home_sp=1.08, spread_home=-9.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=-9.91, ext_spread_move=0.10,
+        ext_n_books=5, ext_book_std=0.20, mu_margin_blind=9.1, mu_margin_cal=9.8,
+        fund_summary="11-19(Net-4.2,L8:3-5/-3.0) @ 23-8(Net+8.5,L8:7-1/+10.2)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    c_mia_1223 = MatchMarketContext(
+        code="周三310", league="NBA", away_team="猛龙", home_team="热火",
+        tip_cst="12-24 08:30", cutoff_cst="12-23 21:36",
+        sf_away_sp=3.35, sf_home_sp=1.12, spread_home=-8.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=-8.80, ext_spread_move=0.05,
+        ext_n_books=5, ext_book_std=0.20, mu_margin_blind=7.8, mu_margin_cal=8.7,
+        fund_summary="10-21(Net-5.1,L8:2-6/-5.8) @ 19-11(Net+3.2,L8:5-3/+4.1)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    c_lal_1223 = MatchMarketContext(
+        code="周三318", league="NBA", away_team="掘金", home_team="湖人",
+        tip_cst="12-24 11:00", cutoff_cst="12-23 21:36",
+        sf_away_sp=2.06, sf_home_sp=1.44, spread_home=-4.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        ext_source="MultiBook(5家共识)", ext_fair_spread_home=-4.91, ext_spread_move=-0.86,
+        ext_n_books=5, ext_book_std=0.25, mu_margin_blind=5.76, mu_margin_cal=4.91,
+        fund_summary="17-13(Net+1.5,L8:4-4/+1.0) @ 18-12(Net+2.1,L8:5-3/+2.8)",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    res_1223 = optimize_tickets_over_min_odds(
+        [c_lac_1223, c_sas_1223, c_bos_1223, c_mia_1223, c_lal_1223], min_odds=1.70, must_bet=True, exclude_dxf=True
+    )
+    pr_1223 = res_1223["primary_recommendation"]
+    assert pr_1223 is not None
+    picked_1223 = {g.code for g in pr_1223.legs}
+    assert "周三318" not in picked_1223 and "周三312" in picked_1223, f"单票MustBet严禁跳过马刺1.05选第4名湖人1.44: {picked_1223}"
+
     assert all("recommended_stake_rmb" in tk and "stake_rule_note" in tk for tk in pf_v46)
     print("V5.0 ALL UPGRADE (DATA AUDIT + TECH STATS + CLEARED RETURN + EXT LINE DYNAMICS + ROBUST LAYER3): PASS!")
 
