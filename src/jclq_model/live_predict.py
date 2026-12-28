@@ -922,9 +922,12 @@ def run_live_scan(
             )
             pred_b = suite.predict(feat_row).iloc[0]
 
-            # V3.2 球员级伤停老伤去重 / 新伤净值折算 / GTD 隔夜盲窗方差注入
-            a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []))
-            h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []))
+            # V3.2/V5.0 球员级伤停老伤去重 / 新伤净值折算 / 移出伤病榜核心满血复出回补 / GTD 隔夜盲窗方差注入
+            inj_health_pre: Dict[str, object] = {}
+            a_cov = a_abbr in (injury_health.get("injury_teams") or ())
+            h_cov = h_abbr in (injury_health.get("injury_teams") or ())
+            a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []), espn_team_covered=a_cov)
+            h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []), espn_team_covered=h_cov)
             inj_margin_delta = h_inj.delta_team_margin_pts - a_inj.delta_team_margin_pts
             inj_total_delta = h_inj.delta_total_pts + a_inj.delta_total_pts
             adj_blind_m = float(pred_b["mu_margin_b"]) + inj_margin_delta
@@ -1007,13 +1010,16 @@ def run_live_scan(
                     ext_fair_total=ctx.ext_fair_total,
                 )
                 ctx.late_spread_steam = steam_info["late_sp_steam"]
+                ctx.short_spread_vel = steam_info.get("short_sp_vel")
+                ctx.intraday_min_ext_sp = steam_info.get("intraday_min_sp")
+                ctx.intraday_max_ext_sp = steam_info.get("intraday_max_sp")
                 ctx.late_total_steam = steam_info["late_tot_steam"]
                 ctx.late_jclq_spread_move = steam_info.get("late_jclq_sp_move")
                 ctx.late_jclq_total_move = steam_info.get("late_jclq_tot_move")
             elif r["code"] in euro_asia_live:
                 enrich_context_with_euro_asia(ctx, r["mk"] or ctx.code, euro_asia_live[r["code"]], lg_base)
 
-            # Layer 3 市场锚定校准（融合伤停修正后的盲测均值与多源外围公允共识线）
+            # Layer 3 市场锚定校准（融合伤停修正后的盲测均值、多源外围公允共识线与庄家一致度置信权重）
             cal_out = calibrator.predict(
                 np.array([adj_blind_m]),
                 np.array([adj_sig_m_b]),
@@ -1021,6 +1027,8 @@ def run_live_scan(
                 np.array([adj_blind_t]),
                 np.array([float(pred_b["sigma_total_b"])]),
                 np.array([ctx.ext_fair_total if ctx.ext_fair_total is not None else np.nan]),
+                n_books=ctx.ext_n_books,
+                book_std=ctx.ext_book_std,
             )
             ctx.mu_margin_cal = round(float(cal_out["mu_margin_c"][0]), 2)
             ctx.sigma_margin = round(float(cal_out["sigma_margin_c"][0]), 2)

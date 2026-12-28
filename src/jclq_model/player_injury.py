@@ -809,8 +809,10 @@ def audit_team_injuries(
     team: str,
     team_profiles: Dict[str, PlayerRollingProfile],
     injury_items: List[dict],
+    *,
+    espn_team_covered: bool = False,
 ) -> TeamInjuryAudit:
-    """对单支球队执行【正文真实伤情校正 + 老伤去重 + 新伤净值折算 + 球星重要性排序 + GTD 盲窗量化】。"""
+    """对单支球队执行【正文真实伤情校正 + 老伤去重 + 新伤净值折算 + 移出伤病榜核心满血复出回补 + GTD 盲窗量化】。"""
     audit = TeamInjuryAudit(team=team)
     if not team_profiles:
         return audit
@@ -935,6 +937,35 @@ def audit_team_injuries(
             else:
                 # 常规主力升级为 Probable / Available：0 扣分，但记录进状态字典以便从 GTD 升级时触发好消息提醒！
                 ranked_core_map.append((star_priority, prof.name, eff_label.upper()))
+
+    # V5.0 新增：彻底痊愈移出伤病榜的核心首发复出战力回补（双重安全锁：1. ESPN本轮完整覆盖该队伤病表；2. 仅限场均>=25分钟且得分>=14的核心首发且连休3-12场，彻底杜绝API断线误报与DNP边缘替补伪复出！）
+    if espn_team_covered and _has_synced_team_archive(team_profiles):
+        reported_pkeys = {str(it.get("name", "")).strip().lower() for it in injury_items if it.get("name")}
+        for pkey_c, prof_c in team_profiles.items():
+            if pkey_c in reported_pkeys:
+                continue
+            if not (3 <= prof_c.consecutive_missed <= 12):
+                continue
+            synth_h = (
+                1.25
+                if (prof_c.usage_per36 <= 0.0 and prof_c.ppg_season >= 25.0 and (prof_c.apg_season >= 6.0 or prof_c.ast_share_l8 >= 0.24))
+                else 1.0
+            )
+            eff_w = prof_c.fresh_absence_margin_loss * synth_h
+            if prof_c.mpg_season < 25.0 or (prof_c.ppg_season < 14.0 and eff_w < 1.5):
+                continue
+            rust_k = 0.48 if prof_c.consecutive_missed >= 8 else 0.58
+            clr_boost = round(min(2.6, eff_w * rust_k), 2)
+            if clr_boost >= 0.5:
+                s_key = max(clr_boost, prof_c.ppg_season * 0.08)
+                ranked_returning.append(
+                    (
+                        s_key,
+                        f"{prof_c.name}(移出伤病榜复出·此前连休{prof_c.consecutive_missed}场, 季均{prof_c.ppg_season:.1f}分, +{clr_boost:.1f}分)",
+                    )
+                )
+                ranked_core_map.append((s_key, prof_c.name, f"CLEARED_RETURN(+{clr_boost:.1f}分)"))
+                fresh_out_margin_loss -= clr_boost
 
     # V4.4/V4.4.1 同位置轮换连伤真空惩罚：
     # 仅当该位置同时缺阵>=2名轮换且含新伤，且该位置头号绝对核心首发（场均>=28分且得分>=18或净值>=1.8）不在健康出战阵容中（或同位已连伤>=3人）时才叠加位置瘫痪惩罚；

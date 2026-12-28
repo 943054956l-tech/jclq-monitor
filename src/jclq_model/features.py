@@ -68,6 +68,13 @@ FUNDAMENTAL_MARGIN_FEATURES: List[str] = [
     "same_opp_rematch_prev_margin",
     "home_first_back_long_road",
     "away_road_trip_depth",
+    # V5.0 高阶技术统计与球风对位特征（抢断活球失误压迫、护筐盖帽vs内线冲击、助攻运转质量、造犯规罚球纪律、背靠背阵容厚度不对称）
+    "ast_tov_quality_diff",
+    "live_ball_stl_clash_diff",
+    "rim_blk_paint_clash_diff",
+    "foul_discipline_clash_diff",
+    "pts_off_tov_net_diff",
+    "b2b_weak_roster_asymmetry_diff",
 ]
 
 FUNDAMENTAL_TOTAL_FEATURES: List[str] = [
@@ -109,6 +116,8 @@ FUNDAMENTAL_TOTAL_FEATURES: List[str] = [
     "high_alt_visitor_fatigue",
     "same_opp_rematch_flag",
     "is_playoff",
+    "foul_pf_ftr_sum",
+    "tov_pts_pace_sum",
 ]
 
 # 异方差波动率预测特征（用于预测单场动态 sigma_margin / sigma_total）
@@ -152,7 +161,31 @@ DIAGNOSTIC_COLS: List[str] = [
     "a_pace_short",
     "h_ftr_pct",
     "a_ftr_pct",
+    "h_efg_pct",
+    "a_efg_pct",
+    "h_tov_pct",
+    "a_tov_pct",
+    "h_orb_pct",
+    "a_orb_pct",
+    "h_ast_rate",
+    "a_ast_rate",
+    "h_stl_rate",
+    "a_stl_rate",
+    "h_blk_rate",
+    "a_blk_rate",
+    "h_pf_rate",
+    "a_pf_rate",
+    "h_paint_rate",
+    "a_paint_rate",
 ]
+
+
+def _soft_damp_blowout(val: float, center: float, knee: float = 24.0) -> float:
+    """对单场垃圾时间极端狂胜/惨败的百回合效率偏离做 Huber 软阻尼，防止单场替补互刷污染 8 场 EWMA。"""
+    diff = val - center
+    if abs(diff) <= knee:
+        return val
+    return center + math.copysign(knee + 0.35 * (abs(diff) - knee), diff)
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -191,6 +224,13 @@ class _TeamState:
     paint_ewm: float = 49.0
     opp_paint_ewm: float = 49.0
     tp_base_ewm: float = 0.362
+    # V5.0 新增技术统计百回合速率 EWMA（助攻、抢断、盖帽、犯规、利用失误得分）
+    ast_ewm: float = 26.0
+    stl_ewm: float = 7.6
+    blk_ewm: float = 5.0
+    pf_ewm: float = 19.2
+    tov_pts_ewm: float = 17.0
+    opp_tov_pts_ewm: float = 17.0
 
     # 当季累计（含主客场拆分）
     s_pts_sum: float = 0.0
@@ -410,6 +450,18 @@ def _extract_row_features(
     tov_pressure_diff = (a_st.tov_ewm * h_st.opp_tov_ewm - h_st.tov_ewm * a_st.opp_tov_ewm) * 100.0
     orb_glass_diff = (h_st.orb_ewm * a_st.opp_orb_ewm - a_st.orb_ewm * h_st.opp_orb_ewm) * 100.0
 
+    # V5.0 高阶技术对位因子（传导球助失质量、活球抢断压迫、护筐盖帽vs禁区冲击、犯规纪律vs造罚球、失误转化得分、弱旅B2B崩盘不对称）
+    ast_tov_quality_diff = (h_st.ast_ewm - 150.0 * h_st.tov_ewm) - (a_st.ast_ewm - 150.0 * a_st.tov_ewm)
+    live_ball_stl_clash_diff = (h_st.stl_ewm * a_st.tov_ewm - a_st.stl_ewm * h_st.tov_ewm) * 10.0
+    rim_blk_paint_clash_diff = (h_st.blk_ewm * a_st.paint_ewm - a_st.blk_ewm * h_st.paint_ewm) / 50.0
+    foul_discipline_clash_diff = (h_st.ftr_ewm * a_st.pf_ewm - a_st.ftr_ewm * h_st.pf_ewm)
+    pts_off_tov_net_diff = (h_st.tov_pts_ewm - h_st.opp_tov_pts_ewm) - (a_st.tov_pts_ewm - a_st.opp_tov_pts_ewm)
+    h_weak_b2b_drag = max(0.0, -h_s_net - 3.5) * h_b2b
+    a_weak_b2b_drag = max(0.0, -a_s_net - 3.5) * a_b2b
+    b2b_weak_roster_asymmetry_diff = a_weak_b2b_drag - h_weak_b2b_drag
+    foul_pf_ftr_sum = h_st.ftr_ewm * a_st.pf_ewm + a_st.ftr_ewm * h_st.pf_ewm
+    tov_pts_pace_sum = h_st.tov_pts_ewm + a_st.tov_pts_ewm
+
     # V2.1 升级版乘性对手调整攻防物理基准（50% 长期对手调整 + 50% 近期去三分运气效率）
     h_blend_pace = 0.50 * h_st.adj_pace_l + 0.50 * h_st.adj_pace_s
     a_blend_pace = 0.50 * a_st.adj_pace_l + 0.50 * a_st.adj_pace_s
@@ -502,6 +554,12 @@ def _extract_row_features(
         "same_opp_rematch_prev_margin": rematch_prev_margin,
         "home_first_back_long_road": h_first_back_long_road,
         "away_road_trip_depth": a_road_depth,
+        "ast_tov_quality_diff": ast_tov_quality_diff,
+        "live_ball_stl_clash_diff": live_ball_stl_clash_diff,
+        "rim_blk_paint_clash_diff": rim_blk_paint_clash_diff,
+        "foul_discipline_clash_diff": foul_discipline_clash_diff,
+        "pts_off_tov_net_diff": pts_off_tov_net_diff,
+        "b2b_weak_roster_asymmetry_diff": b2b_weak_roster_asymmetry_diff,
         # Total 基本面特征
         "phys_proj_total": phys_total,
         "phys_exp_pace": exp_pace,
@@ -536,6 +594,8 @@ def _extract_row_features(
         "games_4d_sum": h_4d + a_4d,
         "travel_km_sum": (h_km + a_km) / 1000.0,
         "same_opp_rematch_flag": is_rematch_5d,
+        "foul_pf_ftr_sum": foul_pf_ftr_sum,
+        "tov_pts_pace_sum": tov_pts_pace_sum,
         # 方差特征
         "combined_margin_vol": 0.5 * (h_sl["margin_vol"] + a_sl["margin_vol"]),
         "combined_total_vol": 0.5 * (h_sl["total_vol"] + a_sl["total_vol"]),
@@ -562,6 +622,22 @@ def _extract_row_features(
         "a_pace_short": a_st.adj_pace_s,
         "h_ftr_pct": h_st.ftr_ewm * 100.0,
         "a_ftr_pct": a_st.ftr_ewm * 100.0,
+        "h_efg_pct": h_st.efg_ewm * 100.0,
+        "a_efg_pct": a_st.efg_ewm * 100.0,
+        "h_tov_pct": h_st.tov_ewm * 100.0,
+        "a_tov_pct": a_st.tov_ewm * 100.0,
+        "h_orb_pct": h_st.orb_ewm * 100.0,
+        "a_orb_pct": a_st.orb_ewm * 100.0,
+        "h_ast_rate": h_st.ast_ewm,
+        "a_ast_rate": a_st.ast_ewm,
+        "h_stl_rate": h_st.stl_ewm,
+        "a_stl_rate": a_st.stl_ewm,
+        "h_blk_rate": h_st.blk_ewm,
+        "a_blk_rate": a_st.blk_ewm,
+        "h_pf_rate": h_st.pf_ewm,
+        "a_pf_rate": a_st.pf_ewm,
+        "h_paint_rate": h_st.paint_ewm,
+        "a_paint_rate": a_st.paint_ewm,
     }
 
 
@@ -613,13 +689,15 @@ def _update_states_after_batch(
         a_ortg = float(row["a_ortg"])
         pace_48 = float(row["pace_48"])
 
-        # 对手调整单场表现（剥离对手攻防强弱与节奏快慢）
-        h_adj_o_game = h_ortg - (pre_a_drtg - lg_ortg)
-        h_adj_d_game = a_ortg - (pre_a_ortg - lg_ortg)
-        a_adj_o_game = a_ortg - (pre_h_drtg - lg_ortg)
-        a_adj_d_game = h_ortg - (pre_h_ortg - lg_ortg)
+        # 对手调整单场表现（剥离对手攻防强弱与节奏快慢 + V5.0 垃圾时间极端惨案 Huber 软阻尼）
+        h_adj_o_game = _soft_damp_blowout(h_ortg - (pre_a_drtg - lg_ortg), lg_ortg, knee=25.0)
+        h_adj_d_game = _soft_damp_blowout(a_ortg - (pre_a_ortg - lg_ortg), lg_ortg, knee=25.0)
+        a_adj_o_game = _soft_damp_blowout(a_ortg - (pre_h_drtg - lg_ortg), lg_ortg, knee=25.0)
+        a_adj_d_game = _soft_damp_blowout(h_ortg - (pre_h_ortg - lg_ortg), lg_ortg, knee=25.0)
         h_adj_pace_game = pace_48 - 0.5 * (pre_a_pace - lg_pace)
         a_adj_pace_game = pace_48 - 0.5 * (pre_h_pace - lg_pace)
+        g_mins = max(48.0, float(row.get("game_minutes") or 48.0))
+        reg_scale = 48.0 / g_mins
 
         # 更新 MOV-Elo（FiveThirtyEight NBA 经典阻尼公式）
         h_elo_eff = h_st.elo + (0.0 if neutral else 65.0)
@@ -632,16 +710,30 @@ def _update_states_after_batch(
         h_st.elo += delta_elo
         a_st.elo -= delta_elo
 
-        # 更新主/客队 EWMA & 窗口
-        h_fb_r = (float(row.get("h_fb_pts") or 14.0) / max(float(row["h_poss"]), 1.0)) * 100.0
-        a_fb_r = (float(row.get("a_fb_pts") or 14.0) / max(float(row["a_poss"]), 1.0)) * 100.0
-        h_pa_r = (float(row.get("h_paint_pts") or 49.0) / max(float(row["h_poss"]), 1.0)) * 100.0
-        a_pa_r = (float(row.get("a_paint_pts") or 49.0) / max(float(row["a_poss"]), 1.0)) * 100.0
+        # 更新主/客队 EWMA & 窗口（含助攻/抢断/盖帽/犯规/利用失误得分百回合技术速率与48分钟规整比分）
+        h_poss_v = max(float(row["h_poss"]), 1.0)
+        a_poss_v = max(float(row["a_poss"]), 1.0)
+        h_fb_r = (float(row.get("h_fb_pts") or 14.0) / h_poss_v) * 100.0
+        a_fb_r = (float(row.get("a_fb_pts") or 14.0) / a_poss_v) * 100.0
+        h_pa_r = (float(row.get("h_paint_pts") or 49.0) / h_poss_v) * 100.0
+        a_pa_r = (float(row.get("a_paint_pts") or 49.0) / a_poss_v) * 100.0
+        h_ast_r = (float(row.get("h_ast") or 25.0) / h_poss_v) * 100.0
+        a_ast_r = (float(row.get("a_ast") or 25.0) / a_poss_v) * 100.0
+        h_stl_r = (float(row.get("h_stl") or 7.5) / a_poss_v) * 100.0
+        a_stl_r = (float(row.get("a_stl") or 7.5) / h_poss_v) * 100.0
+        h_blk_r = (float(row.get("h_blk") or 5.0) / a_poss_v) * 100.0
+        a_blk_r = (float(row.get("a_blk") or 5.0) / h_poss_v) * 100.0
+        h_pf_r = (float(row.get("h_pf") or 19.0) / a_poss_v) * 100.0
+        a_pf_r = (float(row.get("a_pf") or 19.0) / h_poss_v) * 100.0
+        h_tov_pts_r = (float(row.get("h_tov_pts") or 16.5) / h_poss_v) * 100.0
+        a_tov_pts_r = (float(row.get("a_tov_pts") or 16.5) / a_poss_v) * 100.0
 
         def _upd(st: _TeamState, opp_team: str, my_pts: float, op_pts: float, is_home: bool, adj_o: float, adj_d: float, adj_p: float,
                  my_efg: float, op_efg: float, my_tov: float, op_tov: float, my_orb: float, op_orb: float,
                  my_ftr: float, op_ftr: float, my_tpar: float, op_tpar: float, my_3p: float,
-                 my_fb: float, my_pa: float, op_pa: float, box_entry: dict) -> None:
+                 my_fb: float, my_pa: float, op_pa: float,
+                 my_ast: float, my_stl: float, my_blk: float, my_pf: float, my_tp_off: float, op_tp_off: float,
+                 box_entry: dict) -> None:
             st.adj_ortg_s = (1 - alpha_s) * st.adj_ortg_s + alpha_s * adj_o
             st.adj_drtg_s = (1 - alpha_s) * st.adj_drtg_s + alpha_s * adj_d
             st.adj_pace_s = (1 - alpha_s) * st.adj_pace_s + alpha_s * adj_p
@@ -662,19 +754,28 @@ def _update_states_after_batch(
             st.fb_ewm = (1 - alpha_s) * st.fb_ewm + alpha_s * my_fb
             st.paint_ewm = (1 - alpha_s) * st.paint_ewm + alpha_s * my_pa
             st.opp_paint_ewm = (1 - alpha_s) * st.opp_paint_ewm + alpha_s * op_pa
+            st.ast_ewm = (1 - alpha_s) * st.ast_ewm + alpha_s * my_ast
+            st.stl_ewm = (1 - alpha_s) * st.stl_ewm + alpha_s * my_stl
+            st.blk_ewm = (1 - alpha_s) * st.blk_ewm + alpha_s * my_blk
+            st.pf_ewm = (1 - alpha_s) * st.pf_ewm + alpha_s * my_pf
+            st.tov_pts_ewm = (1 - alpha_s) * st.tov_pts_ewm + alpha_s * my_tp_off
+            st.opp_tov_pts_ewm = (1 - alpha_s) * st.opp_tov_pts_ewm + alpha_s * op_tp_off
             if math.isfinite(my_3p):
                 st.tp_base_ewm = 0.94 * st.tp_base_ewm + 0.06 * my_3p
 
+            # 48 分钟规整得分（剥离单场双加时虚高总分噪音）
+            reg_my_pts = my_pts * reg_scale
+            reg_op_pts = op_pts * reg_scale
             st.games_in_season += 1
-            st.s_pts_sum += my_pts
-            st.s_opp_pts_sum += op_pts
-            st.s_net_sum += (my_pts - op_pts)
+            st.s_pts_sum += reg_my_pts
+            st.s_opp_pts_sum += reg_op_pts
+            st.s_net_sum += (reg_my_pts - reg_op_pts)
             if is_home:
                 st.s_home_n += 1
-                st.s_home_net_sum += (my_pts - op_pts)
+                st.s_home_net_sum += (reg_my_pts - reg_op_pts)
             else:
                 st.s_away_n += 1
-                st.s_away_net_sum += (my_pts - op_pts)
+                st.s_away_net_sum += (reg_my_pts - reg_op_pts)
 
             st.recent_box.append(box_entry)
             st.recent_dates.append(tip_ts)
@@ -689,8 +790,9 @@ def _update_states_after_batch(
             float(row["h_orb_rate"]), float(row["a_orb_rate"]), float(row["h_ftr"]), float(row["a_ftr"]),
             float(row["h_tpar"]), float(row["a_tpar"]), float(row["h_3pp"]) if pd.notna(row["h_3pp"]) else 0.362,
             h_fb_r, h_pa_r, a_pa_r,
+            h_ast_r, h_stl_r, h_blk_r, h_pf_r, h_tov_pts_r, a_tov_pts_r,
             {
-                "my_pts": h_pts, "opp_pts": a_pts,
+                "my_pts": h_pts * reg_scale, "opp_pts": a_pts * reg_scale,
                 "my_poss": float(row["h_poss"]), "opp_poss": float(row["a_poss"]),
                 "my_tpm": float(row["h_tpm"]), "my_tpa": float(row["h_tpa"]),
                 "opp_tpm": float(row["a_tpm"]), "opp_tpa": float(row["a_tpa"]),
@@ -702,8 +804,9 @@ def _update_states_after_batch(
             float(row["a_orb_rate"]), float(row["h_orb_rate"]), float(row["a_ftr"]), float(row["h_ftr"]),
             float(row["a_tpar"]), float(row["h_tpar"]), float(row["a_3pp"]) if pd.notna(row["a_3pp"]) else 0.362,
             a_fb_r, a_pa_r, h_pa_r,
+            a_ast_r, a_stl_r, a_blk_r, a_pf_r, a_tov_pts_r, h_tov_pts_r,
             {
-                "my_pts": a_pts, "opp_pts": h_pts,
+                "my_pts": a_pts * reg_scale, "opp_pts": h_pts * reg_scale,
                 "my_poss": float(row["a_poss"]), "opp_poss": float(row["h_poss"]),
                 "my_tpm": float(row["a_tpm"]), "my_tpa": float(row["a_tpa"]),
                 "opp_tpm": float(row["h_tpm"]), "opp_tpa": float(row["h_tpa"]),

@@ -61,6 +61,27 @@ def _nba_team_raw_card(df_season: pd.DataFrame, abbr: str) -> dict:
         if (m > 0) != (margins[-1] > 0):
             break
         streak += 1 if m > 0 else -1
+    l10 = sub.tail(10)
+    is_h_arr = (l10["home_team"] == abbr).to_numpy()
+    efg = np.mean(np.where(is_h_arr, l10["h_efg"], l10["a_efg"])) * 100.0
+    tpar = np.mean(np.where(is_h_arr, l10["h_tpar"], l10["a_tpar"])) * 100.0
+    tpp = np.nanmean(np.where(is_h_arr, l10["h_3pp"], l10["a_3pp"])) * 100.0
+    tov_r = np.mean(np.where(is_h_arr, l10["h_tov_rate"], l10["a_tov_rate"])) * 100.0
+    orb_r = np.mean(np.where(is_h_arr, l10["h_orb_rate"], l10["a_orb_rate"])) * 100.0
+    ftr_r = np.mean(np.where(is_h_arr, l10["h_ftr"], l10["a_ftr"])) * 100.0
+    ast_m = np.mean(np.where(is_h_arr, l10["h_ast"], l10["a_ast"]))
+    tov_m = max(np.mean(np.where(is_h_arr, l10["h_tov"], l10["a_tov"])), 0.5)
+    stl_m = np.mean(np.where(is_h_arr, l10["h_stl"], l10["a_stl"]))
+    blk_m = np.mean(np.where(is_h_arr, l10["h_blk"], l10["a_blk"]))
+    pf_m = np.mean(np.where(is_h_arr, l10["h_pf"], l10["a_pf"]))
+    paint_m = np.mean(np.where(is_h_arr, l10["h_paint_pts"], l10["a_paint_pts"]))
+    tov_pts_m = np.mean(np.where(is_h_arr, l10["h_tov_pts"], l10["a_tov_pts"]))
+    tech_line = (
+        f"近10场技术指标: eFG%={efg:.1f}% | 三分占比3PAr={tpar:.1f}%(命中率{tpp:.1f}%) | "
+        f"助失比AST/TO={ast_m/tov_m:.2f}(场均{ast_m:.1f}助/{tov_m:.1f}失, 失误率{tov_r:.1f}%) | "
+        f"前板率ORB%={orb_r:.1f}% | 造罚球率FTr={ftr_r:.1f}%(场均犯规{pf_m:.1f}次) | "
+        f"禁区得分={paint_m:.1f}分 | 利用失误得分={tov_pts_m:.1f}分 | 抢断={stl_m:.1f}/盖帽={blk_m:.1f}"
+    )
     return {
         "abbr": abbr,
         "gp": len(margins),
@@ -69,6 +90,7 @@ def _nba_team_raw_card(df_season: pd.DataFrame, abbr: str) -> dict:
         "l8_record": f"{l8_w}胜{l8_l}负 (近8场场均净胜 {sum(l8_m)/len(l8_m):+.2f} 分)",
         "streak": f"{streak}连胜" if streak > 0 else f"{abs(streak)}连败",
         "last_3_games": " / ".join(recent_logs[-3:]),
+        "tech_line": tech_line,
     }
 
 
@@ -118,6 +140,27 @@ def verify_and_render_facts(target_codes: List[str] | None = None, fetch_live_in
             f"- {_format_explicit_spread(away_cn, home_cn, m.get('ext_fair_spread'), ext_lbl)} "
             f"| 外盘主队去水胜率={wp_lbl}"
         )
+        # V5.0 外盘多时段变盘动力学与聪明钱全景拆解
+        mv_parts = []
+        if m.get("ext_open_spread") is not None and m.get("ext_fair_spread") is not None:
+            mv_parts.append(f"初盘{m['ext_open_spread']:+.2f}→即盘{m['ext_fair_spread']:+.2f}(总变动{m.get('ext_spread_move') or 0.0:+.2f}分)")
+        elif m.get("ext_spread_move") is not None:
+            mv_parts.append(f"初→即总变动={m['ext_spread_move']:+.2f}分")
+        if m.get("intraday_min_ext_sp") is not None and m.get("intraday_max_ext_sp") is not None:
+            mv_parts.append(f"日内极值区间=[{m['intraday_min_ext_sp']:+.2f}, {m['intraday_max_ext_sp']:+.2f}]")
+        mv_min = m.get("moves_minutes") or {}
+        if mv_min.get("15", {}).get("ext_sp") is not None or mv_min.get("60", {}).get("ext_sp") is not None:
+            mv_parts.append(
+                f"分时移盘(15m={mv_min.get('15', {}).get('ext_sp')} / 60m={mv_min.get('60', {}).get('ext_sp')} / 180m={mv_min.get('180', {}).get('ext_sp')})"
+            )
+        if m.get("ext_book_std") is not None:
+            mv_parts.append(f"跨庄离散度std={m['ext_book_std']:.2f}分({m.get('ext_books_detail') or '-'})")
+        if m.get("sp_home_ticket_pct") is not None and m.get("sp_home_money_pct") is not None:
+            mv_parts.append(
+                f"主队注单{m['sp_home_ticket_pct']:.0f}% vs 资金{m['sp_home_money_pct']:.0f}%(样本{m.get('ext_num_bets', 0)}笔)"
+            )
+        if mv_parts:
+            out_lines.append(f"- 外盘变动全景诊断: {' | '.join(mv_parts)}")
         bm = m.get("blind_margin")
         if bm is not None:
             bm_txt = f"主队【{home_cn}】净胜 {bm:.2f} 分" if bm >= 0 else f"客队【{away_cn}】净胜 {abs(bm):.2f} 分"
@@ -134,6 +177,7 @@ def verify_and_render_facts(target_codes: List[str] | None = None, fetch_live_in
                     f"- {role_lbl}【{cn_name}/{abbr}】原始库战绩: 全季 {tc['record']} (场均净胜 {tc['avg_margin_season']:+.2f} 分) | "
                     f"{tc['l8_record']} | 当前{tc['streak']} | 最近3场: {tc['last_3_games']}"
                 )
+                out_lines.append(f"  {role_lbl}【{cn_name}】{tc['tech_line']}")
                 t_profs = profiles.get(abbr, {})
                 inj_rows = []
                 for item in live_inj.get(abbr, []):

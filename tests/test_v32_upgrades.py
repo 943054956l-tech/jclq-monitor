@@ -1162,7 +1162,68 @@ def run_v32_tests() -> None:
     _, noon_txt, _ = _build_email_html(noon_state, ["早盘扫描"], "准买点升温")
     assert "🧾 早盘不应出现的打票条" not in noon_txt
 
-    print("V4.6.4 ALL UPGRADE & DUAL-SOURCE NON-NBA CONSERVATIVE FORM + EARLY-PREVIEW GUARD UNIT TESTS: PASS!")
+    # V5.0 新增回归：1. 移出伤病榜核心满血复出双重安全锁(防API断线与DNP伪复出)；2. 外盘冲高回落反扑禁区 vs 全庄同步突破；3. 仓位与安全垫硬绑定
+    import numpy as np
+    from jclq_model.models import MarketAnchoredCalibrator
+    from jclq_model.ticket_optimizer import _compute_ext_spread_dynamics, evaluate_match_legs
+
+    star_ret = PlayerRollingProfile(
+        athlete_id="10", name="Joel Star", team="PHI", pos="C", games_played=20, team_games_total=28,
+        mpg_season=33.5, ppg_season=27.2, apg_season=4.5,
+        l8_games_played=2, l8_mpg=8.5, consecutive_missed=5, fresh_absence_margin_loss=3.8,
+        fresh_absence_total_delta=-1.2, ast_share_l8=0.18,
+    )
+    bench_dnp = PlayerRollingProfile(
+        athlete_id="11", name="Bench Warmer", team="PHI", pos="G", games_played=12, team_games_total=28,
+        mpg_season=14.0, ppg_season=4.8, apg_season=1.1,
+        l8_games_played=0, l8_mpg=0.0, consecutive_missed=6, fresh_absence_margin_loss=0.3,
+        fresh_absence_total_delta=0.0, ast_share_l8=0.03,
+    )
+    active_p1 = PlayerRollingProfile(
+        athlete_id="12", name="Active Starter", team="PHI", pos="G", games_played=28, team_games_total=28,
+        mpg_season=34.0, ppg_season=22.0, apg_season=6.0,
+        l8_games_played=8, l8_mpg=34.0, consecutive_missed=0, fresh_absence_margin_loss=2.5,
+        fresh_absence_total_delta=-0.5, ast_share_l8=0.25,
+    )
+    profs_phi = {"joel star": star_ret, "bench warmer": bench_dnp, "active starter": active_p1}
+    for k_i in range(6):
+        profs_phi[f"rot_{k_i}"] = PlayerRollingProfile(
+            athlete_id=f"2{k_i}", name=f"Rot {k_i}", team="PHI", pos="F", games_played=28, team_games_total=28,
+            mpg_season=24.0, ppg_season=11.0, apg_season=2.0, l8_games_played=8, l8_mpg=24.0,
+            consecutive_missed=0, fresh_absence_margin_loss=0.9, fresh_absence_total_delta=-0.2, ast_share_l8=0.07,
+        )
+    # 锁1：当 ESPN 伤病接口未覆盖该队 (espn_team_covered=False) 时，严禁把空名单误判成核心痊愈复出！
+    aud_no_cov = audit_team_injuries("PHI", profs_phi, [], espn_team_covered=False)
+    assert aud_no_cov.delta_team_margin_pts == 0.0 and not aud_no_cov.returning_cores
+    # 锁2：当 ESPN 明确覆盖该队且当家核心移出伤病榜时，正向回补核心战力，同时边缘 DNP 替补 0 误报！
+    aud_cov = audit_team_injuries("PHI", profs_phi, [], espn_team_covered=True)
+    assert aud_cov.delta_team_margin_pts > 1.2 and len(aud_cov.returning_cores) == 1
+    assert "Joel Star" in aud_cov.returning_cores[0] and "Bench Warmer" not in str(aud_cov.returning_cores)
+
+    # 外盘冲高回落反扑检测：初盘主让-4.5 -> 盘中冲至-7.6 -> 临盘被聪明钱买回至-5.9（回吐1.70分），竞彩-4.5仅剩1.4分薄垫 -> 硬拦截！
+    g_pullback = MatchMarketContext(
+        code="周一301", league="NBA", away_team="魔术", home_team="猛龙",
+        tip_cst="12-29 08:30", cutoff_cst="12-28 21:36",
+        sf_away_sp=2.15, sf_home_sp=1.45, spread_home=-4.5, rfsf_away_sp=1.75, rfsf_home_sp=1.75,
+        ext_source="MultiBook(5家共识)", ext_open_spread_home=-4.5, ext_fair_spread_home=-5.9, ext_spread_move=-1.4,
+        intraday_min_ext_sp=-7.6, intraday_max_ext_sp=-4.5,
+        ext_n_books=5, ext_book_std=0.30,
+        mu_margin_blind=5.2, mu_margin_cal=5.8, sigma_margin=13.5,
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    _, rev_pts, rev_reg = _compute_ext_spread_dynamics(g_pullback, "home")
+    assert rev_pts == 1.70 and rev_reg == "PEAK_REVERSAL_BUYBACK"
+    legs_pb = [g for g in evaluate_match_legs(g_pullback) if g.pick_code == "RFSF_HOME"]
+    assert len(legs_pb) == 1 and legs_pb[0].is_vetoed and "冲高回落" in str(legs_pb[0].veto_reasons)
+
+    # Layer 3 鲁棒创新门控验证：当盲测与市场出现 10 分极端阵容剧变背离时，拉扯幅度显著小于线性硬拉
+    cal_v5 = MarketAnchoredCalibrator(w_model_margin=0.12, innovation_tau_margin=5.0)
+    out_mild = cal_v5.predict(np.array([5.0, 12.0]), np.array([13.5, 13.5]), np.array([-3.0, -2.0]),
+                              np.array([220.0, 220.0]), np.array([18.0, 18.0]), np.array([220.0, 220.0]))
+    assert abs(out_mild["mu_margin_c"][1] - 2.0) < 0.30  # 10分极端背离被门控衰减至 <0.30 分，不逆顶巨星轮休盘
+
+    assert all("recommended_stake_rmb" in tk and "stake_rule_note" in tk for tk in pf_v46)
+    print("V5.0 ALL UPGRADE (DATA AUDIT + TECH STATS + CLEARED RETURN + EXT LINE DYNAMICS + ROBUST LAYER3): PASS!")
 
 
 if __name__ == "__main__":

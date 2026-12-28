@@ -141,6 +141,10 @@ class MatchMarketContext:
     home_wr_min: Optional[float] = None
     home_wr_max: Optional[float] = None
     non_nba_form_conflicts: List[str] = field(default_factory=list)
+    # V5.0 外盘多时段变盘动力学（短周期加速斜率 + 日内极值回吐幅度，精准识别冲高回落假滞后 vs 全庄同步突破）
+    short_spread_vel: Optional[float] = None
+    intraday_min_ext_sp: Optional[float] = None
+    intraday_max_ext_sp: Optional[float] = None
 
 
 @dataclass
@@ -175,6 +179,9 @@ class CandidateLeg:
     sharp_money_diff_pct: Optional[float] = None
     is_true_us_steam_lag: bool = False
     is_domestic_pool_drift: bool = False
+    # V5.0 外盘变动动力学标签与日内极值回吐分差
+    peak_reversal_pts: float = 0.0
+    ext_move_regime: str = "STEADY_CONSENSUS"
 
     @property
     def is_vetoed(self) -> bool:
@@ -405,6 +412,50 @@ def _classify_edge_and_vetoes_total(
     return edge_tag, vetoes, warns
 
 
+def _compute_ext_spread_dynamics(ctx: MatchMarketContext, side: str) -> Tuple[float, float, str]:
+    """V5.0 计算我方让分/独赢方向的外盘多时段变动动力学：(顺势总移盘 fav_move, 较日内极值回吐幅度 peak_reversal_pts, 变盘格局标签 regime)。
+
+    - `side == 'home'` 时：外盘主让越负对我方越有利，日内最有利极值为 `min(open_sp, intraday_min_ext_sp, fair_sp_now)`，
+      若当前 `fair_sp_now` 较日内最深极值往回退（变大），`peak_reversal_pts = fair_sp_now - best_home_sp > 0`；
+    - `side == 'away'` 时：外盘主让越正对我方越有利，日内最有利极值为 `max(open_sp, intraday_max_ext_sp, fair_sp_now)`，
+      若当前 `fair_sp_now` 较日内最浅极值往回退（变小），`peak_reversal_pts = best_away_sp - fair_sp_now > 0`。
+    """
+    if ctx.ext_fair_spread_home is None or not math.isfinite(ctx.ext_fair_spread_home):
+        return 0.0, 0.0, "NO_EXT_LINE"
+    cur_sp = float(ctx.ext_fair_spread_home)
+    move = float(ctx.ext_spread_move) if (ctx.ext_spread_move is not None and math.isfinite(ctx.ext_spread_move)) else 0.0
+    fav_move = (-move) if side == "home" else move
+    late_s = float(ctx.late_spread_steam) if (ctx.late_spread_steam is not None and math.isfinite(ctx.late_spread_steam)) else 0.0
+    fav_late = (-late_s) if side == "home" else late_s
+    short_v = float(ctx.short_spread_vel) if (ctx.short_spread_vel is not None and math.isfinite(ctx.short_spread_vel)) else 0.0
+    fav_short = (-short_v) if side == "home" else short_v
+
+    cands = [cur_sp]
+    if ctx.ext_open_spread_home is not None and math.isfinite(ctx.ext_open_spread_home):
+        cands.append(float(ctx.ext_open_spread_home))
+    if ctx.intraday_min_ext_sp is not None and math.isfinite(ctx.intraday_min_ext_sp):
+        cands.append(float(ctx.intraday_min_ext_sp))
+    if ctx.intraday_max_ext_sp is not None and math.isfinite(ctx.intraday_max_ext_sp):
+        cands.append(float(ctx.intraday_max_ext_sp))
+
+    if side == "home":
+        peak_rev = max(0.0, round(cur_sp - min(cands), 2))
+    else:
+        peak_rev = max(0.0, round(max(cands) - cur_sp, 2))
+
+    if fav_move <= -1.0 or fav_late <= -1.0 or fav_short <= -0.85:
+        regime = "CONTRA_STEAM_KNIFE"
+    elif peak_rev >= 0.75:
+        regime = "PEAK_REVERSAL_BUYBACK"
+    elif ctx.ext_n_books >= 3 and ctx.ext_book_std >= 0.90:
+        regime = "SPLIT_BOOK_DIVERGENCE"
+    elif (fav_move >= 0.75 or fav_late >= 0.55 or fav_short >= 0.45) and ctx.ext_n_books >= 3 and ctx.ext_book_std <= 0.40 and peak_rev <= 0.35:
+        regime = "SYNC_STEAM_BREAKOUT"
+    else:
+        regime = "STEADY_CONSENSUS"
+    return round(fav_move, 2), peak_rev, regime
+
+
 def _classify_edge_and_vetoes_spread(
     ctx: MatchMarketContext,
     side: str,  # home / away
@@ -435,15 +486,21 @@ def _classify_edge_and_vetoes_spread(
     late_s = ctx.late_spread_steam if (ctx.late_spread_steam is not None and math.isfinite(ctx.late_spread_steam)) else 0.0
     fav_late = (-late_s) if side == "home" else late_s
     fav_blind = blind_edge if blind_edge is not None else 0.0
+    _, peak_rev, move_regime = _compute_ext_spread_dynamics(ctx, side)
 
     edge_tag = "MODEL_ONLY"
     if has_ext:
-        if fav_move <= -1.0 or fav_late <= -1.0:
+        if move_regime == "CONTRA_STEAM_KNIFE":
             edge_tag = "FALLING_KNIFE"
             if fav_late <= -1.0:
                 vetoes.append(f"让分临盘逆向飞刀（停售前外围让分逆向急动 {late_s:+.1f} 分）")
+            elif (ctx.short_spread_vel is not None) and (((-ctx.short_spread_vel) if side == "home" else ctx.short_spread_vel) <= -0.85):
+                vetoes.append(f"让分短线30分钟突发跳水飞刀（外围近30m急退 {ctx.short_spread_vel:+.2f} 分）")
             else:
                 vetoes.append(f"让分逆势接飞刀（外围让分向反方向移动 {move:+.1f} 分）")
+        elif peak_rev >= 1.35 and fav_ext < 2.0:
+            edge_tag = "FALLING_KNIFE"
+            vetoes.append(f"外盘冲高回落买盘反扑禁区（外盘较日内极值已向反方向回吐 {peak_rev:.2f} 分，薄垫 <2.0 分极易隔夜抹平）")
         elif fav_ext >= 1.0 and fav_blind >= -0.45:
             edge_tag = "LAGGING_EDGE" if (fav_move >= 0.5 or fav_late >= 0.6) else "STABLE_EDGE"
         elif fav_ext >= 1.5 and fav_blind >= -0.75:
@@ -484,6 +541,10 @@ def _classify_edge_and_vetoes_spread(
 
     if ctx.ext_n_books >= 2 and ctx.ext_book_std >= 1.0:
         warns.append(f"外围庄家间存在分歧(std={ctx.ext_book_std:.2f}分)")
+    if peak_rev >= 0.75:
+        warns.append(f"⚠️外盘冲高回落预警(较日内极值已反向回吐{peak_rev:.2f}分，门槛+0.5分)")
+    elif move_regime == "SYNC_STEAM_BREAKOUT":
+        warns.append(f"🚀外盘{ctx.ext_n_books}庄同步单边突破(顺势{fav_move:+.2f}分/零回吐)")
 
     # V4.0 新增：非 NBA 跨联赛背靠背 + 连败豪门暗雷提示（如欧篮联 24h 跨国 B2B 且近期状态低迷的热门让分方）
     my_is_b2b = (
@@ -559,6 +620,7 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                 if ctx.hours_to_tip > 12.0:
                     warns.append(f"距开赛 {ctx.hours_to_tip:.1f}h 早盘")
 
+            _, sf_peak_rev, sf_regime = _compute_ext_spread_dynamics(ctx, side)
             legs.append(
                 CandidateLeg(
                     code=ctx.code,
@@ -594,6 +656,8 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                         if side == "home"
                         else (ctx.home_gtd_exposure_pts - ctx.away_gtd_exposure_pts),
                     ),
+                    peak_reversal_pts=sf_peak_rev,
+                    ext_move_regime=sf_regime,
                 )
             )
 
@@ -631,6 +695,7 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                 warns.append(f"⚠️散户热捧而大户资金逆流(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 门槛+0.5分防诱盘)")
             if us_lag:
                 warns.append("⚡美盘先行变盘真滞后(体彩尚未跟进)")
+            _, rf_peak_rev, rf_regime = _compute_ext_spread_dynamics(ctx, side)
             legs.append(
                 CandidateLeg(
                     code=ctx.code,
@@ -667,6 +732,8 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                     sharp_money_diff_pct=sh_diff,
                     is_true_us_steam_lag=us_lag,
                     is_domestic_pool_drift=dom_drift,
+                    peak_reversal_pts=rf_peak_rev,
+                    ext_move_regime=rf_regime,
                 )
             )
 
@@ -764,6 +831,13 @@ def _resonance_bonus(leg: CandidateLeg) -> float:
         base += 0.010
     elif leg.is_domestic_pool_drift and leg.pick_code == "DXF_UNDER":
         base -= 0.008
+    # V5.0 外盘多时段变盘动力学加减分（全庄同步单边突破正向奖励 vs 冲高回落/庄家劈叉惩罚）
+    if leg.ext_move_regime == "SYNC_STEAM_BREAKOUT":
+        base += 0.014
+    elif leg.ext_move_regime == "PEAK_REVERSAL_BUYBACK":
+        base -= 0.022
+    elif leg.ext_move_regime == "SPLIT_BOOK_DIVERGENCE":
+        base -= 0.012
     # NBA 主战场信息透明度优先于非 NBA
     if leg.league != "NBA":
         base -= 0.035
@@ -804,7 +878,8 @@ def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
     if leg.market == "RFSF":
         if not _is_valid_sp(leg.sp):
             return None
-        base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add + sharp_contra_add
+        reversal_add = 0.5 if leg.peak_reversal_pts >= 0.75 else 0.0
+        base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add + sharp_contra_add + reversal_add
         if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
             return base_req
         if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -1.5:
@@ -1443,10 +1518,24 @@ def build_buy_trigger_watchlist(
                 if s_wr is not None and s_wr < 0.42:
                     continue
 
+            # V5.0 保守置信下界胜率 (Lower-Confidence Bound Win Prob, p_LCB)：扣除跨庄分歧、双源近况差异、盘中回吐与异国客场不确定性折价
+            _, anc_peak_rev, anc_regime = _compute_ext_spread_dynamics(c_anc, side)
+            if anc_regime == "PEAK_REVERSAL_BUYBACK" and anc_peak_rev >= 1.0:
+                continue  # 严禁选用外盘正在明显回吐的低赔独赢搭子
+            unc_haircut = (
+                0.018 * max(0.0, float(c_anc.ext_book_std) - 0.35)
+                + (0.035 if c_anc.non_nba_form_conflicts else 0.0)
+                + 0.025 * max(0.0, anc_peak_rev - 0.50)
+                + (0.012 if (c_anc.league != "NBA" and side == "away") else 0.0)
+            )
+            p_lcb = true_wp - unc_haircut
+            if p_lcb < 0.61:
+                continue
+
             anc_ev = true_wp * float(sf_sp) - 1.0
             opp_weak_bonus = 0.025 if opp_st <= -3 else (0.012 if opp_st <= -2 else 0.0)
             nba_pref = 0.015 if c_anc.league == "NBA" else 0.0
-            anc_score = 0.55 * true_wp + 0.45 * anc_ev + opp_weak_bonus + nba_pref
+            anc_score = 0.58 * p_lcb + 0.42 * anc_ev + opp_weak_bonus + nba_pref
             btn_s = (
                 f"`{c_anc.code}` {c_anc.away_team}@{c_anc.home_team} → 点**【右键 · 主胜 {float(sf_sp):.2f}】**"
                 if side == "home"
@@ -2225,6 +2314,12 @@ def audit_leg_fundamentals_fact_checked(
             pros.append(f"盲测同向支持({lg.blind_edge_pts:+.1f}分)")
         elif lg.blind_edge_pts <= -0.8:
             risks.append(f"盲测偏保守({lg.blind_edge_pts:+.1f}分，主要靠外盘共识驱动)")
+    if lg.ext_move_regime == "SYNC_STEAM_BREAKOUT":
+        pros.append(f"外盘{ctx.ext_n_books}庄同步顺势突破(零回吐)")
+    elif lg.ext_move_regime == "PEAK_REVERSAL_BUYBACK":
+        risks.append(f"外盘较日内极值已回吐{lg.peak_reversal_pts:.2f}分(警惕临场回补)")
+    elif lg.ext_move_regime == "SPLIT_BOOK_DIVERGENCE":
+        risks.append(f"外盘各庄存在分歧(std={ctx.ext_book_std:.2f}分)")
     if ctx.non_nba_form_conflicts:
         risks.append("双源战绩漏场差异已按从严下界核定")
 
@@ -2446,6 +2541,23 @@ def build_disjoint_parlay_portfolio(
             clv_redline=_build_clv_redline(ordered),
             rationale=f"{channel} | 联合赔率{comb_sp:.2f}x | 联合胜率{jp*100:.1f}%",
         )
+        has_pullback = any(g.ext_move_regime == "PEAK_REVERSAL_BUYBACK" for g in ordered)
+        max_rfsf_edge = max((float(g.ext_edge_pts or 0.0) for g in ordered if g.market == "RFSF"), default=0.0)
+        both_blind_ok = all((g.blind_edge_pts is None or g.blind_edge_pts >= -0.25) for g in ordered)
+        if not has_pullback and ((q1 and q2 and jev >= 0.0) or ((q1 or q2) and max_rfsf_edge >= 2.2 and both_blind_ok)):
+            rec_rmb = 200
+            stake_rule_note = "🟢 厚安全垫共振单(线差>=2.0分+零回吐+盲测同向)：建议主力仓 200元 (1.00U)"
+        elif not has_pullback and ((q1 or q2) or max_rfsf_edge >= 1.2):
+            rec_rmb = 100
+            stake_rule_note = "🔵 标准达标安全垫(线差1.2~2.0分+外盘稳态)：建议标准仓 100元 (0.50U)"
+        else:
+            rec_rmb = 50 if has_pullback else 100
+            stake_rule_note = (
+                "⚠️ 外盘存在盘中回吐：硬性控险轻仓封顶 50元 (严禁加码重仓！)"
+                if has_pullback
+                else "🟡 应急/薄垫优选单(线差<1.2分)：硬性封顶 100元 (严禁打200元以上重仓！)"
+            )
+
         pair_pool.append(
             {
                 "codes": {ordered[0].code, ordered[1].code},
@@ -2455,11 +2567,14 @@ def build_disjoint_parlay_portfolio(
                 "channel": channel,
                 "tier": tier,
                 "stake_units": stake,
+                "recommended_stake_rmb": rec_rmb,
+                "stake_rule_note": stake_rule_note,
                 "effective_odds": comb_sp,
                 "joint_prob": round(jp, 4),
                 "ev": round(jev, 4),
                 "payout_50": round(50.0 * comb_sp, 2),
                 "payout_100": round(100.0 * comb_sp, 2),
+                "payout_rec": round(float(rec_rmb) * comb_sp, 2),
                 "punch_guide": format_ticket_punch_guide(tkt_obj),
                 "clv_redline": tkt_obj.clv_redline,
                 "legs": [_describe_leg(ordered[0]), _describe_leg(ordered[1])],

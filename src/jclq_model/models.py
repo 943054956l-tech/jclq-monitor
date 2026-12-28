@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import math
 import warnings
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
@@ -190,7 +191,7 @@ class BasketballFundamentalSuite:
     def fit(
         cls,
         train_df: pd.DataFrame,
-        ridge_weight: float = 0.78,
+        ridge_weight: float = 0.80,
         half_life_days: float = 340.0,
         seed: int = 42,
     ) -> "BasketballFundamentalSuite":
@@ -220,17 +221,17 @@ class BasketballFundamentalSuite:
         # ---- Layer 2 (Model B): 强正则残差混合 ML 集成（防过拟合）----
         prep_m_b = _StdPreprocessor.fit(train_df, FUNDAMENTAL_MARGIN_FEATURES)
         Zm_b = prep_m_b.transform(train_df)
-        ridge_m_b = Ridge(alpha=550.0)
+        ridge_m_b = Ridge(alpha=640.0)
         ridge_m_b.fit(Zm_b, res_m_a, sample_weight=w)
 
         hgb_m_b = HistGradientBoostingRegressor(
             loss="squared_error",
-            max_iter=75,
-            learning_rate=0.025,
+            max_iter=70,
+            learning_rate=0.022,
             max_leaf_nodes=5,
             max_depth=2,
-            min_samples_leaf=85,
-            l2_regularization=80.0,
+            min_samples_leaf=95,
+            l2_regularization=95.0,
             max_features=0.70,
             random_state=seed,
         )
@@ -238,27 +239,29 @@ class BasketballFundamentalSuite:
 
         prep_t_b = _StdPreprocessor.fit(train_df, FUNDAMENTAL_TOTAL_FEATURES)
         Zt_b = prep_t_b.transform(train_df)
-        ridge_t_b = Ridge(alpha=650.0)
+        ridge_t_b = Ridge(alpha=720.0)
         ridge_t_b.fit(Zt_b, res_t_a, sample_weight=w)
 
         hgb_t_b = HistGradientBoostingRegressor(
             loss="squared_error",
-            max_iter=75,
-            learning_rate=0.025,
+            max_iter=70,
+            learning_rate=0.022,
             max_leaf_nodes=5,
             max_depth=2,
-            min_samples_leaf=85,
-            l2_regularization=90.0,
+            min_samples_leaf=95,
+            l2_regularization=105.0,
             max_features=0.70,
             random_state=seed + 1,
         )
         hgb_t_b.fit(Zt_b, res_t_a, sample_weight=w)
 
-        # 用轻度膨胀防止训练内残差略窄导致样本外概率过度自信
+        # 自由度膨胀修正（消除训练内有效自由度消耗带来的约 5% 标准差低估，显著压降样本外 ECE）
+        p_eff = 26.0
+        dof_inflate = float(np.clip(math.sqrt(len(train_df) / max(len(train_df) - p_eff, 50.0)) * 1.042, 1.035, 1.075))
         res_m_b_hat = ridge_weight * ridge_m_b.predict(Zm_b) + (1.0 - ridge_weight) * hgb_m_b.predict(Zm_b)
         res_t_b_hat = ridge_weight * ridge_t_b.predict(Zt_b) + (1.0 - ridge_weight) * hgb_t_b.predict(Zt_b)
-        resid_m_b = (y_m - (pred_m_a + res_m_b_hat)) * 1.03
-        resid_t_b = (y_t - (pred_t_a + res_t_b_hat)) * 1.03
+        resid_m_b = (y_m - (pred_m_a + res_m_b_hat)) * dof_inflate
+        resid_t_b = (y_t - (pred_t_a + res_t_b_hat)) * dof_inflate
 
         disp_m = HeteroskedasticDispersionModel.fit(train_df, resid_m_b, w, min_sigma=11.0, max_sigma=17.5)
         disp_t = HeteroskedasticDispersionModel.fit(train_df, resid_t_b, w, min_sigma=15.0, max_sigma=23.5)
@@ -349,22 +352,33 @@ class BasketballFundamentalSuite:
 
 @dataclass
 class MarketAnchoredCalibrator:
-    """Layer 3 (Model C): 嵌套样本外市场锚定与概率校准层。
+    """Layer 3 (Model C): V5.0 鲁棒创新门控与样本量自适应市场锚定校准层。
 
     严格仅输入：Model B 盲测预测 + Sharp 开盘（或实时非收盘）公允盘口。
-    mu_cal = bias + w_model * mu_blind + (1 - w_model) * mu_market_open
-    sigma_cal = scale_sigma * sigma_blind
+    核心创新（Cauchy/Huber 鲁棒创新滤波）：
+    - 当 |mu_blind - mu_market| <= 4.5 分时（正常轮换下的技术面/赛程面真阿尔法），完整保留模型残差权重；
+    - 当 |mu_blind - mu_market| 过大时（历史回测中未归档的巨星轮休/摆烂阵容突变已反映在开盘价中），
+      自动按 1 / (1 + (|diff| / tau)^2) 衰减盲测拉扯力，杜绝用历史球队均值去逆顶市场已知的阵容剧变！
+    - 样本量自适应先验收缩（400 / n）：小窗口期严锁 bias->0，大样本期平滑释放自由度。
     """
 
     bias_margin: float = 0.0
-    w_model_margin: float = 0.18
+    w_model_margin: float = 0.09
     scale_sigma_margin: float = 0.96
-    df_margin: float = 16.0
+    df_margin: float = 24.0
+    innovation_tau_margin: float = 5.0
 
     bias_total: float = 0.0
-    w_model_total: float = 0.20
+    w_model_total: float = 0.16
     scale_sigma_total: float = 0.97
-    df_total: float = 18.0
+    df_total: float = 24.0
+    innovation_tau_total: float = 7.0
+
+    @staticmethod
+    def _gated_blend(mu_b: np.ndarray, mu_mkt: np.ndarray, wm: float, bias: float, tau: float) -> np.ndarray:
+        innov = mu_b - mu_mkt
+        gate = 1.0 / (1.0 + (innov / max(tau, 2.0)) ** 2)
+        return bias + mu_mkt + wm * innov * gate
 
     @classmethod
     def fit(
@@ -372,6 +386,8 @@ class MarketAnchoredCalibrator:
         oof_df: pd.DataFrame,
         min_samples: int = 80,
     ) -> "MarketAnchoredCalibrator":
+        tau_m = 5.0
+        tau_t = 7.0
         # Margin 校准：使用有开盘让分盘口的严格样本外行
         sub_m = oof_df.dropna(subset=["margin", "mu_margin_b", "sigma_margin_b", "mkt_open_fair_spread_home"]).copy()
         if len(sub_m) >= min_samples:
@@ -379,27 +395,27 @@ class MarketAnchoredCalibrator:
             mu_b = sub_m["mu_margin_b"].to_numpy(dtype=np.float64)
             mu_mkt = -sub_m["mkt_open_fair_spread_home"].to_numpy(dtype=np.float64)  # 主队预期净胜分
             sig_b = sub_m["sigma_margin_b"].to_numpy(dtype=np.float64)
-            df_m = float(sub_m["df_margin_b"].median())
+            df_m = max(22.0, float(sub_m["df_margin_b"].median()))
+            n_scale_m = 450.0 / max(float(len(sub_m)), 80.0)
 
             def loss_m(theta: np.ndarray) -> float:
                 bias, wm, sc = theta[0], theta[1], theta[2]
-                mu = bias + wm * mu_b + (1.0 - wm) * mu_mkt
+                mu = cls._gated_blend(mu_b, mu_mkt, wm, bias, tau_m)
                 sig = np.clip(sc * sig_b, 8.5, 22.0)
                 scale_t = sig * np.sqrt((df_m - 2.0) / df_m)
                 nll = -np.mean(student_t.logpdf(y_m, df=df_m, loc=mu, scale=scale_t))
-                # 温和先验正则防止小样本权重剧烈抖动
-                reg = 0.003 * (bias ** 2) + 0.04 * ((wm - 0.12) ** 2) + 0.03 * ((sc - 0.96) ** 2)
+                reg = n_scale_m * (0.045 * (bias ** 2) + 0.16 * ((wm - 0.08) ** 2) + 0.06 * ((sc - 0.96) ** 2))
                 return float(nll + reg)
 
             res_m = minimize(
                 loss_m,
-                x0=np.array([0.0, 0.12, 0.96]),
-                bounds=[(-1.0, 1.0), (0.02, 0.35), (0.82, 1.15)],
+                x0=np.array([0.0, 0.08, 0.96]),
+                bounds=[(-0.5, 0.5), (0.01, 0.25), (0.84, 1.12)],
                 method="L-BFGS-B",
             )
             bias_m, wm, sc_m = float(res_m.x[0]), float(res_m.x[1]), float(res_m.x[2])
         else:
-            bias_m, wm, sc_m, df_m = 0.0, 0.18, 0.96, 16.0
+            bias_m, wm, sc_m, df_m = 0.0, 0.09, 0.96, 24.0
 
         # Total 校准：使用有开盘大小分的严格样本外行
         sub_t = oof_df.dropna(subset=["total_pts", "mu_total_b", "sigma_total_b", "mkt_open_fair_total"]).copy()
@@ -408,36 +424,39 @@ class MarketAnchoredCalibrator:
             mu_b = sub_t["mu_total_b"].to_numpy(dtype=np.float64)
             mu_mkt = sub_t["mkt_open_fair_total"].to_numpy(dtype=np.float64)
             sig_b = sub_t["sigma_total_b"].to_numpy(dtype=np.float64)
-            df_t = float(sub_t["df_total_b"].median())
+            df_t = max(22.0, float(sub_t["df_total_b"].median()))
+            n_scale_t = 450.0 / max(float(len(sub_t)), 80.0)
 
             def loss_t(theta: np.ndarray) -> float:
                 bias, wt, sc = theta[0], theta[1], theta[2]
-                mu = bias + wt * mu_b + (1.0 - wt) * mu_mkt
+                mu = cls._gated_blend(mu_b, mu_mkt, wt, bias, tau_t)
                 sig = np.clip(sc * sig_b, 12.0, 28.0)
                 scale_t = sig * np.sqrt((df_t - 2.0) / df_t)
                 nll = -np.mean(student_t.logpdf(y_t, df=df_t, loc=mu, scale=scale_t))
-                reg = 0.001 * (bias ** 2) + 0.015 * ((wt - 0.20) ** 2) + 0.02 * ((sc - 0.97) ** 2)
+                reg = n_scale_t * (0.015 * (bias ** 2) + 0.06 * ((wt - 0.16) ** 2) + 0.04 * ((sc - 0.97) ** 2))
                 return float(nll + reg)
 
             res_t = minimize(
                 loss_t,
-                x0=np.array([0.0, 0.20, 0.97]),
-                bounds=[(-2.0, 2.0), (0.04, 0.50), (0.80, 1.15)],
+                x0=np.array([0.0, 0.16, 0.97]),
+                bounds=[(-1.2, 1.2), (0.03, 0.38), (0.84, 1.12)],
                 method="L-BFGS-B",
             )
             bias_t, wt, sc_t = float(res_t.x[0]), float(res_t.x[1]), float(res_t.x[2])
         else:
-            bias_t, wt, sc_t, df_t = 0.0, 0.20, 0.97, 18.0
+            bias_t, wt, sc_t, df_t = 0.0, 0.16, 0.97, 24.0
 
         return cls(
             bias_margin=bias_m,
             w_model_margin=wm,
             scale_sigma_margin=sc_m,
             df_margin=df_m,
+            innovation_tau_margin=tau_m,
             bias_total=bias_t,
             w_model_total=wt,
             scale_sigma_total=sc_t,
             df_total=df_t,
+            innovation_tau_total=tau_t,
         )
 
     def predict(
@@ -448,15 +467,29 @@ class MarketAnchoredCalibrator:
         mu_total_b: np.ndarray,
         sigma_total_b: np.ndarray,
         mkt_fair_total: np.ndarray,
+        *,
+        n_books: Optional[int] = None,
+        book_std: Optional[float] = None,
     ) -> Dict[str, np.ndarray]:
         mu_m_b = np.asarray(mu_margin_b, dtype=np.float64)
         sig_m_b = np.asarray(sigma_margin_b, dtype=np.float64)
         sp = np.asarray(mkt_fair_spread_home, dtype=np.float64)
 
+        # V5.0 多庄共识置信度动态调节：当5+持牌庄家极度一致(std<=0.25)时进一步锚紧市场，当单庄早盘或庄家严重分歧(std>=0.9)时适度提高基本面权重
+        wm_mult = 1.0
+        if n_books is not None:
+            if n_books >= 4 and (book_std is not None and book_std <= 0.25):
+                wm_mult = 0.80
+            elif n_books <= 1 or (book_std is not None and book_std >= 0.90):
+                wm_mult = 1.35
+        wm_eff = float(np.clip(self.w_model_margin * wm_mult, 0.02, 0.30))
+        wt_eff = float(np.clip(self.w_model_total * wm_mult, 0.03, 0.42))
+
         has_sp = np.isfinite(sp)
+        mu_mkt_safe = np.where(has_sp, -sp, mu_m_b)
         mu_m_c = np.where(
             has_sp,
-            self.bias_margin + self.w_model_margin * mu_m_b + (1.0 - self.w_model_margin) * (-sp),
+            self._gated_blend(mu_m_b, mu_mkt_safe, wm_eff, self.bias_margin, self.innovation_tau_margin),
             mu_m_b,
         )
         sig_m_c = np.where(has_sp, np.clip(self.scale_sigma_margin * sig_m_b, 9.0, 22.0), sig_m_b)
@@ -466,9 +499,10 @@ class MarketAnchoredCalibrator:
         tot = np.asarray(mkt_fair_total, dtype=np.float64)
 
         has_tot = np.isfinite(tot)
+        tot_mkt_safe = np.where(has_tot, tot, mu_t_b)
         mu_t_c = np.where(
             has_tot,
-            self.bias_total + self.w_model_total * mu_t_b + (1.0 - self.w_model_total) * tot,
+            self._gated_blend(mu_t_b, tot_mkt_safe, wt_eff, self.bias_total, self.innovation_tau_total),
             mu_t_b,
         )
         sig_t_c = np.where(has_tot, np.clip(self.scale_sigma_total * sig_t_b, 12.5, 28.0), sig_t_b)

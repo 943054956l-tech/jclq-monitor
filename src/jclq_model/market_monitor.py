@@ -407,6 +407,10 @@ def record_and_compute_intraday_steam(
     prev_tot_ref: Optional[float] = None
     prev_jclq_sp_ref: Optional[float] = None
     prev_jclq_tot_ref: Optional[float] = None
+    short_sp_ref: Optional[float] = None
+    day_ext_sps: List[float] = []
+    if ext_fair_spread is not None and math.isfinite(ext_fair_spread):
+        day_ext_sps.append(float(ext_fair_spread))
     if INTRADAY_JSONL.exists():
         try:
             with INTRADAY_JSONL.open("r", encoding="utf-8") as f:
@@ -418,6 +422,14 @@ def record_and_compute_intraday_steam(
                     if rec.get("code") != code:
                         continue
                     age_min = (now_ts - float(rec.get("ts", 0.0))) / 60.0
+                    if 0.0 <= age_min <= 960.0:
+                        if rec.get("ext_sp") is not None and rec.get("ext_sp_source") == ext_sp_source:
+                            day_ext_sps.append(float(rec["ext_sp"]))
+                    # 短周期 10-55 分钟临盘加速斜率锚点
+                    if 10.0 <= age_min <= 55.0:
+                        if (short_sp_ref is None and rec.get("ext_sp") is not None
+                                and rec.get("ext_sp_source") == ext_sp_source):
+                            short_sp_ref = float(rec["ext_sp"])
                     # 选取距今 10 到 240 分钟之间最早的一次有效快照作晚间变盘锚点
                     if 10.0 <= age_min <= 240.0:
                         # 只用同一市场、同一来源的历史值。旧记录不推测来源。
@@ -450,11 +462,17 @@ def record_and_compute_intraday_steam(
         f.write(json.dumps(snap, ensure_ascii=False) + "\n")
 
     late_sp_steam = round(ext_fair_spread - prev_sp_ref, 2) if (ext_fair_spread is not None and prev_sp_ref is not None) else None
+    short_sp_vel = round(ext_fair_spread - short_sp_ref, 2) if (ext_fair_spread is not None and short_sp_ref is not None) else None
     late_tot_steam = round(ext_fair_total - prev_tot_ref, 2) if (ext_fair_total is not None and prev_tot_ref is not None) else None
     late_jclq_sp_move = round(jclq_spread - prev_jclq_sp_ref, 2) if (jclq_spread is not None and prev_jclq_sp_ref is not None) else None
     late_jclq_tot_move = round(jclq_total - prev_jclq_tot_ref, 2) if (jclq_total is not None and prev_jclq_tot_ref is not None) else None
+    intraday_min_sp = round(min(day_ext_sps), 2) if day_ext_sps else None
+    intraday_max_sp = round(max(day_ext_sps), 2) if day_ext_sps else None
     return {
         "late_sp_steam": late_sp_steam,
+        "short_sp_vel": short_sp_vel,
+        "intraday_min_sp": intraday_min_sp,
+        "intraday_max_sp": intraday_max_sp,
         "late_tot_steam": late_tot_steam,
         "late_jclq_sp_move": late_jclq_sp_move,
         "late_jclq_tot_move": late_jclq_tot_move,
@@ -767,13 +785,18 @@ def _summarize_team_history(games: List[dict], match_local_date: date,
     is_b2b = (0 <= days_rest <= 1)
     is_cross_b2b = bool(is_b2b and current_league_cn and games[0]["comp"] not in current_league_cn)
 
+    def _damped_margin(m: float, knee: float = 22.0) -> float:
+        if abs(m) <= knee:
+            return float(m)
+        return math.copysign(knee + 0.35 * (abs(m) - knee), m)
+
     l5 = games[:5]
     l5_ppg = round(float(np.mean([g["team_pts"] for g in l5])), 1)
     l5_opp_ppg = round(float(np.mean([g["opp_pts"] for g in l5])), 1)
     l10_opp_ppg = round(float(np.mean([g["opp_pts"] for g in games])), 1)
     l5_tot_med = round(float(np.median([g["total"] for g in l5])), 1)
-    net_l10 = round(float(np.mean([g["margin"] for g in games])), 1)
-    net_l5 = round(float(np.mean([g["margin"] for g in l5])), 1)
+    net_l10 = round(float(np.mean([_damped_margin(g["margin"]) for g in games])), 1)
+    net_l5 = round(float(np.mean([_damped_margin(g["margin"]) for g in l5])), 1)
 
     st_lbl = f"{streak}连胜" if streak >= 2 else (f"{abs(streak)}连败" if streak <= -2 else ("上场胜" if streak == 1 else "上场负"))
     b2b_lbl = f",跨赛B2B({games[0]['comp']})" if is_cross_b2b else (",B2B" if is_b2b else (f",休{days_rest}天" if 2 <= days_rest <= 9 else ""))
@@ -1235,8 +1258,13 @@ def enrich_context_with_euro_asia(
         )
         if add_sp:
             ctx.late_spread_steam = st_info["late_sp_steam"]
+            ctx.short_spread_vel = st_info.get("short_sp_vel")
+            ctx.intraday_min_ext_sp = st_info.get("intraday_min_sp")
+            ctx.intraday_max_ext_sp = st_info.get("intraday_max_sp")
+            ctx.late_jclq_spread_move = st_info.get("late_jclq_sp_move")
         if add_tot:
             ctx.late_total_steam = st_info["late_tot_steam"]
+            ctx.late_jclq_total_move = st_info.get("late_jclq_tot_move")
 
     if ctx.league == "NBA":
         return None
@@ -1278,10 +1306,13 @@ def enrich_context_with_euro_asia(
 
     ctx.mu_margin_blind = float(fnd["mu_margin_blind"])
     ctx.mu_total_blind = float(fnd["mu_total_blind"])
-    ctx.sigma_margin = float(lg_base.get("margin_std_prior", 11.8))
-    ctx.sigma_total = float(lg_base.get("total_std_prior", 15.2))
-    ctx.df_margin = 16.0
-    ctx.df_total = 18.0
+    # V5.0 按各小联赛与单场总分节奏环境动态缩放分差与总分标准差（欧篮156分低回合肉搏 vs 澳篮188分高节奏对攻）
+    ref_tot_env = float(ctx.ext_fair_total or ctx.total_line or ctx.mu_total_blind or 170.0)
+    pace_env_scale = math.sqrt(float(np.clip(ref_tot_env / 170.0, 0.82, 1.22)))
+    ctx.sigma_margin = round(float(lg_base.get("margin_std_prior", 11.8)) * pace_env_scale, 2)
+    ctx.sigma_total = round(float(lg_base.get("total_std_prior", 15.2)) * pace_env_scale, 2)
+    ctx.df_margin = 18.0
+    ctx.df_total = 20.0
 
     if ctx.ext_fair_spread_home is not None:
         ctx.mu_margin_cal = round(0.84 * (-ctx.ext_fair_spread_home) + 0.16 * ctx.mu_margin_blind, 2)

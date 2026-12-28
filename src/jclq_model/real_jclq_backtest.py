@@ -225,6 +225,24 @@ def run_real_jclq_backtest() -> dict:
     daily_tickets_pnl: List[float] = []
     pass_days = 0
     bet_days = 0
+    v5_pure_rfsf_sf_pnl: List[float] = []
+    v5_pass_days = 0
+    v5_bet_days = 0
+
+    def _eval_leg_hit(p_code: str, ln: float | None, orw: pd.Series) -> bool:
+        am, at = float(orw["margin"]), float(orw["total_pts"])
+        if p_code == "RFSF_HOME":
+            return (am + float(ln)) > 0
+        if p_code == "RFSF_AWAY":
+            return (am + float(ln)) < 0
+        if p_code == "DXF_OVER":
+            return at > float(ln)
+        if p_code == "DXF_UNDER":
+            return at < float(ln)
+        if p_code == "SF_HOME":
+            return am > 0
+        return am < 0
+
     for md_key in sorted(by_date_contexts.keys()):
         pairs = by_date_contexts[md_key]
         ctxs = [c for c, _ in pairs]
@@ -233,33 +251,39 @@ def run_real_jclq_backtest() -> dict:
         prim = opt["primary_recommendation"]
         if prim is None:
             pass_days += 1
-            continue
-        bet_days += 1
-        if prim.mode == "PARLAY_2X1":
-            all_hit = True
-            for lg in prim.legs:
-                orw = omap[lg.code]
-                am, at = float(orw["margin"]), float(orw["total_pts"])
-                if lg.pick_code == "RFSF_HOME":
-                    hit = (am + float(lg.line)) > 0
-                elif lg.pick_code == "RFSF_AWAY":
-                    hit = (am + float(lg.line)) < 0
-                elif lg.pick_code == "DXF_OVER":
-                    hit = at > float(lg.line)
-                elif lg.pick_code == "DXF_UNDER":
-                    hit = at < float(lg.line)
-                elif lg.pick_code == "SF_HOME":
-                    hit = am > 0
+        else:
+            bet_days += 1
+            if prim.mode == "PARLAY_2X1":
+                all_hit = all(_eval_leg_hit(lg.pick_code, lg.line, omap[lg.code]) for lg in prim.legs)
+                daily_tickets_pnl.append((prim.effective_odds - 1.0) if all_hit else -1.0)
+            elif prim.mode == "SFC_DUTCHING" and prim.sfc_dutch is not None:
+                orw = omap[prim.sfc_match_code]
+                act_b = SFC_BUCKETS[actual_margin_to_sfc_index(float(orw["margin"]))]
+                hit = act_b in prim.sfc_dutch.selections
+                daily_tickets_pnl.append((prim.effective_odds - 1.0) if hit else -1.0)
+
+        # V5.0 实战主轨（100% 剔除大小分 exclude_dxf=True，仅纯【胜负+让分】双达标或 B预案错价主腿×独赢稳胆）
+        opt_v5 = optimize_tickets_over_min_odds(ctxs, min_odds=1.70, nba_only=True, exclude_dxf=True)
+        prim_v5 = opt_v5["primary_recommendation"]
+        if prim_v5 is not None and prim_v5.mode == "PARLAY_2X1":
+            v5_bet_days += 1
+            all_hit_v5 = all(_eval_leg_hit(lg.pick_code, lg.line, omap[lg.code]) for lg in prim_v5.legs)
+            v5_pure_rfsf_sf_pnl.append((prim_v5.effective_odds - 1.0) if all_hit_v5 else -1.0)
+        else:
+            wl_v5 = opt_v5.get("buy_watchlist") or {}
+            pb_list = wl_v5.get("plan_b_anchor_pairs") or []
+            if pb_list:
+                pb0 = pb_list[0]
+                r0 = (wl_v5.get("ready_single_legs") or [None])[0]
+                if r0 is not None:
+                    v5_bet_days += 1
+                    h1 = _eval_leg_hit(str(pb0["leg1_pick_code"]), r0.get("line"), omap[str(pb0["leg1_code"])])
+                    h2 = _eval_leg_hit(str(pb0["leg2_pick_code"]), 0.0, omap[str(pb0["leg2_code"])])
+                    v5_pure_rfsf_sf_pnl.append((float(pb0["combined_odds"]) - 1.0) if (h1 and h2) else -1.0)
                 else:
-                    hit = am < 0
-                if not hit:
-                    all_hit = False
-            daily_tickets_pnl.append((prim.effective_odds - 1.0) if all_hit else -1.0)
-        elif prim.mode == "SFC_DUTCHING" and prim.sfc_dutch is not None:
-            orw = omap[prim.sfc_match_code]
-            act_b = SFC_BUCKETS[actual_margin_to_sfc_index(float(orw["margin"]))]
-            hit = act_b in prim.sfc_dutch.selections
-            daily_tickets_pnl.append((prim.effective_odds - 1.0) if hit else -1.0)
+                    v5_pass_days += 1
+            else:
+                v5_pass_days += 1
 
     def _fmt_bucket(name: str, pnls: List[float]) -> str:
         if not pnls:
@@ -292,7 +316,8 @@ def run_real_jclq_backtest() -> dict:
         _fmt_bucket("4. 真错价A：NBA 让分未砍水真滞后 (滞后>=2.0分 & SP>=1.70)", rfsf_goodwater_lag_pnl),
         _fmt_bucket("5. 真错价B：NBA 大小分未砍水真滞后 (滞后>=2.5分 & SP>=1.70)", dxf_goodwater_lag_pnl),
         _fmt_bucket("6. 真错价合计：未砍水真滞后总池 (SP >= 1.70)", combined_goodwater_lag_pnl),
-        _fmt_bucket(f"7. V3.2 日度真实打票规则 (禁RFSF/DXF单关, 双达标才2串1, 空仓{pass_days}天/出手{bet_days}天)", daily_tickets_pnl),
+        _fmt_bucket(f"7. 旧版含大小分日度2串1 (含DXF, 空仓{pass_days}天/出手{bet_days}天)", daily_tickets_pnl),
+        _fmt_bucket(f"8. V5.0 实战主轨纯【胜负+让分】2串1 (exclude_dxf=True, 空仓{v5_pass_days}天/出手{v5_bet_days}天)", v5_pure_rfsf_sf_pnl),
         "",
     ]
     REAL_REPORT_MD.write_text("\n".join(lines), encoding="utf-8")

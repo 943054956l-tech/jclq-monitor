@@ -972,6 +972,8 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             txt_lines.append(
                 f"    {tk['punch_guide']} ｜ 买50元奖金={tk['payout_50']:.2f}元 / 买100元奖金={tk['payout_100']:.2f}元"
             )
+            if tk.get("stake_rule_note"):
+                txt_lines.append(f"    💰 仓位风控：{tk['stake_rule_note']}")
             txt_lines.append(f"    撤单红线：{tk['clv_redline']}")
 
     txt_lines.extend(["", "【三、🎯 今日明确可能买点狙击沙盘（何时出手一目了然）】"])
@@ -1609,7 +1611,12 @@ def _execute_single_scan_with_models(
             "ext_n_wp_books": getattr(ctx, "ext_n_wp_books", 0),
             "ext_home_win_prob": ctx.ext_home_win_prob,
             "ext_books_detail": ctx.ext_books_detail,
+            "ext_open_spread": ctx.ext_open_spread_home,
             "ext_spread_move": ctx.ext_spread_move,
+            "short_spread_vel": ctx.short_spread_vel,
+            "late_spread_steam": ctx.late_spread_steam,
+            "intraday_min_ext_sp": ctx.intraday_min_ext_sp,
+            "intraday_max_ext_sp": ctx.intraday_max_ext_sp,
             "ext_fair_total": ctx.ext_fair_total,
             "ext_total_move": ctx.ext_total_move,
             "ext_n_books": ctx.ext_n_books,
@@ -1708,8 +1715,10 @@ def _execute_single_scan_with_models(
                         if ws.isdigit() and ls.isdigit() and (int(ws) + int(ls)) >= 10:
                             setattr(ctx, attr_n, round(int(ws) / float(int(ws) + int(ls)), 4))
             pred_b = suite.predict(feat_row).iloc[0]
-            a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []))
-            h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []))
+            a_cov = a_abbr in (source_health.get("injury_teams") or ())
+            h_cov = h_abbr in (source_health.get("injury_teams") or ())
+            a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []), espn_team_covered=a_cov)
+            h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []), espn_team_covered=h_cov)
             ctx.flash_news_notes = a_inj.flash_alerts + h_inj.flash_alerts
             adj_blind_m = float(pred_b["mu_margin_b"]) + (h_inj.delta_team_margin_pts - a_inj.delta_team_margin_pts)
             adj_blind_t = float(pred_b["mu_total_b"]) + (h_inj.delta_total_pts + a_inj.delta_total_pts)
@@ -1774,6 +1783,9 @@ def _execute_single_scan_with_models(
                     ext_wp_source=ctx.ext_wp_source,
                 )
                 ctx.late_spread_steam = st_info["late_sp_steam"]
+                ctx.short_spread_vel = st_info.get("short_sp_vel")
+                ctx.intraday_min_ext_sp = st_info.get("intraday_min_sp")
+                ctx.intraday_max_ext_sp = st_info.get("intraday_max_sp")
                 ctx.late_total_steam = st_info["late_tot_steam"]
                 ctx.late_jclq_spread_move = st_info.get("late_jclq_sp_move")
                 ctx.late_jclq_total_move = st_info.get("late_jclq_tot_move")
@@ -1787,6 +1799,8 @@ def _execute_single_scan_with_models(
                 np.array([adj_blind_t]),
                 np.array([float(pred_b["sigma_total_b"])]),
                 np.array([ctx.ext_fair_total if ctx.ext_fair_total is not None else np.nan]),
+                n_books=ctx.ext_n_books,
+                book_std=ctx.ext_book_std,
             )
             ctx.mu_margin_cal = round(float(cal_out["mu_margin_c"][0]), 2)
             ctx.sigma_margin = round(float(cal_out["sigma_margin_c"][0]), 2)

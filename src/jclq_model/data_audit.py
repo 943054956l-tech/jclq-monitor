@@ -84,6 +84,42 @@ def run_audit() -> dict:
         drop_reasons.append(f"Box Score 得分恒等式不闭合剔除: {n_box_mismatch} 场")
         df = df[~box_mismatch].copy()
 
+    # Gate 3B (V5.0): 投篮子集逻辑与高阶技术统计/加时时长物理边界审查
+    shot_subset_bad = (
+        (df["h_fgm"] > df["h_fga"]) | (df["a_fgm"] > df["a_fga"])
+        | (df["h_tpm"] > df["h_tpa"]) | (df["a_tpm"] > df["a_tpa"])
+        | (df["h_tpa"] > df["h_fga"]) | (df["a_tpa"] > df["a_fga"])
+        | (df["h_ftm"] > df["h_fta"]) | (df["a_ftm"] > df["a_fta"])
+    )
+    n_shot_subset_bad = int(shot_subset_bad.sum())
+    if n_shot_subset_bad > 0:
+        drop_reasons.append(f"投篮命中>出手子集逻辑错误剔除: {n_shot_subset_bad} 场")
+        df = df[~shot_subset_bad].copy()
+
+    tech_anomalies_repaired = 0
+    if "n_ot" in df.columns and "game_minutes" in df.columns:
+        exp_min = 48.0 + 5.0 * df["n_ot"].fillna(0).clip(lower=0)
+        bad_min = (df["game_minutes"] - exp_min).abs() > 2.0
+        tech_anomalies_repaired += int(bad_min.sum())
+        df.loc[bad_min, "game_minutes"] = exp_min.loc[bad_min]
+
+    for pfx, pts_col, fgm_col in (("h_", "home_pts", "h_fgm"), ("a_", "away_pts", "a_fgm")):
+        for col_n, hi_b in ((f"{pfx}stl", 32.0), (f"{pfx}blk", 25.0), (f"{pfx}pf", 48.0)):
+            if col_n in df.columns:
+                bad_c = (df[col_n] < 0) | (df[col_n] > hi_b)
+                tech_anomalies_repaired += int(bad_c.sum())
+                df.loc[bad_c, col_n] = df[col_n].clip(lower=0.0, upper=hi_b).loc[bad_c]
+        ast_col = f"{pfx}ast"
+        if ast_col in df.columns:
+            bad_ast = (df[ast_col] < 0) | (df[ast_col] > df[fgm_col] + 2)
+            tech_anomalies_repaired += int(bad_ast.sum())
+            df.loc[bad_ast, ast_col] = np.minimum(np.maximum(df[ast_col], 0.0), df[fgm_col]).loc[bad_ast]
+        for sub_pts in (f"{pfx}paint_pts", f"{pfx}fb_pts", f"{pfx}tov_pts"):
+            if sub_pts in df.columns:
+                bad_sp = (df[sub_pts] < 0) | (df[sub_pts] > df[pts_col])
+                tech_anomalies_repaired += int(bad_sp.sum())
+                df.loc[bad_sp, sub_pts] = np.minimum(np.maximum(df[sub_pts], 0.0), df[pts_col]).loc[bad_sp]
+
     # 计算单场精确回合数、48 分钟折算节奏、百回合攻防效率与四要素
     df["h_poss"] = df["h_fga"] - df["h_oreb"] + df["h_tov"] + 0.44 * df["h_fta"]
     df["a_poss"] = df["a_fga"] - df["a_oreb"] + df["a_tov"] + 0.44 * df["a_fta"]
@@ -188,6 +224,7 @@ def run_audit() -> dict:
         "spread_ml_sign_match_pct": round(sign_match_rate * 100.0, 3),
         "sign_checked_n": n_sign_checked,
         "odds_anomalies_nulled": int(odds_anomalies),
+        "tech_anomalies_repaired": int(tech_anomalies_repaired),
         "date_min": str(df["date_et"].min()),
         "date_max": str(df["date_et"].max()),
         "drop_reasons": drop_reasons,
