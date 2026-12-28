@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-28 20:46:00 CST",
+  "scan_time_cst": "2026-12-28 20:49:00 CST",
   "last_data_refresh_et": "2026-12-28",
   "last_post_west_sync_cst": "2026-12-28",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 2,
+    "conflicts": 1,
     "backup_added": 0,
     "official_requests": {
       "jc": 567,
@@ -281,25 +281,25 @@
       "mk": "20261228-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.25,
-          "ext_sp_per_hour": 0.09,
+          "ext_sp_per_hour": 0.08,
           "ext_tot": -0.42,
           "ext_tot_per_hour": -0.14
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.2,
-          "ext_sp_per_hour": 0.22,
+          "ext_sp_per_hour": 0.2,
           "ext_tot": -0.42,
-          "ext_tot_per_hour": -0.45
+          "ext_tot_per_hour": -0.43
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.15,
-          "ext_sp_per_hour": 0.58,
+          "ext_sp_per_hour": 0.49,
           "ext_tot": -0.42,
-          "ext_tot_per_hour": -1.63
+          "ext_tot_per_hour": -1.37
         }
       },
       "official_id": null,
@@ -394,21 +394,21 @@
       "mk": "20261228-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": -0.02,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -513,25 +513,25 @@
       "mk": "20261228-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": -0.09,
           "ext_sp_per_hour": -0.03,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": -0.06,
           "ext_sp_per_hour": -0.06,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.06
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": -0.06,
-          "ext_sp_per_hour": -0.23,
+          "ext_sp_per_hour": -0.2,
           "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.23
+          "ext_tot_per_hour": -0.2
         }
       },
       "official_id": null,
@@ -627,25 +627,25 @@
       "mk": "20261228-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.2,
           "ext_tot_per_hour": 0.07
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.09,
-          "ext_tot_per_hour": 0.1
+          "ext_tot_per_hour": 0.09
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.09,
-          "ext_tot_per_hour": 0.35
+          "ext_tot_per_hour": 0.29
         }
       },
       "official_id": null,
@@ -703,7 +703,7 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.24,
+      "ext_tot_book_std": 0.23,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.7883,
       "ext_books_detail": "DK:-9.5/FD:-9.5/BR:-9.5/MGM:-9.5",
@@ -749,25 +749,25 @@
       "mk": "20261228-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.83,
           "ext_tot_per_hour": 0.28
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.89,
-          "ext_tot_per_hour": 0.96
+          "ext_tot_per_hour": 0.91
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.08,
+          "ext_sp_per_hour": 0.07,
           "ext_tot": 0.83,
-          "ext_tot_per_hour": 3.22
+          "ext_tot_per_hour": 2.7
         }
       },
       "official_id": null,
