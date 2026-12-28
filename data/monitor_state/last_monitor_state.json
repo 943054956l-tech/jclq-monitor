@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-28 18:40:00 CST",
+  "scan_time_cst": "2026-12-28 18:50:00 CST",
   "last_data_refresh_et": "2026-12-28",
   "last_post_west_sync_cst": "2026-12-28",
   "jclq_source": "cpbao.com",
@@ -281,9 +281,9 @@
       "mk": "20261228-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.1,
-          "ext_sp": 0.71,
-          "ext_sp_per_hour": 0.24,
+          "elapsed_min": 179.3,
+          "ext_sp": 0.36,
+          "ext_sp_per_hour": 0.12,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -394,7 +394,7 @@
       "mk": "20261228-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.1,
+          "elapsed_min": 179.3,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -435,8 +435,8 @@
       "home_abbr": "TOR",
       "away_abbr": "NO",
       "single_allowed_markets": [],
-      "sf_home_sp": 1.36,
-      "sf_away_sp": 2.25,
+      "sf_home_sp": 1.4,
+      "sf_away_sp": 2.15,
       "sfc_sp_map": {
         "客胜1-5": 5.9,
         "客胜6-10": 6.2,
@@ -476,7 +476,7 @@
       "ext_books_detail": "DK:-4.5/FD:-4.5/BR:-4.5/MGM:-4.5",
       "ext_open_spread": -7.05,
       "ext_spread_move": 2.51,
-      "short_spread_vel": 0.0,
+      "short_spread_vel": 0.04,
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -6.1,
       "intraday_max_ext_sp": -4.54,
@@ -484,7 +484,7 @@
       "ext_total_move": -0.27,
       "ext_n_books": 6,
       "ext_book_std": 0.25,
-      "ext_num_bets": 1777,
+      "ext_num_bets": 1782,
       "sp_home_ticket_pct": 50.0,
       "sp_home_money_pct": 72.0,
       "tot_over_ticket_pct": 56.0,
@@ -513,7 +513,7 @@
       "mk": "20261228-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.1,
+          "elapsed_min": 179.3,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -627,7 +627,7 @@
       "mk": "20261228-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.1,
+          "elapsed_min": 179.3,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.19,
@@ -637,13 +637,13 @@
           "elapsed_min": 59.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.25,
-          "ext_tot_per_hour": -0.25
+          "ext_tot": -0.11,
+          "ext_tot_per_hour": -0.11
         },
         "15": {
           "elapsed_min": 19.6,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.06,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -710,14 +710,14 @@
       "ext_open_spread": -8.58,
       "ext_spread_move": -1.21,
       "short_spread_vel": 0.0,
-      "late_spread_steam": 0.02,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -10.48,
       "intraday_max_ext_sp": -8.5,
       "ext_fair_total": 218.61,
       "ext_total_move": 0.22,
       "ext_n_books": 6,
       "ext_book_std": 0.11,
-      "ext_num_bets": 1004,
+      "ext_num_bets": 1085,
       "sp_home_ticket_pct": 39.0,
       "sp_home_money_pct": 34.0,
       "tot_over_ticket_pct": 64.0,
@@ -749,7 +749,7 @@
       "mk": "20261228-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.1,
+          "elapsed_min": 179.3,
           "ext_sp": -0.03,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.06,
@@ -757,8 +757,8 @@
         },
         "60": {
           "elapsed_min": 59.6,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": 0.04,
+          "ext_sp_per_hour": 0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -790,8 +790,8 @@
       "home_abbr": "DEN",
       "away_abbr": "MIN",
       "single_allowed_markets": [],
-      "sf_home_sp": 1.29,
-      "sf_away_sp": 2.48,
+      "sf_home_sp": 1.25,
+      "sf_away_sp": 2.64,
       "sfc_sp_map": {
         "客胜1-5": 5.6,
         "客胜6-10": 6.0,
@@ -816,9 +816,9 @@
       "jclq_spread": -6.5,
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
-      "jclq_total": 228.5,
-      "dxf_over_sp": 1.74,
-      "dxf_under_sp": 1.66,
+      "jclq_total": 227.5,
+      "dxf_over_sp": 1.7,
+      "dxf_under_sp": 1.7,
       "ext_fair_spread": -5.07,
       "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
@@ -831,7 +831,7 @@
       "ext_books_detail": "DK:-5.5/FD:-5.5/BR:-5.5/MGM:-5.5",
       "ext_open_spread": -5.5,
       "ext_spread_move": 0.43,
-      "short_spread_vel": 0.04,
+      "short_spread_vel": 0.02,
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -5.7,
       "intraday_max_ext_sp": -4.54,
@@ -847,7 +847,7 @@
       "blind_margin": 3.89,
       "blind_total": 228.72,
       "best_unslashed_rfsf_edge": 1.43,
-      "best_unslashed_dxf_edge": 1.06,
+      "best_unslashed_dxf_edge": 2.06,
       "injury_summary": "客Δ-1.1(Bones Hyland(Out, 季均12.9分/L8均12分钟, 净损-0.7分),Jaylen Clark(Out, 季均4.2分/L8均9分钟, 净损-0.1分),Jonathan Kuminga(主力GTD盲窗, 若休-1.1分)) / 主Δ-0.2(Rui Hachimura(Out, 季均14.7分/L8均11分钟, 净损-0.2分),DeMar DeRozan(Out, 季均9.8分/L8均12分钟, 净损-0.1分))",
       "injury_status": "verified",
       "away_recent_streak": -2,
