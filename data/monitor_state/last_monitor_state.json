@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-28 18:30:00 CST",
+  "scan_time_cst": "2026-12-28 18:40:00 CST",
   "last_data_refresh_et": "2026-12-28",
   "last_post_west_sync_cst": "2026-12-28",
   "jclq_source": "cpbao.com",
@@ -281,14 +281,14 @@
       "mk": "20261228-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.3,
+          "elapsed_min": 179.1,
           "ext_sp": 0.71,
           "ext_sp_per_hour": 0.24,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 59.5,
+          "elapsed_min": 59.6,
           "ext_sp": 0.05,
           "ext_sp_per_hour": 0.05,
           "ext_tot": 0.0,
@@ -296,8 +296,8 @@
         },
         "15": {
           "elapsed_min": 19.6,
-          "ext_sp": 0.05,
-          "ext_sp_per_hour": 0.15,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -365,7 +365,7 @@
       "ext_open_spread": -15.73,
       "ext_spread_move": 0.33,
       "short_spread_vel": 0.05,
-      "late_spread_steam": 0.05,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -16.5,
       "intraday_max_ext_sp": -15.4,
       "ext_fair_total": 166.25,
@@ -394,16 +394,16 @@
       "mk": "20261228-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.3,
+          "elapsed_min": 179.1,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 59.5,
-          "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.02,
+          "elapsed_min": 59.6,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -486,9 +486,9 @@
       "ext_book_std": 0.25,
       "ext_num_bets": 1777,
       "sp_home_ticket_pct": 50.0,
-      "sp_home_money_pct": 74.0,
-      "tot_over_ticket_pct": 61.0,
-      "tot_over_money_pct": 58.0,
+      "sp_home_money_pct": 72.0,
+      "tot_over_ticket_pct": 56.0,
+      "tot_over_money_pct": 55.0,
       "blind_margin": 4.59,
       "blind_total": 219.91,
       "best_unslashed_rfsf_edge": 0.04,
@@ -507,20 +507,20 @@
         "主:Kawhi Leonard": "OLD_OUT(连休29场)",
         "主:Jamison Battle": "GTD(若休-0.3分)"
       },
-      "market_diagnosis": "竞彩初-5.5→现-4.5 ｜ 外盘较初盘动+2.5 ｜ 竞彩与外盘接近，差 0.0 分 ｜ 💰聪明钱向主队(票50%/钱74%)"
+      "market_diagnosis": "竞彩初-5.5→现-4.5 ｜ 外盘较初盘动+2.5 ｜ 竞彩与外盘接近，差 0.0 分 ｜ 💰聪明钱向主队(票50%/钱72%)"
     },
     "20261228-303": {
       "mk": "20261228-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.3,
+          "elapsed_min": 179.1,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 59.5,
+          "elapsed_min": 59.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -604,10 +604,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.07,
       "ext_num_bets": 1009,
-      "sp_home_ticket_pct": 49.0,
-      "sp_home_money_pct": 41.0,
-      "tot_over_ticket_pct": 70.0,
-      "tot_over_money_pct": 72.0,
+      "sp_home_ticket_pct": 48.0,
+      "sp_home_money_pct": 38.0,
+      "tot_over_ticket_pct": 64.0,
+      "tot_over_money_pct": 69.0,
       "blind_margin": 11.31,
       "blind_total": 221.87,
       "best_unslashed_rfsf_edge": 0.69,
@@ -627,18 +627,18 @@
       "mk": "20261228-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.3,
+          "elapsed_min": 179.1,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.01,
-          "ext_tot": 0.17,
+          "ext_tot": 0.19,
           "ext_tot_per_hour": 0.06
         },
         "60": {
-          "elapsed_min": 59.5,
+          "elapsed_min": 59.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.06
+          "ext_tot": -0.25,
+          "ext_tot_per_hour": -0.25
         },
         "15": {
           "elapsed_min": 19.6,
@@ -705,7 +705,7 @@
       "ext_n_tot_books": 6,
       "ext_tot_book_std": 0.37,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.7886,
+      "ext_home_win_prob": 0.7883,
       "ext_books_detail": "DK:-9.5/FD:-9.5/BR:-9.5/MGM:-9.5",
       "ext_open_spread": -8.58,
       "ext_spread_move": -1.21,
@@ -718,10 +718,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.11,
       "ext_num_bets": 1004,
-      "sp_home_ticket_pct": 38.0,
-      "sp_home_money_pct": 36.0,
-      "tot_over_ticket_pct": 71.0,
-      "tot_over_money_pct": 67.0,
+      "sp_home_ticket_pct": 39.0,
+      "sp_home_money_pct": 34.0,
+      "tot_over_ticket_pct": 64.0,
+      "tot_over_money_pct": 69.0,
       "blind_margin": 9.85,
       "blind_total": 220.56,
       "best_unslashed_rfsf_edge": 0.29,
@@ -749,16 +749,16 @@
       "mk": "20261228-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.3,
+          "elapsed_min": 179.1,
           "ext_sp": -0.03,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.06,
           "ext_tot_per_hour": 0.02
         },
         "60": {
-          "elapsed_min": 59.5,
-          "ext_sp": 0.04,
-          "ext_sp_per_hour": 0.04,
+          "elapsed_min": 59.6,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
@@ -831,7 +831,7 @@
       "ext_books_detail": "DK:-5.5/FD:-5.5/BR:-5.5/MGM:-5.5",
       "ext_open_spread": -5.5,
       "ext_spread_move": 0.43,
-      "short_spread_vel": 0.0,
+      "short_spread_vel": 0.04,
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -5.7,
       "intraday_max_ext_sp": -4.54,
@@ -840,10 +840,10 @@
       "ext_n_books": 6,
       "ext_book_std": 0.06,
       "ext_num_bets": 615,
-      "sp_home_ticket_pct": 67.0,
-      "sp_home_money_pct": 76.0,
-      "tot_over_ticket_pct": 60.0,
-      "tot_over_money_pct": 52.0,
+      "sp_home_ticket_pct": 68.0,
+      "sp_home_money_pct": 62.0,
+      "tot_over_ticket_pct": 53.0,
+      "tot_over_money_pct": 54.0,
       "blind_margin": 3.89,
       "blind_total": 228.72,
       "best_unslashed_rfsf_edge": 1.43,
