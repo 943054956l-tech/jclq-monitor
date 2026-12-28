@@ -4237,3 +4237,6 @@
 {"ts": 1798428644.1, "time_cst": "2026-12-28 11:30:44", "code": "20261228-301", "jclq_sp": -14.5, "jclq_tot": 165.5, "ext_sp": -16.5, "ext_tot": 166.5, "ext_sp_source": "dxvs", "ext_tot_source": "dxvs", "ext_wp_source": "dxvs"}
 {"ts": 1798428644.1, "time_cst": "2026-12-28 11:30:44", "code": "20261228-302", "jclq_sp": -5.5, "jclq_tot": 222.5, "ext_sp": -6.06, "ext_tot": 223.5, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
 {"ts": 1798428644.2, "time_cst": "2026-12-28 11:30:44", "code": "20261228-303", "jclq_sp": -9.5, "jclq_tot": 224.5, "ext_sp": -10.42, "ext_tot": 223.11, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798429238.3, "time_cst": "2026-12-28 11:40:38", "code": "20261228-301", "jclq_sp": -14.5, "jclq_tot": 165.5, "ext_sp": -16.5, "ext_tot": 166.5, "ext_sp_source": "dxvs", "ext_tot_source": "dxvs", "ext_wp_source": "dxvs"}
+{"ts": 1798429238.3, "time_cst": "2026-12-28 11:40:38", "code": "20261228-302", "jclq_sp": -5.5, "jclq_tot": 222.5, "ext_sp": -6.06, "ext_tot": 223.5, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798429238.4, "time_cst": "2026-12-28 11:40:38", "code": "20261228-303", "jclq_sp": -9.5, "jclq_tot": 224.5, "ext_sp": -10.42, "ext_tot": 223.11, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
