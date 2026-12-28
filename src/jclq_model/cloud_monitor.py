@@ -924,11 +924,14 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         subject_verdict = "资料待核 | " + subject_verdict
     subject = f"【竞彩篮球盯盘·{tag}】{subject_verdict} ({curr['scan_time_cst'][:16]})"
 
-    # 常规盘中预警保持高纪律（仅 EV >= -4.5% 展示应急单）；到了黄金出票点终审若未生成多单矩阵则兜底展示 MustBet 首选！
+    # 常规盘中预警保持高纪律：早盘（距停售 >3 小时）绝不提前输出非严格应急打票条；仅晚间临盘或黄金出票点终审才兜底展示 MustBet 首选！
+    min_to_cut = curr.get("minutes_to_today_cutoff")
+    is_early_preview = isinstance(min_to_cut, (int, float)) and float(min_to_cut) > 180.0 and not is_ticket_time_email
     mb_ev = float(mb.get("ev", 0.0) or 0.0)
     show_mb_box = (
         strict["signature"] == "PASS"
         and mb["signature"] != "PASS"
+        and not is_early_preview
         and (mb_ev >= -0.045 or (is_ticket_time_email and not show_portfolio_box))
     )
 
@@ -1528,7 +1531,7 @@ def _execute_single_scan_with_models(
                 return
             euro_asia_live, comparisons = supplement(
                 [primary_rows[r["code"]] for r in active_rows], euro_asia_live, ea_targets, source_health,
-                budget=min(135 - elapsed, remaining - 8))
+                budget=min(135 - elapsed, remaining - 8), cross_check_form=True)
         except Exception as exc:
             source_health["dxvs"] = {"issues": {type(exc).__name__: 1}}
             print(f"::warning title=JCLQ DX::备用源暂不可用 {type(exc).__name__}")

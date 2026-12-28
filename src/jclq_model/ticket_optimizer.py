@@ -131,6 +131,16 @@ class MatchMarketContext:
     home_recent_net: Optional[float] = None
     away_last_game_margin: Optional[int] = None
     home_last_game_margin: Optional[int] = None
+    # V4.6.4 非 NBA 双源（500.com + 大象比分）战绩防漏场取严上下界（我方取 min，对手取 max）
+    away_streak_min: Optional[int] = None
+    away_streak_max: Optional[int] = None
+    home_streak_min: Optional[int] = None
+    home_streak_max: Optional[int] = None
+    away_wr_min: Optional[float] = None
+    away_wr_max: Optional[float] = None
+    home_wr_min: Optional[float] = None
+    home_wr_max: Optional[float] = None
+    non_nba_form_conflicts: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -481,7 +491,11 @@ def _classify_edge_and_vetoes_spread(
         if side == "home"
         else (ctx.away_b2b or "客" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
     )
-    my_streak = ctx.home_recent_streak if side == "home" else ctx.away_recent_streak
+    my_streak = (
+        (ctx.home_streak_min if ctx.home_streak_min is not None else ctx.home_recent_streak)
+        if side == "home"
+        else (ctx.away_streak_min if ctx.away_streak_min is not None else ctx.away_recent_streak)
+    )
     my_giving_pts = (ctx.spread_home is not None) and ((ctx.spread_home < -1.0 and side == "home") or (ctx.spread_home > 1.0 and side == "away"))
     if ctx.league != "NBA" and my_is_b2b and my_giving_pts and my_streak <= -2 and fav_ext < 3.5:
         vetoes.append(f"非NBA跨赛背靠背连败让分暗雷（我方B2B且近期{abs(my_streak)}连败仍让分，爆冷高危）")
@@ -1373,10 +1387,26 @@ def build_buy_trigger_watchlist(
             if true_wp < 0.62:
                 continue
 
-            my_st = c_anc.home_recent_streak if side == "home" else c_anc.away_recent_streak
-            opp_st = c_anc.away_recent_streak if side == "home" else c_anc.home_recent_streak
-            my_wr = c_anc.home_l10_win_rate if side == "home" else c_anc.away_l10_win_rate
-            opp_wr = c_anc.away_l10_win_rate if side == "home" else c_anc.home_l10_win_rate
+            my_st = (
+                (c_anc.home_streak_min if c_anc.home_streak_min is not None else c_anc.home_recent_streak)
+                if side == "home"
+                else (c_anc.away_streak_min if c_anc.away_streak_min is not None else c_anc.away_recent_streak)
+            )
+            opp_st = (
+                (c_anc.away_streak_max if c_anc.away_streak_max is not None else c_anc.away_recent_streak)
+                if side == "home"
+                else (c_anc.home_streak_max if c_anc.home_streak_max is not None else c_anc.home_recent_streak)
+            )
+            my_wr = (
+                (c_anc.home_wr_min if c_anc.home_wr_min is not None else c_anc.home_l10_win_rate)
+                if side == "home"
+                else (c_anc.away_wr_min if c_anc.away_wr_min is not None else c_anc.away_l10_win_rate)
+            )
+            opp_wr = (
+                (c_anc.away_wr_max if c_anc.away_wr_max is not None else c_anc.away_l10_win_rate)
+                if side == "home"
+                else (c_anc.home_wr_max if c_anc.home_wr_max is not None else c_anc.home_l10_win_rate)
+            )
             if my_st <= -2 or opp_st >= 3:
                 continue  # 严禁选连败球队，且严禁顶着对手3+连胜硬上
             if c_anc.league != "NBA":
@@ -1384,6 +1414,8 @@ def build_buy_trigger_watchlist(
                     continue
                 if not (opp_st <= -2 or (opp_wr is not None and opp_wr <= 0.45) or true_wp >= 0.72):
                     continue
+                if side == "away" and opp_st >= 2 and my_st < 3 and true_wp < 0.78:
+                    continue  # 严禁客场低赔蚊子肉顶着主场2+连胜对手硬上（如穆尔西亚@奥布拉多）
             else:
                 fav_blind_m = ((c_anc.mu_margin_blind or 0.0) if side == "home" else -(c_anc.mu_margin_blind or 0.0))
                 req_fav_blind = (
@@ -2014,21 +2046,31 @@ def summarize_top_unique_pick(opt_res: Dict[str, object]) -> dict:
     }
 
 
-def _extract_team_window_stats(ctx: MatchMarketContext, is_home_side: bool) -> dict:
-    """优先直接读取强类型原始数值字段（仅在离线手写 fixture 未填强类型字段时才对 fund_summary 兜底解析）。"""
+def _extract_team_window_stats(ctx: MatchMarketContext, is_home_side: bool, as_opponent: bool = False) -> dict:
+    """优先直接读取强类型原始数值字段（双源不一致时：我方取 min 保守下界，对手取 max 保守上界）。"""
     swr = ctx.home_season_win_rate if is_home_side else ctx.away_season_win_rate
+    if as_opponent:
+        bound_wr = ctx.home_wr_max if is_home_side else ctx.away_wr_max
+        bound_st = ctx.home_streak_max if is_home_side else ctx.away_streak_max
+    else:
+        bound_wr = ctx.home_wr_min if is_home_side else ctx.away_wr_min
+        bound_st = ctx.home_streak_min if is_home_side else ctx.away_streak_min
     l_wr = (
-        ctx.home_recent_win_rate
-        if (is_home_side and ctx.home_recent_win_rate is not None)
+        bound_wr
+        if bound_wr is not None
         else (
-            ctx.away_recent_win_rate
-            if (not is_home_side and ctx.away_recent_win_rate is not None)
-            else (ctx.home_l10_win_rate if is_home_side else ctx.away_l10_win_rate)
+            ctx.home_recent_win_rate
+            if (is_home_side and ctx.home_recent_win_rate is not None)
+            else (
+                ctx.away_recent_win_rate
+                if (not is_home_side and ctx.away_recent_win_rate is not None)
+                else (ctx.home_l10_win_rate if is_home_side else ctx.away_l10_win_rate)
+            )
         )
     )
     l_net: Optional[float] = ctx.home_recent_net if is_home_side else ctx.away_recent_net
     last_margin: Optional[int] = ctx.home_last_game_margin if is_home_side else ctx.away_last_game_margin
-    streak = ctx.home_recent_streak if is_home_side else ctx.away_recent_streak
+    streak = bound_st if bound_st is not None else (ctx.home_recent_streak if is_home_side else ctx.away_recent_streak)
     b2b = (
         (ctx.home_b2b or "主" in ctx.b2b_tag or "双B2B" in ctx.b2b_tag)
         if is_home_side
@@ -2080,8 +2122,8 @@ def audit_leg_fundamentals_fact_checked(
     返回 `{"passed": bool, "veto_reason": str, "pros": List[str], "risks": List[str], "audit_line": str}`。
     """
     is_home_side = lg.pick_code in ("RFSF_HOME", "SF_HOME")
-    my = _extract_team_window_stats(ctx, is_home_side)
-    opp = _extract_team_window_stats(ctx, not is_home_side)
+    my = _extract_team_window_stats(ctx, is_home_side, as_opponent=False)
+    opp = _extract_team_window_stats(ctx, not is_home_side, as_opponent=True)
     my_gtd = ctx.home_gtd_exposure_pts if is_home_side else ctx.away_gtd_exposure_pts
     opp_fresh_loss = ctx.away_fresh_injury_loss_pts if is_home_side else ctx.home_fresh_injury_loss_pts
     my_fresh_loss = ctx.home_fresh_injury_loss_pts if is_home_side else ctx.away_fresh_injury_loss_pts
@@ -2129,6 +2171,22 @@ def audit_leg_fundamentals_fact_checked(
                 "risks": [],
                 "audit_line": "",
             }
+        # 红牌 4（V4.6.4）：非 NBA 低赔独赢蚊子肉伪稳胆红牌（防止单源漏场伪连胜或客场冷态低赔去顶主场连胜队，如穆尔天主@奥布拉多 1.33）
+        if ctx.league != "NBA" and lg.market == "SF" and lg.sp < 1.55:
+            my_wr_v = my["recent_wr"]
+            if (my["streak"] <= 0 and (my_wr_v is None or my_wr_v < 0.65)) or (
+                not is_home_side and opp["streak"] >= 2 and my["streak"] < 3 and lg.model_prob < 0.78
+            ):
+                return {
+                    "passed": False,
+                    "veto_reason": (
+                        f"非NBA低赔伪稳胆红牌：我方双源取严连胜下界={my['streak']:+d}(胜率{((my_wr_v or 0.0)*100):.0f}%) "
+                        f"vs 对手连胜上界={opp['streak']:+d}，严禁博低赔独赢防爆冷"
+                    ),
+                    "pros": [],
+                    "risks": [],
+                    "audit_line": "",
+                }
 
     # ---------- 正反双向事实卡片（100% 原始库数值，绝不报喜不报忧） ----------
     pros: List[str] = []
@@ -2167,6 +2225,8 @@ def audit_leg_fundamentals_fact_checked(
             pros.append(f"盲测同向支持({lg.blind_edge_pts:+.1f}分)")
         elif lg.blind_edge_pts <= -0.8:
             risks.append(f"盲测偏保守({lg.blind_edge_pts:+.1f}分，主要靠外盘共识驱动)")
+    if ctx.non_nba_form_conflicts:
+        risks.append("双源战绩漏场差异已按从严下界核定")
 
     pro_s = "、".join(pros[:3]) if pros else "外盘多庄公允共识同向支撑"
     risk_s = "、".join(risks[:2]) if risks else "无显著逆风红牌"

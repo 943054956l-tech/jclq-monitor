@@ -80,6 +80,41 @@ class Backup(TestCase):
         self.assertFalse(row["single_allowed_markets"])
         self.assertEqual(row["official_status"], "unknown")
 
+    def test_cross_check_form_merges_500_and_dxvs_conservatively(self):
+        dx._FORM_CACHE.clear()
+        f500 = {
+            "away": {"n_games": 10, "wins": 6, "win_rate": 0.60, "streak": 3, "days_rest": 7,
+                     "is_b2b": False, "is_cross_b2b": False, "last_comp": "西篮甲", "last_date": "2026-12-20",
+                     "l5_ppg": 85.0, "l5_opp_ppg": 80.0, "l10_opp_ppg": 81.0, "l5_total_med": 166.0,
+                     "net_l10": 4.0, "net_l5": 5.0, "summary": "近10场6-4(3连胜)"},
+            "home": {"n_games": 10, "wins": 4, "win_rate": 0.40, "streak": -2, "days_rest": 6,
+                     "is_b2b": False, "is_cross_b2b": False, "last_comp": "西篮甲", "last_date": "2026-12-21",
+                     "l5_ppg": 79.0, "l5_opp_ppg": 83.0, "l10_opp_ppg": 84.0, "l5_total_med": 162.0,
+                     "net_l10": -3.0, "net_l5": -4.0, "summary": "近10场4-6(2连败)"},
+            "b2b_tag": "", "fund_summary": "500单源", "mu_margin_blind": -2.1, "mu_total_blind": 163.5,
+        }
+        fdx = {
+            "away": {"n_games": 10, "wins": 5, "win_rate": 0.50, "streak": -1, "days_rest": 1,
+                     "is_b2b": True, "is_cross_b2b": True, "last_comp": "欧冠篮", "last_date": "2026-12-26",
+                     "l5_ppg": 82.0, "l5_opp_ppg": 84.0, "l10_opp_ppg": 83.0, "l5_total_med": 166.0,
+                     "net_l10": 1.0, "net_l5": -2.0, "summary": "近10场5-5(上场负,跨赛B2B)"},
+            "home": {"n_games": 10, "wins": 5, "win_rate": 0.50, "streak": 2, "days_rest": 6,
+                     "is_b2b": False, "is_cross_b2b": False, "last_comp": "西篮甲", "last_date": "2026-12-21",
+                     "l5_ppg": 81.0, "l5_opp_ppg": 79.0, "l10_opp_ppg": 82.0, "l5_total_med": 161.0,
+                     "net_l10": 0.5, "net_l5": 2.0, "summary": "近10场5-5(2连胜)"},
+            "b2b_tag": "客跨赛B2B", "fund_summary": "dx源", "mu_margin_blind": 5.5, "mu_total_blind": 163.0,
+        }
+        primary = {ROW["code"]: dict(fair_sp_now=-7, fair_tot_now=171, ext_h_wp=.75, fundamentals=f500)}
+        with patch.object(dx, "read_page"), patch.object(dx, "index_page", return_value={ROW["code"]: GAME}), \
+                patch.object(dx.time, "sleep"), patch.object(dx, "parse_detail", return_value=dict(
+                    fundamentals=fdx, form_source="dxvs")):
+            out, _ = dx.supplement([ROW], primary, {ROW["code"]}, {}, cross_check_form=True)
+        merged = out[ROW["code"]]
+        self.assertEqual(merged["form_source"], "500+dxvs")
+        self.assertEqual(merged["fundamentals"]["away"]["streak_min"], -1)
+        self.assertTrue(merged["fundamentals"]["away"]["is_b2b"])
+        self.assertEqual(merged["fundamentals"]["home"]["streak_max"], 2)
+
     def test_throttle_stops_and_preserves_primary(self):
         s = Mock()
         s.get.return_value.status_code = 429

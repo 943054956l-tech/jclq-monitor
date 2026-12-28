@@ -25,6 +25,7 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
+from jclq_model.dx_feed import supplement as dx_supplement
 from jclq_model.features import build_point_in_time_features, build_single_live_feature_row
 from jclq_model.fetch_data import _american_to_decimal, _parse_float, _parse_us_odds, run_fetch
 from jclq_model.data_audit import run_audit
@@ -842,8 +843,16 @@ def run_live_scan(
             if not mb_hit or (mb_hit.get("fair_sp_now") is None and mb_hit.get("fair_tot_now") is None):
                 ea_targets.add(r["code"])
     euro_asia_live = fetch_500_euro_asian_consensus(ea_targets, fetch_fundamentals_meta=ea_fund_meta) if ea_targets else {}
+    if ea_targets and any(r["league"] != "NBA" for r in jclq_rows):
+        try:
+            dx_health: Dict[str, dict] = {}
+            euro_asia_live, _ = dx_supplement(
+                jclq_rows, euro_asia_live, ea_targets, dx_health, budget=90, cross_check_form=True
+            )
+        except Exception as exc:
+            print(f"[live_predict] 大象比分双源交叉补全跳过: {type(exc).__name__}")
     if euro_asia_live:
-        print(f"[live_predict] 欧亚多庄实盘与非NBA排雷覆盖：{len(euro_asia_live)} 场")
+        print(f"[live_predict] 欧亚多庄实盘与非NBA双源交叉排雷覆盖：{len(euro_asia_live)} 场")
 
     print("[live_predict] 同步当季球员级 Box Score 缓存与 ESPN 官方实时伤停名单...")
     box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)

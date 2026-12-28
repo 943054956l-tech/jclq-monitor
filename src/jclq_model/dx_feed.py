@@ -14,6 +14,7 @@ import requests
 
 from jclq_model.dx_form import parse_form
 from jclq_model.dx_domestic import compare_markets
+from jclq_model.market_monitor import merge_non_nba_fundamentals_conservative
 from jclq_model.odds_math import devig_two_way, odds_to_fair_spread_home, odds_to_fair_total
 from jclq_model.official import CST
 
@@ -181,8 +182,8 @@ def read_page(session, path, stop):
     return BeautifulSoup(response.content.decode("utf-8-sig"), "html.parser")
 
 
-def supplement(rows, primary, targets, health, *, budget=125):
-    """只请求缺少的市场。不从第三方自动补开停售场次，不缓存盘口。"""
+def supplement(rows, primary, targets, health, *, budget=125, cross_check_form=False):
+    """只请求缺少的市场（开启 cross_check_form 时对非 NBA 战绩执行 500+大象双源交叉防漏场取严）。"""
     result = {code: dict(item) for code, item in primary.items()}
     report = health["dxvs"] = dict(index=0, quoted=0, conflicts=0, single_agree=0, single_disagree=0,
                                    handicap=0, goals=0, europe=0, analysis=0)
@@ -220,8 +221,22 @@ def supplement(rows, primary, targets, health, *, budget=125):
             record(exc)
         if code not in targets:
             continue
-        needed = [tab for tab, field in MARKETS.items() if result.get(code, {}).get(field) is None
-                  and (tab != "analysis" or row["league"] != "NBA")]
+        cur_item = result.get(code, {})
+        needed = [
+            tab
+            for tab, field in MARKETS.items()
+            if (
+                (
+                    tab == "analysis"
+                    and row["league"] != "NBA"
+                    and (
+                        cur_item.get(field) is None
+                        or (cross_check_form and cur_item.get("form_source") not in ("dxvs", "500+dxvs"))
+                    )
+                )
+                or (tab != "analysis" and cur_item.get(field) is None)
+            )
+        ]
         if needed:
             plans.append((code, game, row, needed))
 
@@ -257,7 +272,13 @@ def supplement(rows, primary, targets, health, *, budget=125):
                     if tab == "analysis":
                         _FORM_CACHE[key] = (start, update)
                 existing = result.setdefault(code, {})
-                existing.update(update)
+                if tab == "analysis" and existing.get("fundamentals") and existing.get("form_source") != "dxvs":
+                    existing["fundamentals"] = merge_non_nba_fundamentals_conservative(
+                        existing.get("fundamentals"), update.get("fundamentals")
+                    )
+                    existing["form_source"] = "500+dxvs"
+                else:
+                    existing.update(update)
                 if tab != "analysis":
                     mixed = any(existing.get(k) is not None and existing.get(s) != "dxvs"
                                 for k, s in (("fair_sp_now", "sp_source"), ("fair_tot_now", "tot_source"),

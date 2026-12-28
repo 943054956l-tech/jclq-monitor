@@ -872,6 +872,82 @@ def _combine_team_form(away_f: Optional[dict], home_f: Optional[dict]) -> Option
     }
 
 
+def merge_non_nba_fundamentals_conservative(
+    fnd_a: Optional[dict],
+    fnd_b: Optional[dict],
+) -> Optional[dict]:
+    """双源（500.com vs 大象比分）非 NBA 战绩交叉防漏场取严合并器（V4.6.4）。
+
+    核心防线：
+    1. 单源可能漏收录欧战/杯赛或最近一场完赛（如 500 漏记穆尔西亚跨周失利误报 3 连胜，而大象完整收录为 5-5 上场负）；
+    2. 基线分差（net_l10/net_l5/last_date）优先采信最近完赛日期更新（last_date 较晚）或场次更全的一侧；
+    3. 连胜与胜率输出严格上下界：当该队作为【我方推荐方向】时一律取 `streak_min` / `win_rate_min`（从严下界），
+       当该队作为【对手】时一律取 `streak_max` / `win_rate_max`（从严上界）；
+    4. 背靠背排雷取并集：任一源检测到 0-1 天内刚打过比赛（含跨赛 B2B），立即标记 `is_b2b = True`。
+    """
+    valid_a = isinstance(fnd_a, dict) and isinstance(fnd_a.get("away"), dict) and isinstance(fnd_a.get("home"), dict)
+    valid_b = isinstance(fnd_b, dict) and isinstance(fnd_b.get("away"), dict) and isinstance(fnd_b.get("home"), dict)
+    if not valid_a and not valid_b:
+        return fnd_b if isinstance(fnd_b, dict) else fnd_a
+    if valid_a and not valid_b:
+        return dict(fnd_a)  # type: ignore[arg-type]
+    if valid_b and not valid_a:
+        return dict(fnd_b)  # type: ignore[arg-type]
+
+    assert fnd_a is not None and fnd_b is not None
+    merged_teams: Dict[str, dict] = {}
+    conflicts: List[str] = []
+
+    for side, side_cn in (("away", "客"), ("home", "主")):
+        ta = dict(fnd_a[side])
+        tb = dict(fnd_b[side])
+        key_a = (str(ta.get("last_date") or ""), int(ta.get("n_games") or 0))
+        key_b = (str(tb.get("last_date") or ""), int(tb.get("n_games") or 0))
+        if key_b > key_a:
+            base_t = dict(tb)
+        elif key_a > key_b:
+            base_t = dict(ta)
+        else:
+            base_t = dict(tb)
+            for num_k in ("l5_ppg", "l5_opp_ppg", "l10_opp_ppg", "l5_total_med", "net_l10", "net_l5"):
+                if isinstance(ta.get(num_k), (int, float)) and isinstance(tb.get(num_k), (int, float)):
+                    base_t[num_k] = round(0.5 * (float(ta[num_k]) + float(tb[num_k])), 1)
+
+        st_a, st_b = int(ta.get("streak", 0)), int(tb.get("streak", 0))
+        wr_a, wr_b = float(ta.get("win_rate", 0.5)), float(tb.get("win_rate", 0.5))
+        rest_a, rest_b = int(ta.get("days_rest", 99)), int(tb.get("days_rest", 99))
+        b2b_a, b2b_b = bool(ta.get("is_b2b", False)), bool(tb.get("is_b2b", False))
+
+        base_t["streak_min"] = min(st_a, st_b)
+        base_t["streak_max"] = max(st_a, st_b)
+        base_t["win_rate_min"] = round(min(wr_a, wr_b), 3)
+        base_t["win_rate_max"] = round(max(wr_a, wr_b), 3)
+        base_t["days_rest"] = min(rest_a, rest_b)
+        base_t["is_b2b"] = bool(b2b_a or b2b_b)
+        base_t["is_cross_b2b"] = bool(ta.get("is_cross_b2b", False) or tb.get("is_cross_b2b", False))
+        if b2b_b and not b2b_a and tb.get("last_comp"):
+            base_t["last_comp"] = tb["last_comp"]
+        elif b2b_a and not b2b_b and ta.get("last_comp"):
+            base_t["last_comp"] = ta["last_comp"]
+
+        if st_a != st_b or abs(wr_a - wr_b) >= 0.10 or b2b_a != b2b_b:
+            conflicts.append(
+                f"{side_cn}近况双源差异(500:{st_a:+d}/{wr_a:.0%} vs 大象:{st_b:+d}/{wr_b:.0%}→取严[{min(st_a, st_b):+d}..{max(st_a, st_b):+d}])"
+            )
+        merged_teams[side] = base_t
+
+    combined = _combine_team_form(merged_teams["away"], merged_teams["home"])
+    if not combined:
+        return dict(fnd_b)
+    combined["dual_source_verified"] = True
+    combined["form_conflicts"] = conflicts
+    if conflicts:
+        combined["fund_summary"] = f"{combined['fund_summary']} 【{'；'.join(conflicts)}】"
+    else:
+        combined["fund_summary"] = f"{combined['fund_summary']}（500+大象双源一致）"
+    return combined
+
+
 def _html_500(response):
     """避免把过期缓存、拦截页或不可读内容当成新报价。"""
     if response.status_code != 200:
@@ -1178,8 +1254,17 @@ def enrich_context_with_euro_asia(
     ctx.home_recent_streak = int(hf.get("streak", 0))
     ctx.away_l10_win_rate = float(af.get("win_rate", 0.5))
     ctx.home_l10_win_rate = float(hf.get("win_rate", 0.5))
-    ctx.away_recent_win_rate = float(af.get("win_rate", 0.5))
-    ctx.home_recent_win_rate = float(hf.get("win_rate", 0.5))
+    ctx.away_streak_min = int(af.get("streak_min", ctx.away_recent_streak))
+    ctx.away_streak_max = int(af.get("streak_max", ctx.away_recent_streak))
+    ctx.home_streak_min = int(hf.get("streak_min", ctx.home_recent_streak))
+    ctx.home_streak_max = int(hf.get("streak_max", ctx.home_recent_streak))
+    ctx.away_wr_min = float(af.get("win_rate_min", ctx.away_l10_win_rate))
+    ctx.away_wr_max = float(af.get("win_rate_max", ctx.away_l10_win_rate))
+    ctx.home_wr_min = float(hf.get("win_rate_min", ctx.home_l10_win_rate))
+    ctx.home_wr_max = float(hf.get("win_rate_max", ctx.home_l10_win_rate))
+    ctx.non_nba_form_conflicts = list(fnd.get("form_conflicts") or [])
+    ctx.away_recent_win_rate = float(af.get("win_rate_min", af.get("win_rate", 0.5)))
+    ctx.home_recent_win_rate = float(hf.get("win_rate_min", hf.get("win_rate", 0.5)))
     ctx.away_recent_net = float(af.get("net_l10", 0.0))
     ctx.home_recent_net = float(hf.get("net_l10", 0.0))
     ctx.fund_summary = str(fnd.get("fund_summary") or "")
@@ -1225,6 +1310,8 @@ def enrich_context_with_euro_asia(
             notes.append(f"主{ctx.home_recent_streak}连胜")
         elif ctx.away_recent_streak >= 3:
             notes.append(f"客{ctx.away_recent_streak}连胜")
+    if ctx.non_nba_form_conflicts:
+        notes.append("⚠️" + " / ".join(ctx.non_nba_form_conflicts))
     ctx.injury_summary = " / ".join(notes) if notes else "赛程正常"
 
     if ctx.ext_fair_spread_home is not None or ctx.ext_fair_total is not None:

@@ -1059,7 +1059,110 @@ def run_v32_tests() -> None:
     assert "欧亚小联赛单" in html_2120 and "周日314" in html_2120 and "皇马" in html_2120
     assert "欧亚小联赛单" in txt_2120 and "奖金防呆核对" in html_2120
 
-    print("V4.6 ALL UPGRADE & DUAL-TRACK + DISJOINT MULTI-2X1 + WEEKEND 21:20 TICKET EMAIL UNIT TESTS: PASS!")
+    # V4.6.4 新增回归：非 NBA 双源（500.com vs 大象比分）战绩交叉取严防漏场 & 伪连胜低赔稳胆拦截 & 午盘(>3h)禁发非严格打票条
+    from jclq_model.market_monitor import enrich_context_with_euro_asia, merge_non_nba_fundamentals_conservative
+
+    fnd_500_mur = {
+        "away": {
+            "n_games": 10, "wins": 6, "win_rate": 0.60, "streak": 3, "days_rest": 7,
+            "is_b2b": False, "is_cross_b2b": False, "last_comp": "西篮甲", "last_date": "2026-12-20",
+            "l5_ppg": 88.0, "l5_opp_ppg": 81.0, "l10_opp_ppg": 82.0, "l5_total_med": 170.0,
+            "net_l10": 5.4, "net_l5": 7.0, "summary": "近10场6-4(3连胜,Net+5.4,休7天)",
+        },
+        "home": {
+            "n_games": 10, "wins": 4, "win_rate": 0.40, "streak": 1, "days_rest": 8,
+            "is_b2b": False, "is_cross_b2b": False, "last_comp": "西篮甲", "last_date": "2026-12-19",
+            "l5_ppg": 80.0, "l5_opp_ppg": 84.0, "l10_opp_ppg": 85.0, "l5_total_med": 164.0,
+            "net_l10": -3.2, "net_l5": -2.0, "summary": "近10场4-6(上场胜,Net-3.2,休8天)",
+        },
+        "b2b_tag": "",
+        "fund_summary": "近10场6-4(3连胜) @ 近10场4-6(上场胜)",
+        "mu_margin_blind": -3.4,
+        "mu_total_blind": 166.5,
+    }
+    fnd_dx_mur = {
+        "away": {
+            "n_games": 10, "wins": 5, "win_rate": 0.50, "streak": -1, "days_rest": 4,
+            "is_b2b": False, "is_cross_b2b": False, "last_comp": "篮冠联", "last_date": "2026-12-23",
+            "l5_ppg": 83.0, "l5_opp_ppg": 84.0, "l10_opp_ppg": 83.5, "l5_total_med": 168.0,
+            "net_l10": 1.2, "net_l5": -1.0, "summary": "近10场5-5(上场负,Net+1.2,休4天)",
+        },
+        "home": {
+            "n_games": 10, "wins": 5, "win_rate": 0.50, "streak": 2, "days_rest": 8,
+            "is_b2b": False, "is_cross_b2b": False, "last_comp": "西篮甲", "last_date": "2026-12-19",
+            "l5_ppg": 82.0, "l5_opp_ppg": 80.0, "l10_opp_ppg": 83.0, "l5_total_med": 163.0,
+            "net_l10": -0.5, "net_l5": 2.0, "summary": "近10场5-5(2连胜,Net-0.5,休8天)",
+        },
+        "b2b_tag": "",
+        "fund_summary": "近10场5-5(上场负) @ 近10场5-5(2连胜)",
+        "mu_margin_blind": 2.75,
+        "mu_total_blind": 164.5,
+    }
+    merged_mur = merge_non_nba_fundamentals_conservative(fnd_500_mur, fnd_dx_mur)
+    assert merged_mur is not None and merged_mur["dual_source_verified"] is True
+    assert merged_mur["away"]["streak_min"] == -1 and merged_mur["away"]["streak_max"] == 3
+    assert merged_mur["away"]["win_rate_min"] == 0.50 and merged_mur["home"]["streak_max"] == 2
+    assert len(merged_mur["form_conflicts"]) == 2 and "双源差异" in merged_mur["fund_summary"]
+
+    g_mur_dual = MatchMarketContext(
+        code="周日312", league="ACB", away_team="穆尔天主", home_team="奥布拉多",
+        tip_cst="12-28 02:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=1.33, sf_home_sp=2.34, spread_home=4.5, rfsf_away_sp=1.70, rfsf_home_sp=1.70,
+        single_allowed_markets={"SFC"},
+    )
+    enrich_context_with_euro_asia(
+        g_mur_dual,
+        "20261227-312",
+        {
+            "provider": "500 + 大象比分",
+            "fair_sp_now": 5.42,
+            "open_sp": 5.00,
+            "sp_move": 0.42,
+            "n_sp_books": 8,
+            "sp_book_std": 0.25,
+            "ext_h_wp": 0.32,
+            "n_wp_books": 8,
+            "fundamentals": merged_mur,
+        },
+        {"team_ppg_baseline": 83.0, "margin_std_prior": 11.5, "total_std_prior": 15.0},
+    )
+    g_malaga_true = MatchMarketContext(
+        code="周日307", league="ACB", away_team="马拉加", home_team="拉科",
+        tip_cst="12-28 00:00", cutoff_cst="12-27 22:36",
+        sf_away_sp=1.17, sf_home_sp=3.45, spread_home=6.5, rfsf_away_sp=1.75, rfsf_home_sp=1.65,
+        ext_source="500 + 大象比分", ext_fair_spread_home=7.10, ext_spread_move=0.50, ext_home_win_prob=0.22,
+        ext_n_books=8, ext_book_std=0.20,
+        mu_margin_blind=-9.8, mu_margin_cal=-7.5, sigma_margin=11.5,
+        away_l10_win_rate=0.70, home_l10_win_rate=0.20, away_recent_streak=3, home_recent_streak=-4,
+        away_streak_min=3, away_streak_max=3, home_streak_min=-4, home_streak_max=-4,
+        away_wr_min=0.60, away_wr_max=0.70, home_wr_min=0.20, home_wr_max=0.20,
+        fund_summary="近10场7-3(3连胜,休4天) @ 近10场2-8(4连败,休5天)（500+大象双源一致）",
+        single_allowed_markets={"SFC"}, data_verified=True,
+    )
+    wl_dual = build_buy_trigger_watchlist([g_rma, g_mur_dual, g_malaga_true], min_odds=1.70, exclude_dxf=True)
+    anc_codes = [a["code"] for a in wl_dual["safe_ml_anchors"]]
+    assert "周日312" not in anc_codes and "周日307" in anc_codes, (
+        f"双源取严后伪3连胜穆尔西亚(实为上场负 vs 主队2连胜)必须被剔除出稳胆池，真3连胜马拉加保留: {anc_codes}"
+    )
+    pf_dual = build_disjoint_parlay_portfolio([g_rma, g_mur_dual, g_malaga_true], min_odds=1.70, max_tickets=2, exclude_dxf=True)
+    assert all(not (lg["code"] == "周日312" and lg["market"] == "SF") for tk in pf_dual for lg in tk["legs"]), (
+        f"双源取严后穆尔西亚1.33低赔伪稳胆严禁混入出票矩阵: {pf_dual}"
+    )
+
+    # 验证早盘(>180分钟)非终审通知不展示应急 MustBet 打票口令框
+    noon_state = copy.deepcopy(sun_2120_prev)
+    noon_state["scan_time_cst"] = "2026-12-27 12:45:00 CST"
+    noon_state["minutes_to_today_cutoff"] = 591.0
+    noon_state["strict"] = {"signature": "PASS", "summary": "早盘空仓观察"}
+    noon_state["must_bet"] = {
+        "signature": "PARLAY:312|314", "mode": "PARLAY_2X1", "tier": "C", "stake_units": 0.25,
+        "effective_odds": 2.26, "ev": -0.02, "summary": "早盘观察", "punch_guide": "🧾 早盘不应出现的打票条",
+        "clv_redline": "", "legs": [],
+    }
+    _, noon_txt, _ = _build_email_html(noon_state, ["早盘扫描"], "准买点升温")
+    assert "🧾 早盘不应出现的打票条" not in noon_txt
+
+    print("V4.6.4 ALL UPGRADE & DUAL-SOURCE NON-NBA CONSERVATIVE FORM + EARLY-PREVIEW GUARD UNIT TESTS: PASS!")
 
 
 if __name__ == "__main__":
