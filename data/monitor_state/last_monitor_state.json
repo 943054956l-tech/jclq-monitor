@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-28 21:36:00 CST",
+  "scan_time_cst": "2026-12-28 21:40:00 CST",
   "last_data_refresh_et": "2026-12-28",
   "last_post_west_sync_cst": "2026-12-28",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
-    "wubai": "unavailable",
-    "conflicts": 0,
+    "wubai": "ok",
+    "conflicts": 4,
     "backup_added": 0,
     "official_requests": {
       "jc": 567,
@@ -124,25 +124,25 @@
       "mk": "20261228-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 179.6,
           "ext_sp": -0.02,
           "ext_sp_per_hour": -0.01,
-          "ext_tot": 1.77,
-          "ext_tot_per_hour": 0.6
+          "ext_tot": 1.61,
+          "ext_tot_per_hour": 0.54
         },
         "60": {
-          "elapsed_min": 55.2,
+          "elapsed_min": 59.2,
           "ext_sp": 0.02,
           "ext_sp_per_hour": 0.02,
-          "ext_tot": 1.77,
-          "ext_tot_per_hour": 1.92
+          "ext_tot": 1.61,
+          "ext_tot_per_hour": 1.63
         },
         "15": {
-          "elapsed_min": 13.6,
-          "ext_sp": 0.16,
-          "ext_sp_per_hour": 0.7,
-          "ext_tot": 0.22,
-          "ext_tot_per_hour": 0.97
+          "elapsed_min": 14.4,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.06,
+          "ext_tot_per_hour": 0.25
         }
       },
       "official_id": null,
@@ -200,18 +200,18 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.67,
+      "ext_tot_book_std": 0.57,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.6606,
       "ext_books_detail": "DK:-5.5/FD:-5.5/BR:-5.5/HR:-5.5",
       "ext_open_spread": -5.5,
       "ext_spread_move": 0.41,
       "short_spread_vel": 0.0,
-      "late_spread_steam": 0.16,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -5.7,
       "intraday_max_ext_sp": -4.54,
-      "ext_fair_total": 231.33,
-      "ext_total_move": -0.44,
+      "ext_fair_total": 231.17,
+      "ext_total_move": -0.6,
       "ext_n_books": 5,
       "ext_book_std": 0.11,
       "ext_num_bets": 1060,
@@ -222,7 +222,7 @@
       "blind_margin": 3.89,
       "blind_total": 228.72,
       "best_unslashed_rfsf_edge": 0.41,
-      "best_unslashed_dxf_edge": 0.83,
+      "best_unslashed_dxf_edge": 0.67,
       "injury_summary": "客Δ-1.1(Bones Hyland(Out, 季均12.9分/L8均12分钟, 净损-0.7分),Jaylen Clark(Out, 季均4.2分/L8均9分钟, 净损-0.1分),Jonathan Kuminga(主力GTD盲窗, 若休-1.1分)) / 主Δ-0.2(Rui Hachimura(Out, 季均14.7分/L8均11分钟, 净损-0.2分),DeMar DeRozan(Out, 季均9.8分/L8均12分钟, 净损-0.1分))",
       "injury_status": "verified",
       "away_recent_streak": -2,
