@@ -1,5 +1,5 @@
 {
-  "audited_utc": "2026-12-28T04:53:29.268209+00:00",
+  "audited_utc": "2026-12-28T05:01:07.523997+00:00",
   "raw_rows": 4422,
   "clean_rows": 4421,
   "pass_rate_pct": 99.98,
@@ -84,5 +84,5 @@
       "dk_close_ml_n": 478
     }
   ],
-  "master_csv_sha256": "fcb8b38cb50182b85dd3560f08a91a3d8bc8b5e67ee0b5b58c2179569913b972"
+  "master_csv_sha256": "4bf3c129c65952c2fb9f91f2754354332dc44971fa6533d4ed7012874cde3c1b"
 }

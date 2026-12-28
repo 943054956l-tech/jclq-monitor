@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-28T04:53:28.952563+00:00",
+  "updated_utc": "2026-12-28T05:01:07.318391+00:00",
   "seasons": [
     2024,
     2025,
@@ -10,5 +10,5 @@
   "games_with_dk_close_total": 1542,
   "games_with_dk_open_total": 1542,
   "games_with_dk_close_spread": 1542,
-  "raw_csv_sha256": "d262b4266fabe5c97bc65e70e0df4ed58cb2515154b7fbff291d337e6d95e212"
+  "raw_csv_sha256": "a13f32b5a78922175fcd99cc45790740525b5dd6171464e14e18865fe8ed33b7"
 }
