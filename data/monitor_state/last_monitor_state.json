@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-28 21:07:00 CST",
+  "scan_time_cst": "2026-12-28 21:10:00 CST",
   "last_data_refresh_et": "2026-12-28",
   "last_post_west_sync_cst": "2026-12-28",
   "jclq_source": "cpbao.com",
@@ -281,18 +281,18 @@
       "mk": "20261228-301",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.6,
+          "elapsed_min": 179.6,
           "ext_sp": 0.25,
           "ext_sp_per_hour": 0.08,
           "ext_tot": -0.38,
           "ext_tot_per_hour": -0.13
         },
         "60": {
-          "elapsed_min": 56.6,
+          "elapsed_min": 59.6,
           "ext_sp": 0.15,
-          "ext_sp_per_hour": 0.16,
+          "ext_sp_per_hour": 0.15,
           "ext_tot": -0.38,
-          "ext_tot_per_hour": -0.4
+          "ext_tot_per_hour": -0.38
         },
         "15": {
           "elapsed_min": 14.6,
@@ -394,14 +394,14 @@
       "mk": "20261228-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.6,
+          "elapsed_min": 179.6,
           "ext_sp": 0.06,
           "ext_sp_per_hour": 0.02,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.6,
+          "elapsed_min": 59.6,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.08,
           "ext_tot": 0.0,
@@ -513,18 +513,18 @@
       "mk": "20261228-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.6,
+          "elapsed_min": 179.6,
           "ext_sp": -0.09,
           "ext_sp_per_hour": -0.03,
           "ext_tot": -0.31,
-          "ext_tot_per_hour": -0.11
+          "ext_tot_per_hour": -0.1
         },
         "60": {
-          "elapsed_min": 56.6,
+          "elapsed_min": 59.6,
           "ext_sp": -0.06,
           "ext_sp_per_hour": -0.06,
           "ext_tot": -0.31,
-          "ext_tot_per_hour": -0.33
+          "ext_tot_per_hour": -0.31
         },
         "15": {
           "elapsed_min": 14.6,
@@ -627,18 +627,18 @@
       "mk": "20261228-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.6,
+          "elapsed_min": 179.6,
           "ext_sp": 0.39,
           "ext_sp_per_hour": 0.13,
           "ext_tot": 0.39,
           "ext_tot_per_hour": 0.13
         },
         "60": {
-          "elapsed_min": 56.6,
+          "elapsed_min": 59.6,
           "ext_sp": 0.37,
-          "ext_sp_per_hour": 0.39,
+          "ext_sp_per_hour": 0.37,
           "ext_tot": 0.17,
-          "ext_tot_per_hour": 0.18
+          "ext_tot_per_hour": 0.17
         },
         "15": {
           "elapsed_min": 14.6,
@@ -716,7 +716,7 @@
       "ext_fair_total": 219.0,
       "ext_total_move": 0.61,
       "ext_n_books": 6,
-      "ext_book_std": 0.18,
+      "ext_book_std": 0.15,
       "ext_num_bets": 1575,
       "sp_home_ticket_pct": 43.0,
       "sp_home_money_pct": 34.0,
@@ -749,25 +749,25 @@
       "mk": "20261228-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 176.6,
+          "elapsed_min": 179.6,
           "ext_sp": -0.25,
           "ext_sp_per_hour": -0.08,
           "ext_tot": 1.58,
-          "ext_tot_per_hour": 0.54
+          "ext_tot_per_hour": 0.53
         },
         "60": {
-          "elapsed_min": 56.6,
+          "elapsed_min": 59.6,
           "ext_sp": -0.23,
-          "ext_sp_per_hour": -0.24,
+          "ext_sp_per_hour": -0.23,
           "ext_tot": 1.64,
-          "ext_tot_per_hour": 1.74
+          "ext_tot_per_hour": 1.65
         },
         "15": {
           "elapsed_min": 14.6,
           "ext_sp": -0.15,
           "ext_sp_per_hour": -0.62,
           "ext_tot": 0.72,
-          "ext_tot_per_hour": 2.95
+          "ext_tot_per_hour": 2.96
         }
       },
       "official_id": null,
@@ -881,6 +881,6 @@
     "non_nba_moneyline": 1,
     "non_nba_form": 1
   },
-  "last_final_digest_date": "2026-12-27",
+  "last_final_digest_date": "2026-12-28",
   "notified_pair": null
 }
