@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-28 11:50:00 CST",
+  "scan_time_cst": "2026-12-28 12:00:00 CST",
   "last_data_refresh_et": "2026-12-27",
   "last_post_west_sync_cst": "2026-12-27",
   "jclq_source": "cpbao.com",
@@ -101,8 +101,8 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "森林狼+4.5(客)",
         "line": -4.5,
-        "sp": 1.75,
-        "curr_vs_ext": "竞彩早盘 森林狼+4.5@1.75 vs 美盘待开",
+        "sp": 1.81,
+        "curr_vs_ext": "竞彩早盘 森林狼+4.5@1.81 vs 美盘待开",
         "current_edge_pts": null,
         "req_edge_pts": 2.0,
         "shortfall_pts": 2.0,
@@ -113,7 +113,7 @@
         "trigger_jclq": "待美盘首开定锚",
         "trigger_formula": "⏳ 【待美盘首开伏击】盲测领先 +2.9 分，下午美盘首开 森林狼+2.5(主-2.5) 及更优 即刻触发买点！",
         "catalyst_note": "盲测基本面强支撑(+2.9分)",
-        "button_guide": "`周一305` 森林狼@掘金 → 点**【左键 · 让分主负 1.75】**（即客队森林狼+4.5(客)）"
+        "button_guide": "`周一305` 森林狼@掘金 → 点**【左键 · 让分主负 1.81】**（即客队森林狼+4.5(客)）"
       },
       {
         "key": "周一304:RFSF_AWAY",
@@ -126,8 +126,8 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "勇士+6.5(客)",
         "line": -6.5,
-        "sp": 1.7,
-        "curr_vs_ext": "竞彩早盘 勇士+6.5@1.70 vs 美盘待开",
+        "sp": 1.75,
+        "curr_vs_ext": "竞彩早盘 勇士+6.5@1.75 vs 美盘待开",
         "current_edge_pts": null,
         "req_edge_pts": 2.0,
         "shortfall_pts": 2.0,
@@ -138,7 +138,7 @@
         "trigger_jclq": "待美盘首开定锚",
         "trigger_formula": "⏳ 【待美盘首开伏击】盲测领先 +2.6 分，下午美盘首开 勇士+4.5(主-4.5) 及更优 即刻触发买点！",
         "catalyst_note": "盲测基本面强支撑(+2.6分)",
-        "button_guide": "`周一304` 勇士@太阳 → 点**【左键 · 让分主负 1.70】**（即客队勇士+6.5(客)）"
+        "button_guide": "`周一304` 勇士@太阳 → 点**【左键 · 让分主负 1.75】**（即客队勇士+6.5(客)）"
       }
     ],
     "rush_pair_suggestions": [],
@@ -228,7 +228,7 @@
       "mk": "20261228-301",
       "moves_minutes": {
         "15": {
-          "elapsed_min": 19.3,
+          "elapsed_min": 19.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -291,7 +291,7 @@
       "ext_tot_source": "dxvs",
       "ext_wp_source": "dxvs",
       "ext_n_tot_books": 9,
-      "ext_tot_book_std": 0.25,
+      "ext_tot_book_std": 0.24,
       "ext_n_wp_books": 4,
       "ext_home_win_prob": 0.9194,
       "ext_books_detail": "大象比分 9 家",
@@ -327,7 +327,7 @@
       "mk": "20261228-302",
       "moves_minutes": {
         "15": {
-          "elapsed_min": 19.3,
+          "elapsed_min": 19.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -402,8 +402,8 @@
       "ext_fair_total": 223.5,
       "ext_total_move": -0.27,
       "ext_n_books": 6,
-      "ext_book_std": 0.12,
-      "ext_num_bets": 232,
+      "ext_book_std": 0.14,
+      "ext_num_bets": 252,
       "sp_home_ticket_pct": 52.0,
       "sp_home_money_pct": 50.0,
       "tot_over_ticket_pct": 58.0,
@@ -432,7 +432,7 @@
       "mk": "20261228-303",
       "moves_minutes": {
         "15": {
-          "elapsed_min": 19.3,
+          "elapsed_min": 19.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -575,8 +575,8 @@
       "open_jclq_spread": -6.5,
       "open_jclq_total": 221.5,
       "jclq_spread": -6.5,
-      "rfsf_away_sp": 1.7,
-      "rfsf_home_sp": 1.7,
+      "rfsf_away_sp": 1.75,
+      "rfsf_home_sp": 1.65,
       "jclq_total": 221.5,
       "dxf_over_sp": 1.62,
       "dxf_under_sp": 1.78,
@@ -668,8 +668,8 @@
       "open_jclq_spread": -3.5,
       "open_jclq_total": 228.5,
       "jclq_spread": -4.5,
-      "rfsf_away_sp": 1.75,
-      "rfsf_home_sp": 1.65,
+      "rfsf_away_sp": 1.81,
+      "rfsf_home_sp": 1.6,
       "jclq_total": 228.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
