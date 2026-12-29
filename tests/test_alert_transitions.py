@@ -112,6 +112,61 @@ class PairAlerts(unittest.TestCase):
             self.assertIn("-5.00%", body)
             self.assertNotIn("严格正 EV", body)
 
+    def test_dxf_buy_point_trigger_dedupe_switch_and_drop(self):
+        base = slate()
+        base["buy_watchlist"] = {"ready_single_legs": [], "plan_b_anchor_pairs": [], "rush_pair_suggestions": []}
+        self.assertEqual(diff(None, copy.deepcopy(base)), ([], ""))
+
+        curr = copy.deepcopy(base)
+        curr["dxf_reference"] = {
+            "has_pick": True,
+            "channel": "B预案(错价主腿×独赢稳胆)",
+            "signature": "301:DXF 小209.5 @1.74|302:SF(独赢不让分) 主胜 @1.02",
+            "title": "301 A@B DXF 小209.5 @1.74 × 302 C@D SF 主胜 @1.02",
+            "odds": 1.7748,
+            "prob": 0.4842,
+            "tier": "C",
+            "stake_units": 0.25,
+            "punch_guide": "`301` 小分 1.74 ＋ `302` 主胜 1.02",
+            "has_dxf": True,
+        }
+        changes, tag = diff(base, curr)
+        self.assertEqual(tag, "🎯大小分买点触发")
+        self.assertIn("小209.5", str(changes))
+
+        # 同盘口仅水位微调 0.02 不重复刷屏
+        jitter = copy.deepcopy(curr)
+        jitter["dxf_reference"].update(
+            signature="301:DXF 小209.5 @1.72|302:SF(独赢不让分) 主胜 @1.02",
+            odds=1.7544,
+        )
+        self.assertEqual(diff(curr, jitter), ([], ""))
+
+        # 盘口调线触发大小分买点切换
+        switched = copy.deepcopy(jitter)
+        switched["dxf_reference"].update(
+            signature="301:DXF 小208.5 @1.74|302:SF(独赢不让分) 主胜 @1.02",
+            title="301 A@B DXF 小208.5 @1.74 × 302 C@D SF 主胜 @1.02",
+        )
+        sw_changes, sw_tag = diff(jitter, switched)
+        self.assertEqual(sw_tag, "🎯大小分买点触发")
+        self.assertIn("大小分买点切换", str(sw_changes))
+
+        # 邮件标题与正文包含大小分买点及按键提示
+        subject, plain, rendered = _build_email_html({**switched, "matches": {}}, sw_changes, sw_tag)
+        self.assertIn("大小分买点", subject)
+        for body in (plain, rendered):
+            self.assertIn("小208.5", body)
+            self.assertIn("小分 1.74", body)
+
+        # 大小分买点失效触发提醒
+        dropped = copy.deepcopy(switched)
+        dropped["dxf_reference"] = {"has_pick": False, "signature": "PASS", "has_dxf": False}
+        dr_changes, dr_tag = diff(switched, dropped)
+        self.assertEqual(dr_tag, "⚠️大小分买点失效")
+        self.assertIn("不再达标", str(dr_changes))
+        self.assertEqual(diff(dropped, copy.deepcopy(dropped)), ([], ""))
+
 
 if __name__ == "__main__":
     unittest.main()

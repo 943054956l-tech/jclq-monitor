@@ -424,6 +424,52 @@ def _pair_note(pair):
                                          for code, _, label, _ in pair["legs"])
 
 
+def _dxf_buy_key(state: Optional[dict]) -> Optional[str]:
+    """提取含大小分轨中真正涉及 DXF 达标腿的买点去重签名（忽略同盘口水位微抖）。"""
+    if not state:
+        return None
+    dxf_ref = state.get("dxf_reference") or {}
+    if dxf_ref.get("has_pick") and dxf_ref.get("has_dxf"):
+        sig = str(dxf_ref.get("signature") or "").strip()
+        if sig and sig != "PASS":
+            parts = []
+            for seg in sig.split("|"):
+                seg_clean = re.sub(r"\s*@\d+(?:\.\d+)?$", "", seg.strip())
+                seg_clean = re.sub(r":\d+\.\d{2}$", "", seg_clean)
+                parts.append(seg_clean)
+            return f"PAIR:{dxf_ref.get('channel', '')}|{'|'.join(sorted(parts))}"
+    dxf_wl = state.get("dxf_watchlist") or {}
+    dxf_ready = [
+        r for r in (dxf_wl.get("ready_single_legs") or [])
+        if isinstance(r, dict) and r.get("market") == "DXF" and r.get("key")
+    ]
+    if dxf_ready:
+        r0 = dxf_ready[0]
+        return f"READY:{r0['key']}:{r0.get('line')}"
+    return None
+
+
+def _dxf_buy_note(state: Optional[dict]) -> str:
+    if not state:
+        return "上一轮大小分买点"
+    dxf_ref = state.get("dxf_reference") or {}
+    if dxf_ref.get("has_pick") and dxf_ref.get("has_dxf"):
+        p_str = f"，预计胜率 {dxf_ref['prob']*100:.1f}%" if dxf_ref.get("prob", 0.0) > 0 else ""
+        return f"{dxf_ref.get('channel', '大小分方案')}（{dxf_ref.get('odds', 0.0):.2f}倍{p_str}）：{dxf_ref.get('title', '')}"
+    dxf_wl = state.get("dxf_watchlist") or {}
+    dxf_ready = [
+        r for r in (dxf_wl.get("ready_single_legs") or [])
+        if isinstance(r, dict) and r.get("market") == "DXF"
+    ]
+    if dxf_ready:
+        r0 = dxf_ready[0]
+        return (
+            f"{r0.get('code')} {r0.get('matchup')} {r0.get('market')} {r0.get('pick_label')} "
+            f"@{r0.get('sp', 0.0):.2f}（外围优势 {r0.get('ext_edge_pts') or 0.0:+.1f} 分）"
+        )
+    return "上一轮大小分买点"
+
+
 def diff_monitor_states(
     prev: Optional[dict],
     curr: dict,
@@ -448,12 +494,17 @@ def diff_monitor_states(
         old_pair = prior.get("notified_pair", _visible_pair(prior))
         new_pair = _visible_pair(curr) if curr.get("n_on_sale") else None
         curr["notified_pair"] = new_pair
+        old_dxf = prior.get("notified_dxf_key")
+        new_dxf = _dxf_buy_key(curr) if curr.get("n_on_sale") else None
+        curr["notified_dxf_key"] = new_dxf
+        curr["notified_dxf_note"] = _dxf_buy_note(curr) if new_dxf else ""
     if curr.get("n_on_sale", 0) == 0:
         if buy_only and same_day and prior.get("n_on_sale") and (
-            old_pair or (prior.get("strict") or {}).get("signature", "PASS") != "PASS"
+            old_pair or old_dxf or (prior.get("strict") or {}).get("signature", "PASS") != "PASS"
             or (prior.get("buy_watchlist") or {}).get("ready_single_legs")
         ):
-            previous = _pair_note(old_pair) if old_pair else "上一轮方案"
+            old_dxf_txt = prior.get("notified_dxf_note") or _dxf_buy_note(prior)
+            previous = _pair_note(old_pair) if old_pair else (f"大小分买点({old_dxf_txt})" if old_dxf else "上一轮方案")
             changes.append(f"🚨 本轮未查到在售场次，{previous} 已无法核实，请停止沿用。")
         if buy_only and due and final_heartbeat_on_pass:
             curr["last_final_digest_date"] = scan_dt.date().isoformat()
@@ -491,6 +542,12 @@ def diff_monitor_states(
                     f"@{r0['sp']:.2f} 已100%突破硬门槛（外围优势 {r0.get('ext_edge_pts') or 0.0:+.1f} 分），谨防体彩补洞调盘！"
                 )
                 return changes, "🟢一缺一抢盘预警"
+            if new_dxf:
+                if new_dxf.startswith("PAIR:"):
+                    changes.append(f"🎯 【大小分买点触发】{_dxf_buy_note(curr)}")
+                    return changes, "🎯大小分买点触发"
+                changes.append(f"🟢 【大小分一缺一铁腿就位】{_dxf_buy_note(curr)}，静候搭子配对 2串1！")
+                return changes, "🟢大小分铁腿就位"
             return [], ""
         changes.append(f"🆕 新一轮竞彩篮球开盘上架：当前在售 {curr['n_on_sale']} 场（其中 NBA {n_nba_curr} 场）")
         if curr["strict"]["signature"] != "PASS":
@@ -575,6 +632,24 @@ def diff_monitor_states(
                 changes.append(f"当前{_pair_note(new_pair)}。"
                                + ("第二腿尚未达标，仅供观察。" if new_pair["name"] == "抢盘参考" else ""))
 
+        dxf_changed = old_dxf != new_dxf
+        dxf_added = False
+        dxf_dropped = False
+        if dxf_changed:
+            if old_dxf and not new_dxf:
+                dxf_dropped = True
+                old_dxf_txt = prior.get("notified_dxf_note") or _dxf_buy_note(prior)
+                changes.append(f"⚠️ 【大小分买点失效/撤单提醒】原大小分买点 {old_dxf_txt} 本轮已不再达标，请停止沿用。")
+            elif not old_dxf and new_dxf:
+                dxf_added = True
+                if new_dxf.startswith("PAIR:"):
+                    changes.append(f"🎯 【大小分买点触发】{_dxf_buy_note(curr)}")
+                else:
+                    changes.append(f"🟢 【大小分一缺一铁腿就位】{_dxf_buy_note(curr)}，静候搭子配对 2串1！")
+            else:
+                dxf_added = True
+                changes.append(f"🔄 【大小分买点切换】最新大小分达标方案已更新为：{_dxf_buy_note(curr)}")
+
         if due:
             rem_txt = f"距主档停售约 {mins_to_cutoff:.0f} 分钟" if mins_to_cutoff and mins_to_cutoff > 0 else "请核实各场停售时间"
             if curr_sig != "PASS":
@@ -599,7 +674,7 @@ def diff_monitor_states(
                     f"当前严格模式无双错价 A 预案{b_hint}！",
                 )
                 curr["last_final_digest_date"] = today_tag
-                return changes, "🚨紧急撤单终审" if urgent_withdraw or ready_dropped else "停售前定心丸终审"
+                return changes, "🚨紧急撤单终审" if urgent_withdraw or ready_dropped or dxf_dropped else "停售前定心丸终审"
 
         curr["last_final_digest_date"] = prev.get("last_final_digest_date", "")
         if urgent_withdraw:
@@ -612,6 +687,10 @@ def diff_monitor_states(
             return changes, "⚠️一缺一补洞提醒"
         if pair_changed:
             return changes, "配对更新" if new_pair else "配对失效"
+        if dxf_added:
+            return changes, ("🎯大小分买点触发" if (new_dxf or "").startswith("PAIR:") else "🟢大小分铁腿就位")
+        if dxf_dropped:
+            return changes, "⚠️大小分买点失效"
         # 只提示有外盘支撑的显著砍水，单纯水位噪声保持静默。
         for key, cm in curr_m.items():
             pm = prev_m.get(key, {})
@@ -910,12 +989,16 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
     )
 
     # 邮件标题直击当前买点进度；到了黄金出票点终审时直接标明定死几张实票照单直打！
+    dxf_ref_head = curr.get("dxf_reference") or {}
+    has_dxf_buy = bool(dxf_ref_head.get("has_pick") and dxf_ref_head.get("has_dxf"))
     if strict["signature"] != "PASS":
         subject_verdict = f"✅正式买点 {strict['mode']} ({strict['effective_odds']:.2f}x)"
     elif is_ticket_time_email and portfolio:
         subject_verdict = f"🎟️直接照单打票！今晚共定死{len(portfolio)}张2串1实票"
     elif ready_legs:
         subject_verdict = f"严格PASS | 🟢已就位{len(ready_legs)}腿(一缺一)"
+    elif has_dxf_buy:
+        subject_verdict = f"主轨PASS | 🎯大小分买点已就位({dxf_ref_head.get('odds', 0.0):.2f}x)"
     elif sniper_list and sniper_list[0].get("status") != "WAIT_US_OPEN":
         subject_verdict = f"严格PASS | 🎯头号准买点差{sniper_list[0]['shortfall_pts']:.1f}分"
     else:
@@ -1038,8 +1121,10 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
             txt_lines.append("【附：含大小分全玩法参考版（仅供参考·不作主推）】与主轨首选一致，无大小分入选。")
         else:
             txt_lines.append(
-                f"【附：含大小分全玩法参考版（仅供参考·不建议实买）】({dxf_ref.get('channel')} · {dxf_ref.get('odds', 0.0):.2f}倍) {dxf_ref.get('title')}"
+                f"【🎯 大小分买点方案（含大小分参考版 · 已达 >=2.5分 硬门槛）】({dxf_ref.get('channel')} · {dxf_ref.get('odds', 0.0):.2f}倍) {dxf_ref.get('title')}"
             )
+            if dxf_ref.get("punch_guide"):
+                txt_lines.append(f"  参考按键：{dxf_ref.get('punch_guide')}")
 
     chg_li = "".join(f"<li style='margin:6px 0;'>{html.escape(c)}</li>" for c in changes)
     if strict["signature"] != "PASS":
@@ -1342,15 +1427,25 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
                 f"{html.escape(str(dxf_ref.get('title') or ''))}<br>"
                 f"<span style='font-size:12px;color:#6b7280;'>参考按键：{html.escape(str(dxf_ref.get('punch_guide') or ''))}</span>"
             )
+        dxf_box_style = (
+            "background:#ecfdf5;border:1.5px solid #10b981;border-left:5px solid #059669;padding:10px 14px;margin:12px 0;border-radius:6px;font-size:13px;color:#065f46;"
+            if (dxf_ref.get("has_pick") and dxf_ref.get("has_dxf"))
+            else "background:#f8fafc;border:1px dashed #cbd5e1;border-left:4px solid #64748b;padding:9px 14px;margin:10px 0;border-radius:6px;font-size:12.5px;color:#475569;"
+        )
+        dxf_box_title = (
+            "🎯 【大小分买点方案 · 含大小分参考版（已突破 >=2.5分 大小分硬门槛）】：</b>"
+            if (dxf_ref.get("has_pick") and dxf_ref.get("has_dxf"))
+            else "📋 【含大小分全玩法参考版 · 状态同步】：</b>"
+        )
         dxf_ref_html = f"""
-        <div style="background:#f8fafc;border:1px dashed #cbd5e1;border-left:4px solid #64748b;padding:9px 14px;margin:10px 0;border-radius:6px;font-size:12.5px;color:#475569;">
-          <b>📋 【含大小分全玩法参考版 · 仅供观察参考（不建议实买）】：</b><br>{ref_inner}
+        <div style="{dxf_box_style}">
+          <b>{dxf_box_title}<br>{ref_inner}
         </div>
         """
 
     html_body = f"""
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:880px;margin:0 auto;color:#1f2937;">
-      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球盯盘通知（主轨不含大小分）</h2>
+      <h2 style="margin:0 0 4px 0;color:#111827;">🏀 竞彩篮球双轨买点盯盘通知（胜负让分主轨 + 大小分买点同步提醒）</h2>
       {warning_html}
       <p style="margin:0 0 12px 0;font-size:12px;color:#6b7280;">扫描时间：{html.escape(curr['scan_time_cst'])} ｜ 当前在售：{curr['n_on_sale']} 场 ｜ 数据源：{html.escape(src_note)}</p>
       <div style="background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:6px;">
@@ -1855,6 +1950,7 @@ def _execute_single_scan_with_models(
         "n_on_sale": len(contexts),
         "nba_only": use_nba_only,
         "buy_watchlist": opt_strict.get("buy_watchlist", {"ready_single_legs": [], "sniper_watchlist": []}),
+        "dxf_watchlist": opt_dxf_ref.get("buy_watchlist", {"ready_single_legs": [], "sniper_watchlist": []}),
         "strict": _serialize_ticket(opt_strict["primary_recommendation"], str(opt_strict["verdict"]), str(opt_strict["pass_reason"])),
         "must_bet": _serialize_ticket(opt_must["primary_recommendation"], str(opt_must["verdict"]), str(opt_must["pass_reason"])),
         "ticket_portfolio": ticket_portfolio,
