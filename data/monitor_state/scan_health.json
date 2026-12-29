@@ -1715,10 +1715,64 @@
       "batch": "3",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "17:10:00",
+      "on_sale": 14,
+      "coverage": {
+        "official": 0,
+        "external_spread": 14,
+        "non_nba": 5,
+        "non_nba_spread": 5,
+        "non_nba_total": 5,
+        "non_nba_moneyline": 5,
+        "non_nba_form": 5
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "unavailable",
+        "conflicts": 0,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 14,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 14,
+          "quoted": 14,
+          "conflicts": 3,
+          "single_agree": 14,
+          "single_disagree": 0,
+          "handicap": 5,
+          "goals": 5,
+          "europe": 5,
+          "analysis": 5,
+          "issues": {}
+        },
+        "injury_unknown": 2,
+        "nba_games": 9
+      },
+      "gaps": [
+        "official",
+        "injuries",
+        "wubai"
+      ],
+      "mail": "silent",
+      "run": "52457190827",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "3",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "17:00:00",
+    "time_cst": "17:10:00",
     "on_sale": 14,
     "coverage": {
       "official": 0,
@@ -1732,8 +1786,8 @@
     "status": "degraded",
     "source_health": {
       "cpbao": "ok",
-      "wubai": "ok",
-      "conflicts": 2,
+      "wubai": "unavailable",
+      "conflicts": 0,
       "backup_added": 0,
       "official_requests": {
         "jc": 567,
@@ -1746,7 +1800,7 @@
       "dxvs": {
         "index": 14,
         "quoted": 14,
-        "conflicts": 0,
+        "conflicts": 3,
         "single_agree": 14,
         "single_disagree": 0,
         "handicap": 5,
@@ -1761,7 +1815,7 @@
     "gaps": [
       "official",
       "injuries",
-      "quote_conflicts"
+      "wubai"
     ],
     "mail": "silent",
     "run": "52457190827",
