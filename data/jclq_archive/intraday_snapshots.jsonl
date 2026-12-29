@@ -5553,3 +5553,4 @@
 {"ts": 1798551297.8, "time_cst": "2026-12-29 21:34:57", "code": "20261229-313", "jclq_sp": -5.5, "jclq_tot": 222.5, "ext_sp": -7.91, "ext_tot": 221.58, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
 {"ts": 1798551297.8, "time_cst": "2026-12-29 21:34:57", "code": "20261229-314", "jclq_sp": 4.5, "jclq_tot": 228.5, "ext_sp": 2.9, "ext_tot": 226.22, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
 {"ts": 1798551373.3, "time_cst": "2026-12-29 21:36:13", "code": "20261229-314", "jclq_sp": 4.5, "jclq_tot": 228.5, "ext_sp": 2.9, "ext_tot": 226.22, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798551615.6, "time_cst": "2026-12-29 21:40:15", "code": "20261229-314", "jclq_sp": 4.5, "jclq_tot": 228.5, "ext_sp": 2.9, "ext_tot": 226.22, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
