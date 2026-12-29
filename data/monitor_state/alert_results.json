@@ -639,10 +639,16 @@
           "market": "RFSF",
           "pick_code": "RFSF_HOME",
           "line": -6.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910209",
+          "away_pts": 107,
+          "home_pts": 110,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-29 13:32:47 CST"
     },
     {
       "kind": "抢盘参考（第二腿未达标）",
@@ -660,7 +666,12 @@
           "market": "RFSF",
           "pick_code": "RFSF_HOME",
           "line": -9.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910208",
+          "away_pts": 120,
+          "home_pts": 134,
+          "result": "红"
         },
         {
           "mk": "20261228-304",
@@ -674,10 +685,16 @@
           "market": "RFSF",
           "pick_code": "RFSF_HOME",
           "line": -6.5,
-          "sp": 1.7
+          "sp": 1.7,
+          "final_source": "nba_master",
+          "final_event_id": "401910209",
+          "away_pts": 107,
+          "home_pts": 110,
+          "result": "黑"
         }
       ],
-      "result": "待核"
+      "result": "黑",
+      "checked_cst": "2026-12-29 13:32:47 CST"
     }
   ]
 }

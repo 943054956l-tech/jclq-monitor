@@ -500,10 +500,79 @@
       "batch": "6",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "13:32:47",
+      "on_sale": 14,
+      "coverage": {
+        "official": 0,
+        "external_spread": 14,
+        "non_nba": 5,
+        "non_nba_spread": 5,
+        "non_nba_total": 5,
+        "non_nba_moneyline": 5,
+        "non_nba_form": 5
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 3,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 14,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 14,
+          "quoted": 14,
+          "conflicts": 2,
+          "single_agree": 14,
+          "single_disagree": 0,
+          "handicap": 5,
+          "goals": 5,
+          "europe": 5,
+          "analysis": 5,
+          "issues": {}
+        },
+        "injury_unknown": 2,
+        "nba_games": 9
+      },
+      "gaps": [
+        "official",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "52457190827",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "1",
+      "gap_seconds": 4367,
+      "delay_seconds": 167,
+      "missed": [
+        "2026-12-29T12:30+08:00",
+        "2026-12-29T12:40+08:00",
+        "2026-12-29T12:50+08:00",
+        "2026-12-29T13:00+08:00",
+        "2026-12-29T13:10+08:00",
+        "2026-12-29T13:20+08:00"
+      ],
+      "truncated": false,
+      "handoff_from": {
+        "run": "52226997839",
+        "attempt": "1",
+        "batch": "6",
+        "time_cst": "12:20:00"
+      }
     }
   ],
   "last": {
-    "time_cst": "12:20:00",
+    "time_cst": "13:32:47",
     "on_sale": 14,
     "coverage": {
       "official": 0,
@@ -518,7 +587,7 @@
     "source_health": {
       "cpbao": "ok",
       "wubai": "ok",
-      "conflicts": 2,
+      "conflicts": 3,
       "backup_added": 0,
       "official_requests": {
         "jc": 567,
@@ -531,7 +600,7 @@
       "dxvs": {
         "index": 14,
         "quoted": 14,
-        "conflicts": 0,
+        "conflicts": 2,
         "single_agree": 14,
         "single_disagree": 0,
         "handicap": 5,
@@ -549,11 +618,26 @@
       "quote_conflicts"
     ],
     "mail": "silent",
-    "run": "52226997839",
+    "run": "52457190827",
     "event": "workflow_run",
     "attempt": "1",
-    "batch": "6",
-    "gap_seconds": 600,
-    "delay_seconds": 0
+    "batch": "1",
+    "gap_seconds": 4367,
+    "delay_seconds": 167,
+    "missed": [
+      "2026-12-29T12:30+08:00",
+      "2026-12-29T12:40+08:00",
+      "2026-12-29T12:50+08:00",
+      "2026-12-29T13:00+08:00",
+      "2026-12-29T13:10+08:00",
+      "2026-12-29T13:20+08:00"
+    ],
+    "truncated": false,
+    "handoff_from": {
+      "run": "52226997839",
+      "attempt": "1",
+      "batch": "6",
+      "time_cst": "12:20:00"
+    }
   }
 }
