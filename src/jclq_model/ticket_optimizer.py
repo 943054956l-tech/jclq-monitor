@@ -126,6 +126,8 @@ class MatchMarketContext:
     tot_over_money_pct: Optional[float] = None
     late_jclq_spread_move: Optional[float] = None
     late_jclq_total_move: Optional[float] = None
+    open_jclq_spread: Optional[float] = None
+    open_jclq_total: Optional[float] = None
     away_season_win_rate: Optional[float] = None
     home_season_win_rate: Optional[float] = None
     # V4.6.3 强类型原始战绩字段直传（杜绝把结构化数字拼成摘要字符串后再用正则二次反拆造成单位/符号错乱）
@@ -258,10 +260,23 @@ def _compute_sharp_and_lag_profile(
         jc_late = ctx.late_jclq_spread_move if (ctx.late_jclq_spread_move is not None and math.isfinite(ctx.late_jclq_spread_move)) else 0.0
         fav_move = (-move) if side == "home" else move
         fav_late = (-late_s) if side == "home" else late_s
-        # 对买主胜有利的体彩单边异动是 jclq_spread 变大（主队少让分）；对买客胜有利是 jclq_spread 变小（主队多让分）
-        fav_jc_drift = jc_late if side == "home" else (-jc_late)
+        # 对买主胜有利的体彩单边异动是 jclq_spread 变大（主队少让分/多受让）；对买客胜有利是 jclq_spread 变小（主队多让分）
+        full_jc_move = (
+            float(ctx.spread_home) - float(ctx.open_jclq_spread)
+            if (
+                ctx.spread_home is not None
+                and math.isfinite(ctx.spread_home)
+                and ctx.open_jclq_spread is not None
+                and math.isfinite(ctx.open_jclq_spread)
+            )
+            else 0.0
+        )
+        fav_jc_drift = max(
+            jc_late if side == "home" else (-jc_late),
+            full_jc_move if side == "home" else (-full_jc_move),
+        )
         is_true_us_lag = (fav_late >= 0.6 and fav_jc_drift > -0.4) or (fav_move >= 1.2 and abs(jc_late) < 0.5)
-        is_dom_drift = (abs(move) < 0.55 and abs(late_s) < 0.35 and fav_jc_drift >= 1.0)
+        is_dom_drift = (abs(move) < 0.55 and abs(late_s) < 0.35 and fav_jc_drift >= 0.95)
     elif market == "DXF" and ctx.ext_fair_total is not None and math.isfinite(ctx.ext_fair_total):
         move = ctx.ext_total_move if (ctx.ext_total_move is not None and math.isfinite(ctx.ext_total_move)) else 0.0
         late_t = ctx.late_total_steam if (ctx.late_total_steam is not None and math.isfinite(ctx.late_total_steam)) else 0.0
@@ -269,9 +284,22 @@ def _compute_sharp_and_lag_profile(
         fav_move = move if side == "over" else (-move)
         fav_late = late_t if side == "over" else (-late_t)
         # 对买小分有利的体彩单边异动是 jclq_total 被国内散户追大顶高（jc_late > 0）；对买大分有利是 jc_late < 0
-        fav_jc_drift = (-jc_late) if side == "over" else jc_late
+        full_jc_t_move = (
+            float(ctx.total_line) - float(ctx.open_jclq_total)
+            if (
+                ctx.total_line is not None
+                and math.isfinite(ctx.total_line)
+                and ctx.open_jclq_total is not None
+                and math.isfinite(ctx.open_jclq_total)
+            )
+            else 0.0
+        )
+        fav_jc_drift = max(
+            (-jc_late) if side == "over" else jc_late,
+            (-full_jc_t_move) if side == "over" else full_jc_t_move,
+        )
         is_true_us_lag = (fav_late >= 0.6 and fav_jc_drift > -0.4) or (fav_move >= 1.5 and abs(jc_late) < 0.5)
-        is_dom_drift = (abs(move) < 0.55 and abs(late_t) < 0.35 and fav_jc_drift >= 1.0)
+        is_dom_drift = (abs(move) < 0.55 and abs(late_t) < 0.35 and fav_jc_drift >= 0.95)
 
     return t_pct, m_pct, sharp_diff, is_true_us_lag, is_dom_drift
 
@@ -746,25 +774,6 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
 
             tag, vetoes, warns = _classify_edge_and_vetoes_spread(ctx, side, float(sp), opp_sp, blind_edge, ext_edge)
             t_pct, m_pct, sh_diff, us_lag, dom_drift = _compute_sharp_and_lag_profile(ctx, "RFSF", side)
-            thin_bait = bool(
-                intr_eval is not None
-                and intr_eval.is_asymmetric_high_water_bait
-                and (ext_edge is None or ext_edge < 1.35)
-                and not us_lag
-                and cm_confirm < 0.80
-            )
-            if thin_bait:
-                warns.append(f"⚠️薄垫偏高水警示(竞彩{float(sp):.2f}vs对侧{float(opp_sp or 0):.2f}低水设防，线差<{1.35:.2f}分)")
-            elif intr_eval is not None and intr_eval.is_symmetric_low_vig:
-                warns.append(f"💎竞彩对称高返还率红利({intr_eval.return_rate*100:.1f}%, 等效+{intr_eval.juice_equiv_pts:.2f}分)")
-            if cm_confirm >= 1.20:
-                warns.append(f"🔗同场竞彩SF独赢已先行认同(+{cm_confirm:.1f}分内部交叉印证)")
-            if sh_diff is not None and sh_diff >= 12.0:
-                warns.append(f"💰外盘聪明钱加持(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 资金超配+{sh_diff:.0f}%)")
-            elif t_pct is not None and sh_diff is not None and t_pct >= 68.0 and sh_diff <= -15.0:
-                warns.append(f"⚠️散户热捧而大户资金逆流(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 门槛+0.5分防诱盘)")
-            if us_lag:
-                warns.append("⚡美盘先行变盘真滞后(体彩尚未跟进)")
             _, rf_peak_rev, rf_regime = _compute_ext_spread_dynamics(ctx, side)
             _, sfc_cov_p = analyze_sfc_implied_cover(ctx.sfc_sp_map, sp_h, side)
             sfc_stale_lag = bool((ext_edge or 0.0) >= 1.5 and sfc_cov_p is not None and sfc_cov_p < 0.50)
@@ -792,6 +801,57 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                 (my_trend is not None and my_trend < -2.4 and (my_sl_net is None or my_sl_net < 2.0))
                 or (my_bub is not None and my_bub > 2.8 and (my_sl_net is None or my_sl_net < 3.5))
             )
+
+            # V5.2.1 区分『庄家偏水真诱盘』与『国内散户扎堆追热门买歪封闭彩池送出的温和升水红利（如 1.75 vs 1.65）』：
+            # 若仅属温和偏水(对侧 >=1.64、我方 <=1.76，非 1.60 vs 1.81 极限砍水)，且美盘稳守 >=+0.95 分正向垫子零回撤、
+            # 纯盲测强撑 >=+3.0 分、我方近期真状态碾压(近8胜率>=62.5%且净效优>=+5.0、零状态崩盘)，同时并非散户扎堆我方(我方注单<=45%或已识别国内孤立推盘)，
+            # 则属于散户追热门被动抬高我方赔率的正向溢价，绝非诱盘！
+            is_retail_contra_value = bool(
+                opp_sp is not None
+                and float(opp_sp) >= 1.64
+                and float(sp) <= 1.76
+                and ext_edge is not None
+                and ext_edge >= 0.95
+                and rf_regime != "PEAK_REVERSAL_BUYBACK"
+                and rf_peak_rev < 0.35
+                and blind_edge is not None
+                and blind_edge >= 3.0
+                and not form_slump_or_bubble
+                and (
+                    (my_sl_net is not None and my_sl_net >= 5.0)
+                    or (
+                        ctx.home_recent_net is not None
+                        and ctx.away_recent_net is not None
+                        and ((ctx.home_recent_net - ctx.away_recent_net) if side == "home" else (ctx.away_recent_net - ctx.home_recent_net)) >= 8.0
+                    )
+                )
+                and my_rec_wr is not None
+                and my_rec_wr >= 0.625
+                and (dom_drift or t_pct is None or (t_pct <= 45.0 and (sh_diff is None or sh_diff >= -2.0)))
+            )
+            thin_bait = bool(
+                intr_eval is not None
+                and intr_eval.is_asymmetric_high_water_bait
+                and (ext_edge is None or ext_edge < 1.35)
+                and not us_lag
+                and not dom_drift
+                and not is_retail_contra_value
+                and cm_confirm < 0.80
+            )
+            if thin_bait:
+                warns.append(f"⚠️薄垫偏高水警示(竞彩{float(sp):.2f}vs对侧{float(opp_sp or 0):.2f}低水设防，线差<{1.35:.2f}分)")
+            elif is_retail_contra_value or (dom_drift and intr_eval is not None and intr_eval.is_asymmetric_high_water_bait):
+                warns.append(f"💎散户追对侧买歪封闭彩池升水红利(竞彩{float(sp):.2f}高赔+美盘稳守+{ext_edge or 0.0:.2f}分垫)")
+            elif intr_eval is not None and intr_eval.is_symmetric_low_vig:
+                warns.append(f"💎竞彩对称高返还率红利({intr_eval.return_rate*100:.1f}%, 等效+{intr_eval.juice_equiv_pts:.2f}分)")
+            if cm_confirm >= 1.20:
+                warns.append(f"🔗同场竞彩SF独赢已先行认同(+{cm_confirm:.1f}分内部交叉印证)")
+            if sh_diff is not None and sh_diff >= 12.0:
+                warns.append(f"💰外盘聪明钱加持(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 资金超配+{sh_diff:.0f}%)")
+            elif t_pct is not None and sh_diff is not None and t_pct >= 68.0 and sh_diff <= -15.0:
+                warns.append(f"⚠️散户热捧而大户资金逆流(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 门槛+0.5分防诱盘)")
+            if us_lag:
+                warns.append("⚡美盘先行变盘真滞后(体彩尚未跟进)")
             if prime_form and (ext_edge or 0.0) >= 1.5:
                 warns.append(f"✅真状态在线零三分泡沫(势头{my_trend:+.1f}/运气泡沫{my_bub:+.1f})")
             elif form_slump_or_bubble:
@@ -2493,6 +2553,26 @@ def audit_leg_fundamentals_fact_checked(
             return {
                 "passed": False,
                 "veto_reason": f"背靠背摆烂鱼腩红牌：我方B2B且胜率偏低({my['raw_text']})，拒绝浅差诱盘",
+                "pros": [],
+                "risks": [],
+                "audit_line": "",
+            }
+        # 红牌 1B（V5.2.1）：非背靠背但全季胜率 <22% 的极度摆烂鱼腩（如 4-26 国王 13.3%、6-25 快船 19.4%、5-28 雄鹿 15.2%），
+        # 若近期仍在连败(streak <= -2)且近期胜率 <= 30%，在线差 < 1.50 分的薄垫区严禁顶上应急主腿！
+        if (
+            not is_anchor
+            and my["season_wr"] is not None
+            and my["season_wr"] < 0.22
+            and my["streak"] <= -2
+            and (my["recent_wr"] is None or my["recent_wr"] <= 0.30)
+            and (lg.ext_edge_pts or 0.0) < 1.50
+        ):
+            return {
+                "passed": False,
+                "veto_reason": (
+                    f"极低胜率摆烂鱼腩薄垫红牌：我方全季胜率仅{my['season_wr']*100:.1f}%且{abs(my['streak'])}连败({my['raw_text']})，"
+                    f"线差{lg.ext_edge_pts or 0:.2f}分<1.50分严禁充当主力腿"
+                ),
                 "pros": [],
                 "risks": [],
                 "audit_line": "",

@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from jclq_model.ticket_optimizer import MatchMarketContext, optimize_tickets_over_min_odds
+import unittest
+
+from jclq_model.ticket_optimizer import (
+    MatchMarketContext,
+    build_disjoint_parlay_portfolio,
+    optimize_tickets_over_min_odds,
+)
 
 
 def run_tests() -> None:
@@ -215,5 +221,134 @@ def run_tests() -> None:
     )
 
 
+class TicketOptimizerTests(unittest.TestCase):
+    def test_v31_suite(self):
+        run_tests()
+
+    def test_retail_contra_value_beats_non_b2b_ultra_tanking_team(self):
+        # 复刻 2026-12-29 21:10 场景：
+        # 1) 独行侠+2.5 @1.75 (初盘+1.5被散户买热火顶至+2.5@1.75，美盘6庄稳守+1.50，L8 7-1/+12.12，盲测+7.75) -> 不应被误杀为诱盘
+        # 2) 国王+9.5 @1.70 (4-26=13.3%非B2B极度摆烂4连败，线差仅+0.76分) -> 应被红牌1B直接否决
+        # 3) 雷霆胜 @1.02 (零B2B硬基本面独赢稳胆搭子)
+        dal = MatchMarketContext(
+            code="周二309",
+            league="NBA",
+            away_team="热火",
+            home_team="独行侠",
+            tip_cst="12-30 09:00",
+            cutoff_cst="12-29 21:36",
+            sf_away_sp=1.52,
+            sf_home_sp=1.92,
+            spread_home=2.5,
+            open_jclq_spread=1.5,
+            rfsf_away_sp=1.65,
+            rfsf_home_sp=1.75,
+            ext_source="MultiBook(6家共识)",
+            ext_open_spread_home=1.54,
+            ext_fair_spread_home=1.50,
+            ext_spread_move=-0.04,
+            ext_home_win_prob=0.481,
+            ext_n_books=6,
+            ext_book_std=0.20,
+            ext_num_bets=1767,
+            sp_home_ticket_pct=37.0,
+            sp_home_money_pct=41.0,
+            mu_margin_blind=7.75,
+            mu_margin_cal=-0.90,
+            sigma_margin=13.4,
+            away_season_win_rate=0.625,
+            home_season_win_rate=19 / 30.0,
+            away_recent_win_rate=0.50,
+            home_recent_win_rate=7 / 8.0,
+            away_recent_net=-7.25,
+            home_recent_net=12.12,
+            away_recent_streak=-3,
+            home_recent_streak=4,
+            sl_net_diff_l8=18.8,
+            form_trend_diff=9.5,
+            three_pt_bubble_diff=-0.8,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        sac = MatchMarketContext(
+            code="周二312",
+            league="NBA",
+            away_team="76人",
+            home_team="国王",
+            tip_cst="12-30 11:00",
+            cutoff_cst="12-29 21:36",
+            sf_away_sp=1.12,
+            sf_home_sp=3.50,
+            spread_home=9.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="MultiBook(5家共识)",
+            ext_open_spread_home=8.30,
+            ext_fair_spread_home=8.74,
+            ext_spread_move=0.44,
+            ext_home_win_prob=0.241,
+            ext_n_books=5,
+            ext_book_std=0.20,
+            mu_margin_blind=-5.05,
+            mu_margin_cal=-8.50,
+            sigma_margin=13.8,
+            away_season_win_rate=21 / 32.0,
+            home_season_win_rate=4 / 30.0,
+            away_recent_win_rate=3 / 8.0,
+            home_recent_win_rate=2 / 8.0,
+            away_recent_net=-9.75,
+            home_recent_net=-8.12,
+            away_recent_streak=2,
+            home_recent_streak=-4,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        okc = MatchMarketContext(
+            code="周二311",
+            league="NBA",
+            away_team="雄鹿",
+            home_team="雷霆",
+            tip_cst="12-30 09:00",
+            cutoff_cst="12-29 21:36",
+            sf_away_sp=5.05,
+            sf_home_sp=1.02,
+            spread_home=-12.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="MultiBook(5家共识)",
+            ext_fair_spread_home=-12.42,
+            ext_home_win_prob=0.852,
+            ext_n_books=5,
+            ext_book_std=0.24,
+            mu_margin_blind=15.23,
+            mu_margin_cal=12.6,
+            sigma_margin=13.5,
+            away_season_win_rate=5 / 33.0,
+            home_season_win_rate=18 / 32.0,
+            away_recent_win_rate=0.0,
+            home_recent_win_rate=6 / 8.0,
+            away_recent_net=-15.5,
+            home_recent_net=4.88,
+            away_recent_streak=-10,
+            home_recent_streak=3,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+
+        mb_res = optimize_tickets_over_min_odds([dal, sac, okc], min_odds=1.70, must_bet=True, exclude_dxf=True)
+        prim = mb_res["primary_recommendation"]
+        self.assertIsNotNone(prim)
+        leg_codes = {g.code: g.pick_code for g in prim.legs}
+        self.assertEqual(leg_codes, {"周二309": "RFSF_HOME", "周二311": "SF_HOME"})
+
+        pf = build_disjoint_parlay_portfolio([dal, sac, okc], min_odds=1.70, max_tickets=2, exclude_dxf=True)
+        self.assertTrue(pf)
+        pf_codes = {g["code"]: g["pick_code"] for g in pf[0]["legs"]}
+        self.assertEqual(pf_codes, {"周二309": "RFSF_HOME", "周二311": "SF_HOME"})
+        for tk in pf:
+            for g in tk["legs"]:
+                self.assertNotEqual((g["code"], g["pick_code"]), ("周二312", "RFSF_HOME"))
+
+
 if __name__ == "__main__":
-    run_tests()
+    unittest.main()

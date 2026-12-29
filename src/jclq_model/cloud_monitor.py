@@ -1739,6 +1739,7 @@ def _execute_single_scan_with_models(
     for r in jclq_rows:
         lg = r["league"]
         lg_base = leagues_cfg["league_baselines"].get(lg, {"team_ppg_baseline": 85.0, "margin_std_prior": 12.0, "total_std_prior": 15.5})
+        prev_mk_init = ((prev_state or {}).get("matches") or {}).get(r["mk"] or r["code"], {})
         ctx = MatchMarketContext(
             code=r["code"],
             league=lg,
@@ -1755,6 +1756,8 @@ def _execute_single_scan_with_models(
             total_line=r["total_line"],
             dxf_over_sp=r["dxf_over_sp"],
             dxf_under_sp=r["dxf_under_sp"],
+            open_jclq_spread=prev_mk_init.get("open_jclq_spread", r["spread_home"]),
+            open_jclq_total=prev_mk_init.get("open_jclq_total", r["total_line"]),
             sfc_sp_map=r["sfc_sp_map"],
             lg_team_ppg=float(lg_base.get("team_ppg_baseline", 85.0)),
             data_verified=False,
