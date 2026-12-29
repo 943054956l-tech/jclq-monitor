@@ -31,7 +31,7 @@ from jclq_model.odds_math import (
     odds_to_fair_total,
 )
 
-ROOT_DIR = Path(r"C:\Users\943054956\.gemini\antigravity\scratch\jclq-model\quant-model")
+ROOT_DIR = Path(__file__).resolve().parents[2]
 ALIASES_PATH = ROOT_DIR / "configs" / "team_aliases.json"
 
 # 100% 纯基本面特征（盲测独立定价引擎专用，零市场盘口输入）

@@ -59,7 +59,7 @@ from jclq_model.ticket_optimizer import (
     summarize_top_unique_pick,
 )
 
-ROOT_DIR = Path(r"C:\Users\943054956\.gemini\antigravity\scratch\jclq-model\quant-model")
+ROOT_DIR = Path(__file__).resolve().parents[2]
 CONFIG_DIR = ROOT_DIR / "configs"
 MASTER_CSV = ROOT_DIR / "data" / "clean" / "nba_master.csv"
 AUDIT_SUMMARY = ROOT_DIR / "data" / "audit" / "audit_summary.json"

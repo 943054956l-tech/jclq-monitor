@@ -34,7 +34,7 @@ from urllib3.util.retry import Retry
 
 from jclq_model.fetch_data import _canonical_abbr, _load_configs
 
-ROOT_DIR = Path(r"C:\Users\943054956\.gemini\antigravity\scratch\jclq-model\quant-model")
+ROOT_DIR = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT_DIR / "data" / "raw"
 MASTER_CSV = ROOT_DIR / "data" / "clean" / "nba_master.csv"
 ESPN_SUMMARY_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"

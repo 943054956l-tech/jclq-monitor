@@ -65,7 +65,7 @@ from jclq_model.ticket_optimizer import (
     summarize_top_unique_pick,
 )
 
-ROOT_DIR = Path(r"C:\Users\943054956\.gemini\antigravity\scratch\jclq-model\quant-model")
+ROOT_DIR = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT_DIR / "data" / "raw"
 STATE_DIR = ROOT_DIR / "data" / "monitor_state"
 STATE_JSON = STATE_DIR / "last_monitor_state.json"
