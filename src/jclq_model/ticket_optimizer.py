@@ -25,12 +25,16 @@ from typing import Dict, List, Optional, Set, Tuple
 from jclq_model.odds_math import (
     SFC_BUCKETS,
     DutchingEval,
+    analyze_cross_market_sf_rfsf,
+    analyze_jclq_spread_intrinsic_odds,
+    analyze_sfc_implied_cover,
     devig_two_way,
     evaluate_dutching_combo,
     evaluate_spread_bet,
     evaluate_total_bet,
     margin_to_moneyline_probs,
     margin_to_sfc_probs,
+    solve_market_implied_sigma,
 )
 
 
@@ -145,6 +149,11 @@ class MatchMarketContext:
     short_spread_vel: Optional[float] = None
     intraday_min_ext_sp: Optional[float] = None
     intraday_max_ext_sp: Optional[float] = None
+    # V5.2 同量纲基本面状态动力学双核（近8场去运气效率相对自身长期效率的升降势头差 + 近8场三分运气虚火泡沫差，主减客，单位均为百回合净分）
+    sl_net_diff_l8: Optional[float] = None
+    tactical_clash_diff: Optional[float] = None
+    form_trend_diff: Optional[float] = None
+    three_pt_bubble_diff: Optional[float] = None
 
 
 @dataclass
@@ -182,6 +191,21 @@ class CandidateLeg:
     # V5.0 外盘变动动力学标签与日内极值回吐分差
     peak_reversal_pts: float = 0.0
     ext_move_regime: str = "STEADY_CONSENSUS"
+    # V5.1 赔率本身四维定价指标（竞彩返还率、净水等效安全垫、薄垫高水诱盘标记、同场跨玩法印证分、外盘关键数字真实EV、隐含融合波动率）
+    jclq_return_rate: float = 0.85
+    juice_equiv_pts: float = 0.0
+    is_thin_high_water_bait: bool = False
+    cross_mkt_confirm_pts: float = 0.0
+    mkt_key_ev: Optional[float] = None
+    eff_sigma: Optional[float] = None
+    # V5.2 同量纲近期状态升降势头、三分虚火泡沫、12档胜分差未调盘真滞后印证与黄金状态标记
+    sl_form_edge_pts: Optional[float] = None
+    tactical_edge_pts: Optional[float] = None
+    sfc_stale_lag_flag: bool = False
+    is_tactical_form_collapse: bool = False
+    my_form_trend_pts: Optional[float] = None
+    my_3p_bubble_pts: Optional[float] = None
+    is_prime_form_no_bubble: bool = False
 
     @property
     def is_vetoed(self) -> bool:
@@ -527,6 +551,10 @@ def _classify_edge_and_vetoes_spread(
     if (not has_ext or abs(fav_ext) <= 0.5) and sp >= 1.74 and opp_sp is not None and opp_sp <= 1.66:
         edge_tag = "FLAT_SP_TRAP"
         vetoes.append(f"让分平盘高水诱盘禁区（0线差下竞彩低水{opp_sp:.2f}严防对侧，严禁贪高水{sp:.2f}）")
+    elif fav_ext < 2.0 and sp >= 1.78 and opp_sp is not None and opp_sp <= 1.62:
+        # V5.1 对称赔率铁律：体彩将对侧砍至 <=1.62 极限低水（如 1.60 vs 1.81）代表风控台正极限严防对侧即将调盘，未满2.0分真错价严禁接高水飞刀
+        edge_tag = "FLAT_SP_TRAP"
+        vetoes.append(f"体彩对侧极限砍水严防禁区（对侧已压至{opp_sp:.2f}极限低水防调盘，线差<{2.0:.1f}分严禁贪{sp:.2f}高水诱盘）")
 
     # V3.2 新增：21:36 停售至次日开球的隔夜盲窗 GTD 核心缺阵风险硬拦截 + V3.3 对手 GTD 看涨期权识别
     my_gtd_exp = ctx.home_gtd_exposure_pts if side == "home" else ctx.away_gtd_exposure_pts
@@ -572,9 +600,19 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
     legs: List[CandidateLeg] = []
     matchup = f"{ctx.away_team}@{ctx.home_team}"
 
+    # V5.1 外盘『独赢 + 让分』联立反解单场期权隐含波动率 sigma_mkt（35% 市场隐含波动率 + 65% 模型异方差波动率）
+    imp_sig = solve_market_implied_sigma(
+        ctx.ext_fair_spread_home,
+        ctx.ext_home_win_prob,
+        df_margin=ctx.df_margin,
+        min_sigma=(8.5 if ctx.league != "NBA" else 10.5),
+        max_sigma=(14.8 if ctx.league != "NBA" else 16.8),
+    )
+    sigma_m_eff = round(0.65 * float(ctx.sigma_margin) + 0.35 * float(imp_sig), 3) if imp_sig is not None else float(ctx.sigma_margin)
+
     # 1. 胜负（SF）
     if ctx.mu_margin_cal is not None and math.isfinite(ctx.mu_margin_cal):
-        p_home, p_away = margin_to_moneyline_probs(ctx.mu_margin_cal, ctx.sigma_margin, ctx.df_margin)
+        p_home, p_away = margin_to_moneyline_probs(ctx.mu_margin_cal, sigma_m_eff, ctx.df_margin)
         blind_m = ctx.mu_margin_blind
 
         for side, sp, opp_sp, p_win, pick_code, label in [
@@ -672,7 +710,7 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                 continue
             ev_res = evaluate_spread_bet(
                 ctx.mu_margin_cal,
-                ctx.sigma_margin,
+                sigma_m_eff,
                 sp_h,
                 side,
                 float(sp),
@@ -684,11 +722,43 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
             if ctx.mu_margin_blind is not None and math.isfinite(ctx.mu_margin_blind):
                 blind_edge = (ctx.mu_margin_blind + sp_h) if side == "home" else -(ctx.mu_margin_blind + sp_h)
             ext_edge = None
+            mkt_key_ev: Optional[float] = None
             if ctx.ext_fair_spread_home is not None and math.isfinite(ctx.ext_fair_spread_home):
                 ext_edge = (sp_h - ctx.ext_fair_spread_home) if side == "home" else (ctx.ext_fair_spread_home - sp_h)
+                mkt_eval = evaluate_spread_bet(
+                    -float(ctx.ext_fair_spread_home),
+                    sigma_m_eff,
+                    sp_h,
+                    side,
+                    float(sp),
+                    ctx.df_margin,
+                    key_number_calibration=(ctx.league == "NBA"),
+                )
+                mkt_key_ev = round(float(mkt_eval.ev), 5)
+
+            intr_eval = analyze_jclq_spread_intrinsic_odds(
+                sp_h, ctx.rfsf_home_sp, ctx.rfsf_away_sp, side, sigma_eff=sigma_m_eff, df_margin=ctx.df_margin
+            )
+            cm_confirm = analyze_cross_market_sf_rfsf(
+                sp_h, ctx.rfsf_home_sp, ctx.rfsf_away_sp, ctx.sf_home_sp, ctx.sf_away_sp,
+                side, sigma_eff=sigma_m_eff, df_margin=ctx.df_margin,
+            )
 
             tag, vetoes, warns = _classify_edge_and_vetoes_spread(ctx, side, float(sp), opp_sp, blind_edge, ext_edge)
             t_pct, m_pct, sh_diff, us_lag, dom_drift = _compute_sharp_and_lag_profile(ctx, "RFSF", side)
+            thin_bait = bool(
+                intr_eval is not None
+                and intr_eval.is_asymmetric_high_water_bait
+                and (ext_edge is None or ext_edge < 1.35)
+                and not us_lag
+                and cm_confirm < 0.80
+            )
+            if thin_bait:
+                warns.append(f"⚠️薄垫偏高水警示(竞彩{float(sp):.2f}vs对侧{float(opp_sp or 0):.2f}低水设防，线差<{1.35:.2f}分)")
+            elif intr_eval is not None and intr_eval.is_symmetric_low_vig:
+                warns.append(f"💎竞彩对称高返还率红利({intr_eval.return_rate*100:.1f}%, 等效+{intr_eval.juice_equiv_pts:.2f}分)")
+            if cm_confirm >= 1.20:
+                warns.append(f"🔗同场竞彩SF独赢已先行认同(+{cm_confirm:.1f}分内部交叉印证)")
             if sh_diff is not None and sh_diff >= 12.0:
                 warns.append(f"💰外盘聪明钱加持(注单{t_pct:.0f}%/资金{m_pct:.0f}%, 资金超配+{sh_diff:.0f}%)")
             elif t_pct is not None and sh_diff is not None and t_pct >= 68.0 and sh_diff <= -15.0:
@@ -696,6 +766,38 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
             if us_lag:
                 warns.append("⚡美盘先行变盘真滞后(体彩尚未跟进)")
             _, rf_peak_rev, rf_regime = _compute_ext_spread_dynamics(ctx, side)
+            _, sfc_cov_p = analyze_sfc_implied_cover(ctx.sfc_sp_map, sp_h, side)
+            sfc_stale_lag = bool((ext_edge or 0.0) >= 1.5 and sfc_cov_p is not None and sfc_cov_p < 0.50)
+            inj_adj_h = float(ctx.away_fresh_injury_loss_pts or 0.0) - float(ctx.home_fresh_injury_loss_pts or 0.0)
+            my_sl_net: Optional[float] = None
+            if ctx.sl_net_diff_l8 is not None and math.isfinite(ctx.sl_net_diff_l8):
+                sl_h_adj = float(ctx.sl_net_diff_l8) + inj_adj_h
+                my_sl_net = round(sl_h_adj if side == "home" else -sl_h_adj, 2)
+            my_trend: Optional[float] = None
+            if ctx.form_trend_diff is not None and math.isfinite(ctx.form_trend_diff):
+                tr_h = float(ctx.form_trend_diff) + inj_adj_h
+                my_trend = round(tr_h if side == "home" else -tr_h, 2)
+            my_bub: Optional[float] = None
+            if ctx.three_pt_bubble_diff is not None and math.isfinite(ctx.three_pt_bubble_diff):
+                my_bub = round(float(ctx.three_pt_bubble_diff) if side == "home" else -float(ctx.three_pt_bubble_diff), 2)
+            my_rec_wr = ctx.home_recent_win_rate if side == "home" else ctx.away_recent_win_rate
+            prime_form = bool(
+                my_trend is not None and my_bub is not None
+                and my_trend >= -1.8
+                and my_bub <= 2.5
+                and (my_rec_wr is None or my_rec_wr >= 0.45)
+            )
+            # 真崩盘必须同时满足『较自身长期断崖下滑』且『当前近8场绝对战力已无优势(my_sl_net < 2.0)』，杜绝误杀骑士/凯尔特人等长期+11分回落至+8分的顶级豪门！
+            form_slump_or_bubble = bool(
+                (my_trend is not None and my_trend < -2.4 and (my_sl_net is None or my_sl_net < 2.0))
+                or (my_bub is not None and my_bub > 2.8 and (my_sl_net is None or my_sl_net < 3.5))
+            )
+            if prime_form and (ext_edge or 0.0) >= 1.5:
+                warns.append(f"✅真状态在线零三分泡沫(势头{my_trend:+.1f}/运气泡沫{my_bub:+.1f})")
+            elif form_slump_or_bubble:
+                warns.append(f"⚠️状态掉队或三分虚火预警(势头{my_trend or 0.0:+.1f}/三分泡沫{my_bub or 0.0:+.1f})")
+            if sfc_stale_lag:
+                warns.append(f"🎯体彩12档胜分差仍滞留早盘({sfc_cov_p*100:.1f}%)印证美盘真突破")
             legs.append(
                 CandidateLeg(
                     code=ctx.code,
@@ -734,6 +836,17 @@ def evaluate_match_legs(ctx: MatchMarketContext) -> List[CandidateLeg]:
                     is_domestic_pool_drift=dom_drift,
                     peak_reversal_pts=rf_peak_rev,
                     ext_move_regime=rf_regime,
+                    jclq_return_rate=intr_eval.return_rate if intr_eval else 0.85,
+                    juice_equiv_pts=intr_eval.juice_equiv_pts if intr_eval else 0.0,
+                    is_thin_high_water_bait=thin_bait,
+                    cross_mkt_confirm_pts=cm_confirm,
+                    mkt_key_ev=mkt_key_ev,
+                    eff_sigma=sigma_m_eff,
+                    sfc_stale_lag_flag=sfc_stale_lag,
+                    is_tactical_form_collapse=form_slump_or_bubble,
+                    my_form_trend_pts=my_trend,
+                    my_3p_bubble_pts=my_bub,
+                    is_prime_form_no_bubble=prime_form,
                 )
             )
 
@@ -838,6 +951,22 @@ def _resonance_bonus(leg: CandidateLeg) -> float:
         base -= 0.022
     elif leg.ext_move_regime == "SPLIT_BOOK_DIVERGENCE":
         base -= 0.012
+    # V5.1 赔率本身四维定价质量加减权
+    if leg.market == "RFSF":
+        if leg.is_thin_high_water_bait:
+            base -= 0.045
+        elif leg.jclq_return_rate >= 0.862:
+            base += 0.010
+        if leg.cross_mkt_confirm_pts >= 1.20:
+            base += 0.012
+        if leg.mkt_key_ev is not None:
+            base += max(-0.020, min(0.022, 0.22 * (leg.mkt_key_ev + 0.055)))
+        if leg.is_prime_form_no_bubble:
+            base += 0.018
+        elif leg.is_tactical_form_collapse:
+            base -= 0.022
+        if leg.sfc_stale_lag_flag:
+            base += 0.008
     # NBA 主战场信息透明度优先于非 NBA
     if leg.league != "NBA":
         base -= 0.035
@@ -879,11 +1008,41 @@ def compute_nba_leg_required_edge(leg: CandidateLeg) -> Optional[float]:
         if not _is_valid_sp(leg.sp):
             return None
         reversal_add = 0.5 if leg.peak_reversal_pts >= 0.75 else 0.0
-        base_req = (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0) + water_slash_add + sharp_contra_add + reversal_add
+        # V5.1 连续净水等效与关键卡盘数字准入修正（对称1.75高返还+黄金卡盘6/7/8分可减免至1.75分；偏水诱盘或1.60深砍水自动抬高门槛）
+        # V5.1 连续净水等效与关键卡盘数字准入修正：
+        # 1) 体彩顺向砍水(1.60/1.65)封顶 +0.50 分(对齐实盘已验证门槛)；2) 仅在线差<1.6分的薄盘区对偏水诱盘加罚，不误杀>=2.0分真主客倒挂！
+        if leg.is_thin_high_water_bait:
+            juice_adj = 0.50
+        elif leg.juice_equiv_pts < 0:
+            juice_adj = min(0.50, -leg.juice_equiv_pts) if leg.sp < 1.69 else 0.0
+        else:
+            juice_adj = max(-0.25, -leg.juice_equiv_pts)
+        key_adj = 0.0
+        if leg.mkt_key_ev is not None:
+            # 按标准 1.70 赔率基准剥离水位项（水位已由 juice_adj 单独精确计权，杜绝在 1.60 低水盘上重复双重加罚）
+            p_mkt_key = (1.0 + float(leg.mkt_key_ev)) / max(float(leg.sp), 1.01)
+            key_ev_std170 = p_mkt_key * 1.70 - 1.0
+            if key_ev_std170 >= -0.025 and not leg.is_thin_high_water_bait:
+                key_adj = -0.15
+            elif key_ev_std170 <= -0.080:
+                key_adj = 0.20
+        cm_adj = -0.10 if (leg.cross_mkt_confirm_pts >= 1.40 and not leg.is_thin_high_water_bait) else 0.0
+        # 稳健版 V5.2 纪律：状态掉队/三分虚火仅做严格排雷抬高门槛(+0.35分)，绝不因对手摆烂而向下放水降低准入门槛！
+        tact_adj = 0.35 if leg.is_tactical_form_collapse else 0.0
+        base_req = max(
+            1.75,
+            (2.5 if (leg.ext_n_books >= 2 and leg.ext_book_std >= 1.1) else 2.0)
+            + juice_adj
+            + key_adj
+            + cm_adj
+            + tact_adj
+            + sharp_contra_add
+            + reversal_add,
+        )
         if leg.blind_edge_pts is None or leg.blind_edge_pts >= -0.45:
-            return base_req
+            return round(base_req, 3)
         if leg.ext_n_books >= 4 and leg.ext_book_std <= 0.35 and leg.blind_edge_pts >= -1.5:
-            return base_req + 1.0
+            return round(base_req + 1.0, 3)
         return None
     if leg.market == "DXF":
         dxf_slash_add = 1.0 if leg.sp < 1.69 else 0.0
@@ -1533,9 +1692,13 @@ def build_buy_trigger_watchlist(
                 continue
 
             anc_ev = true_wp * float(sf_sp) - 1.0
+            anc_eta = true_wp * float(sf_sp)
+            # V5.1 独赢稳胆『隐形重税过滤器』：中等热门(真实胜率<75%)若被体彩极端压赔抽走>21.5%重税(返还效率<0.785，如68%胜率压至1.10)，直接剔除
+            if true_wp < 0.75 and anc_eta < 0.785:
+                continue
             opp_weak_bonus = 0.025 if opp_st <= -3 else (0.012 if opp_st <= -2 else 0.0)
             nba_pref = 0.015 if c_anc.league == "NBA" else 0.0
-            anc_score = 0.58 * p_lcb + 0.42 * anc_ev + opp_weak_bonus + nba_pref
+            anc_score = 0.56 * p_lcb + 0.44 * anc_ev + opp_weak_bonus + nba_pref
             btn_s = (
                 f"`{c_anc.code}` {c_anc.away_team}@{c_anc.home_team} → 点**【右键 · 主胜 {float(sf_sp):.2f}】**"
                 if side == "home"
@@ -1572,10 +1735,10 @@ def build_buy_trigger_watchlist(
     anchor_ranked.sort(key=lambda x: x[0], reverse=True)
     safe_ml_anchors = [a for _, a in anchor_ranked[:6]]
 
-    # 当存在【一缺一】满格达标主腿（含虽开单关但被体彩砍水至<1.70无法直出单关的强错价腿）时，自动生成『B预案：核心错价主腿 × 硬基本面独赢稳胆 (>=1.70x)』
+    # 当存在满格达标主腿时，始终同步构建『B预案：头号错价主腿 × 硬基本面独赢稳胆 (>=1.70x)』，供与擦边双串做真实 EV & 命中率择优PK！
     plan_b_anchor_pairs: List[dict] = []
-    if not has_direct_single and needs_partner_legs and safe_ml_anchors:
-        r0 = needs_partner_legs[0]
+    if not has_direct_single and ready_single_legs and safe_ml_anchors:
+        r0 = needs_partner_legs[0] if needs_partner_legs else ready_single_legs[0]
         for anc in safe_ml_anchors:
             if anc["code"] == r0["code"]:
                 continue
@@ -1845,6 +2008,48 @@ def optimize_tickets_over_min_odds(
         exclude_dxf=exclude_dxf,
     )
 
+    # V5.2 双强串 vs 一强一铁胆 质量择优仲裁：
+    # 若 primary 为双串(PARLAY_2X1)，但第二腿仅为擦边薄盘导致联合EV偏弱(< -3.8%)且联合胜率偏低(< 36.5%)，
+    # 而同盘存在『头号强腿 × 顶级独赢稳胆(B预案)』在联合EV与联合胜率(+12%以上)上双双更优，则拒绝让擦边第二腿拖死头号强腿！
+    # 反之，若两腿均为高价值强信号(如联合EV >= -3.8% 或高赔真倒挂正EV)，则100%保留高赔双强二串一拿满高回报！
+    if (
+        primary is not None
+        and primary.mode == "PARLAY_2X1"
+        and primary.ev < -0.038
+        and primary.joint_prob < 0.365
+    ):
+        pb_cand_list = buy_watchlist.get("plan_b_anchor_pairs") or []
+        if pb_cand_list:
+            pb_top = pb_cand_list[0]
+            leg_lk = {(g.code, g.pick_code): g for g in all_legs if not g.is_vetoed}
+            pl1 = leg_lk.get((str(pb_top["leg1_code"]), str(pb_top.get("leg1_pick_code", ""))))
+            pl2 = leg_lk.get((str(pb_top["leg2_code"]), str(pb_top.get("leg2_pick_code", ""))))
+            if pl1 is not None and pl2 is not None:
+                c_pb = float(pl1.sp) * float(pl2.sp)
+                jp_pb = float(pb_top.get("joint_prob") or (pl1.model_prob * pl2.model_prob))
+                ev_pb = jp_pb * c_pb - 1.0
+                if (
+                    min_odds - 1e-9 <= c_pb <= max_parlay_odds
+                    and ev_pb > primary.ev + 0.008
+                    and jp_pb >= primary.joint_prob + 0.12
+                ):
+                    primary = RecommendedTicket(
+                        mode="PARLAY_2X1",
+                        effective_odds=round(c_pb, 4),
+                        joint_prob=round(jp_pb, 5),
+                        ev=round(ev_pb, 5),
+                        kelly_quarter=round(min(0.50, max(0.0, 0.25 * ev_pb / max(c_pb - 1.0, 0.1))), 4),
+                        tier=str(pb_top.get("recommended_tier", "B")),
+                        stake_units=float(pb_top.get("recommended_stake_units", 0.50)),
+                        legs=[pl1, pl2],
+                        clv_redline=_build_clv_redline([pl1, pl2]),
+                        rationale=(
+                            f"V5.2择优锁定(头号强腿{pl1.market}+顶级稳胆{pl2.market}，淘汰擦边弱二腿) | "
+                            f"联合赔率{c_pb:.2f}x | 联合胜率{jp_pb*100:.1f}% | EV={ev_pb*100:+.2f}%"
+                        ),
+                        warnings=list(dict.fromkeys(pl1.warnings + pl2.warnings)),
+                    )
+
     # ---------- 5. V4.5.2 用户指令强制出单安全回退模式（must_bet=True：若当日已就位『B预案(满格错价主腿×独赢稳胆)』则硬性锁定保留B预案，绝不用0达标腿凑单覆盖！）----------
     used_must_bet_fallback = False
     used_plan_b_in_must_bet = False
@@ -1893,6 +2098,7 @@ def optimize_tickets_over_min_odds(
             (str(a["code"]), str(a["pick_code"])): 0.025 * (3 - idx)
             for idx, a in enumerate(top3_anchors)
         }
+        ctx_map_mb: Dict[str, MatchMarketContext] = {c.code: c for c in active_contexts}
         safe_legs = [
             lg
             for lg in valid_legs
@@ -1900,14 +2106,26 @@ def optimize_tickets_over_min_odds(
             and lg.model_prob >= min_leg_prob
             and lg.sp <= max_single_odds
             and (
+                lg.code not in ctx_map_mb
+                or audit_leg_fundamentals_fact_checked(
+                    ctx_map_mb[lg.code], lg, is_anchor=((lg.code, lg.pick_code) in safe_anchor_keys)
+                )["passed"]
+            )
+            and (
                 (lg.code, lg.pick_code) in safe_anchor_keys
                 or (
                     lg.edge_tag not in ("DIVERGE", "UNVERIFIED", "FLAT_SP_TRAP", "FALLING_KNIFE")
+                    and not lg.is_thin_high_water_bait
+                    and not lg.is_tactical_form_collapse
                     and (
                         is_v31_qualified_leg(lg)
                         or (lg.market == "RFSF" and (lg.ext_edge_pts or 0.0) >= 0.6)
                         or (lg.market == "DXF" and (lg.ext_edge_pts or 0.0) >= 1.3)
-                        or (lg.market == "SF" and lg.model_prob >= 0.45)
+                        or (
+                            lg.market == "SF"
+                            and lg.model_prob >= 0.45
+                            and (lg.sp < 1.70 or lg.sl_form_edge_pts is None or lg.sl_form_edge_pts >= -0.50)
+                        )
                     )
                 )
             )
@@ -2009,6 +2227,44 @@ def optimize_tickets_over_min_odds(
             primary = mb_candidates[0][1]
             assert primary.effective_odds >= min_odds - 1e-9
             used_must_bet_fallback = True
+        else:
+            # V5.2 防断流兜底：若 safe_legs 中仅剩超低赔腿导致乘积均 < min_odds，自动在全盘零红队禁区合规腿中选最优达标票，确保有球绝不误空仓
+            fallback_pool = [
+                lg for lg in valid_legs
+                if not lg.is_vetoed and lg.model_prob >= min_leg_prob and lg.sp <= max_single_odds
+                and lg.edge_tag not in ("DIVERGE", "UNVERIFIED")
+            ]
+            fb_cands: List[Tuple[float, RecommendedTicket]] = []
+            for l1, l2 in combinations(fallback_pool, 2):
+                if l1.code == l2.code:
+                    continue
+                comb_sp = l1.sp * l2.sp
+                if comb_sp < min_odds - 1e-9 or comb_sp > max_parlay_odds:
+                    continue
+                jp = l1.model_prob * l2.model_prob
+                jev = jp * comb_sp - 1.0
+                ordered = sorted([l1, l2], key=lambda g: g.ev + _resonance_bonus(g), reverse=True)
+                sc = jev + 0.55 * (_resonance_bonus(ordered[0]) + _resonance_bonus(ordered[1])) + 0.18 * jp
+                fb_cands.append((
+                    sc,
+                    RecommendedTicket(
+                        mode="PARLAY_2X1",
+                        effective_odds=round(comb_sp, 4),
+                        joint_prob=round(jp, 5),
+                        ev=round(jev, 5),
+                        kelly_quarter=0.05,
+                        tier="C",
+                        stake_units=0.25,
+                        legs=ordered,
+                        clv_redline=_build_clv_redline(ordered),
+                        rationale=f"MustBet全盘兜底二串一 | 联合赔率{comb_sp:.2f}x | 联合胜率{jp*100:.1f}%",
+                        warnings=list(dict.fromkeys(ordered[0].warnings + ordered[1].warnings)),
+                    ),
+                ))
+            if fb_cands:
+                fb_cands.sort(key=lambda x: x[0], reverse=True)
+                primary = fb_cands[0][1]
+                used_must_bet_fallback = True
 
     if primary is not None and used_plan_b_in_must_bet:
         verdict = "PLAN_B_ANCHOR_PICK"
@@ -2269,7 +2525,7 @@ def audit_leg_fundamentals_fact_checked(
                 "risks": [],
                 "audit_line": "",
             }
-        # 红牌 4（V4.6.4）：非 NBA 低赔独赢蚊子肉伪稳胆红牌（防止单源漏场伪连胜或客场冷态低赔去顶主场连胜队，如穆尔天主@奥布拉多 1.33）
+                # 红牌 4（V4.6.4）：非 NBA 低赔独赢蚊子肉伪稳胆红牌（防止单源漏场伪连胜或客场冷态低赔去顶主场连胜队，如穆尔天主@奥布拉多 1.33）
         if ctx.league != "NBA" and lg.market == "SF" and lg.sp < 1.55:
             my_wr_v = my["recent_wr"]
             if (my["streak"] <= 0 and (my_wr_v is None or my_wr_v < 0.65)) or (
@@ -2285,6 +2541,15 @@ def audit_leg_fundamentals_fact_checked(
                     "risks": [],
                     "audit_line": "",
                 }
+        # 红牌 5（V5.1）：薄垫偏高水诱盘红牌（体彩压低对侧水位<=1.65严防对侧、用>=1.75高水诱买我方且线差<1.15分且无美盘突进）
+        if lg.market == "RFSF" and lg.is_thin_high_water_bait and (lg.ext_edge_pts or 0.0) < 1.15:
+            return {
+                "passed": False,
+                "veto_reason": f"薄垫偏高水诱盘红牌：竞彩高水{lg.sp:.2f}vs对侧低水{lg.opp_sp or 0:.2f}设防且线差仅{lg.ext_edge_pts or 0:.2f}分",
+                "pros": [],
+                "risks": [],
+                "audit_line": "",
+            }
 
     # ---------- 正反双向事实卡片（100% 原始库数值，绝不报喜不报忧） ----------
     pros: List[str] = []

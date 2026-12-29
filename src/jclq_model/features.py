@@ -31,7 +31,7 @@ from jclq_model.odds_math import (
     odds_to_fair_total,
 )
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = Path(r"C:\Users\943054956\.gemini\antigravity\scratch\jclq-model\quant-model")
 ALIASES_PATH = ROOT_DIR / "configs" / "team_aliases.json"
 
 # 100% 纯基本面特征（盲测独立定价引擎专用，零市场盘口输入）
@@ -452,6 +452,13 @@ def _extract_row_features(
     b2b_weak_roster_asymmetry_diff = a_weak_b2b_drag - h_weak_b2b_drag
     foul_pf_ftr_sum = h_st.ftr_ewm * a_st.pf_ewm + a_st.ftr_ewm * h_st.pf_ewm
     tov_pts_pace_sum = h_st.tov_pts_ewm + a_st.tov_pts_ewm
+    tactical_clash_diff = (
+        18.0 * ((h_st.efg_ewm - h_st.opp_efg_ewm) - (a_st.efg_ewm - a_st.opp_efg_ewm))
+        + 12.0 * ((h_st.opp_tov_ewm - h_st.tov_ewm) - (a_st.opp_tov_ewm - a_st.tov_ewm))
+        + 8.0 * ((h_st.orb_ewm - h_st.opp_orb_ewm) - (a_st.orb_ewm - a_st.opp_orb_ewm))
+        + 0.35 * rim_blk_paint_clash_diff
+        + 0.35 * pts_off_tov_net_diff
+    )
 
     # V2.1 升级版乘性对手调整攻防物理基准（50% 长期对手调整 + 50% 近期去三分运气效率）
     h_blend_pace = 0.50 * h_st.adj_pace_l + 0.50 * h_st.adj_pace_s
@@ -551,6 +558,7 @@ def _extract_row_features(
         "foul_discipline_clash_diff": foul_discipline_clash_diff,
         "pts_off_tov_net_diff": pts_off_tov_net_diff,
         "b2b_weak_roster_asymmetry_diff": b2b_weak_roster_asymmetry_diff,
+        "tactical_clash_diff": tactical_clash_diff,
         # Total 基本面特征
         "phys_proj_total": phys_total,
         "phys_exp_pace": exp_pace,
@@ -725,23 +733,27 @@ def _update_states_after_batch(
                  my_fb: float, my_pa: float, op_pa: float,
                  my_ast: float, my_stl: float, my_blk: float, my_pf: float, my_tp_off: float, op_tp_off: float,
                  box_entry: dict) -> None:
+            # V5.1 垃圾时间惨案降噪：当48分钟规整分差>=24分时，末节多为第三阵容互刷，适度压降投射与短线节奏更新权重防污染
+            reg_abs_m = abs(my_pts - op_pts) * reg_scale
+            gb_damp = 0.72 if reg_abs_m >= 24.0 else 1.0
+            a_s_shoot = alpha_s * gb_damp
             st.adj_ortg_s = (1 - alpha_s) * st.adj_ortg_s + alpha_s * adj_o
             st.adj_drtg_s = (1 - alpha_s) * st.adj_drtg_s + alpha_s * adj_d
-            st.adj_pace_s = (1 - alpha_s) * st.adj_pace_s + alpha_s * adj_p
+            st.adj_pace_s = (1 - a_s_shoot) * st.adj_pace_s + a_s_shoot * adj_p
             st.adj_ortg_l = (1 - alpha_l) * st.adj_ortg_l + alpha_l * adj_o
             st.adj_drtg_l = (1 - alpha_l) * st.adj_drtg_l + alpha_l * adj_d
             st.adj_pace_l = (1 - alpha_l) * st.adj_pace_l + alpha_l * adj_p
 
-            st.efg_ewm = (1 - alpha_s) * st.efg_ewm + alpha_s * my_efg
-            st.opp_efg_ewm = (1 - alpha_s) * st.opp_efg_ewm + alpha_s * op_efg
+            st.efg_ewm = (1 - a_s_shoot) * st.efg_ewm + a_s_shoot * my_efg
+            st.opp_efg_ewm = (1 - a_s_shoot) * st.opp_efg_ewm + a_s_shoot * op_efg
             st.tov_ewm = (1 - alpha_s) * st.tov_ewm + alpha_s * my_tov
             st.opp_tov_ewm = (1 - alpha_s) * st.opp_tov_ewm + alpha_s * op_tov
             st.orb_ewm = (1 - alpha_s) * st.orb_ewm + alpha_s * my_orb
             st.opp_orb_ewm = (1 - alpha_s) * st.opp_orb_ewm + alpha_s * op_orb
             st.ftr_ewm = (1 - alpha_s) * st.ftr_ewm + alpha_s * my_ftr
             st.opp_ftr_ewm = (1 - alpha_s) * st.opp_ftr_ewm + alpha_s * op_ftr
-            st.tpar_ewm = (1 - alpha_s) * st.tpar_ewm + alpha_s * my_tpar
-            st.opp_tpar_ewm = (1 - alpha_s) * st.opp_tpar_ewm + alpha_s * op_tpar
+            st.tpar_ewm = (1 - a_s_shoot) * st.tpar_ewm + a_s_shoot * my_tpar
+            st.opp_tpar_ewm = (1 - a_s_shoot) * st.opp_tpar_ewm + a_s_shoot * op_tpar
             st.fb_ewm = (1 - alpha_s) * st.fb_ewm + alpha_s * my_fb
             st.paint_ewm = (1 - alpha_s) * st.paint_ewm + alpha_s * my_pa
             st.opp_paint_ewm = (1 - alpha_s) * st.opp_paint_ewm + alpha_s * op_pa
@@ -752,7 +764,8 @@ def _update_states_after_batch(
             st.tov_pts_ewm = (1 - alpha_s) * st.tov_pts_ewm + alpha_s * my_tp_off
             st.opp_tov_pts_ewm = (1 - alpha_s) * st.opp_tov_pts_ewm + alpha_s * op_tp_off
             if math.isfinite(my_3p):
-                st.tp_base_ewm = 0.94 * st.tp_base_ewm + 0.06 * my_3p
+                tp_a = 0.06 * gb_damp
+                st.tp_base_ewm = (1.0 - tp_a) * st.tp_base_ewm + tp_a * my_3p
 
             # 48 分钟规整得分（剥离单场双加时虚高总分噪音）
             reg_my_pts = my_pts * reg_scale
@@ -788,6 +801,7 @@ def _update_states_after_batch(
                 "my_poss": float(row["h_poss"]), "opp_poss": float(row["a_poss"]),
                 "my_tpm": float(row["h_tpm"]), "my_tpa": float(row["h_tpa"]),
                 "opp_tpm": float(row["a_tpm"]), "opp_tpa": float(row["a_tpa"]),
+                "opp_drtg_diff": pre_a_drtg - lg_ortg, "opp_ortg_diff": pre_a_ortg - lg_ortg,
             },
         )
         _upd(
@@ -803,6 +817,7 @@ def _update_states_after_batch(
                 "my_poss": float(row["a_poss"]), "opp_poss": float(row["h_poss"]),
                 "my_tpm": float(row["a_tpm"]), "my_tpa": float(row["a_tpa"]),
                 "opp_tpm": float(row["h_tpm"]), "opp_tpa": float(row["h_tpa"]),
+                "opp_drtg_diff": pre_h_drtg - lg_ortg, "opp_ortg_diff": pre_h_ortg - lg_ortg,
             },
         )
 

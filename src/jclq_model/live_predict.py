@@ -59,7 +59,7 @@ from jclq_model.ticket_optimizer import (
     summarize_top_unique_pick,
 )
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = Path(r"C:\Users\943054956\.gemini\antigravity\scratch\jclq-model\quant-model")
 CONFIG_DIR = ROOT_DIR / "configs"
 MASTER_CSV = ROOT_DIR / "data" / "clean" / "nba_master.csv"
 AUDIT_SUMMARY = ROOT_DIR / "data" / "audit" / "audit_summary.json"
@@ -924,10 +924,12 @@ def run_live_scan(
 
             # V3.2/V5.0 球员级伤停老伤去重 / 新伤净值折算 / 移出伤病榜核心满血复出回补 / GTD 隔夜盲窗方差注入
             inj_health_pre: Dict[str, object] = {}
+            a_b2b_pre = float(feat_row["away_b2b"].iloc[0]) >= 0.5
+            h_b2b_pre = float(feat_row["home_b2b"].iloc[0]) >= 0.5
             a_cov = a_abbr in (injury_health.get("injury_teams") or ())
             h_cov = h_abbr in (injury_health.get("injury_teams") or ())
-            a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []), espn_team_covered=a_cov)
-            h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []), espn_team_covered=h_cov)
+            a_inj = audit_team_injuries(a_abbr, player_profiles.get(a_abbr, {}), live_injuries.get(a_abbr, []), espn_team_covered=a_cov, is_team_b2b=a_b2b_pre)
+            h_inj = audit_team_injuries(h_abbr, player_profiles.get(h_abbr, {}), live_injuries.get(h_abbr, []), espn_team_covered=h_cov, is_team_b2b=h_b2b_pre)
             inj_margin_delta = h_inj.delta_team_margin_pts - a_inj.delta_team_margin_pts
             inj_total_delta = h_inj.delta_total_pts + a_inj.delta_total_pts
             adj_blind_m = float(pred_b["mu_margin_b"]) + inj_margin_delta
@@ -956,6 +958,11 @@ def run_live_scan(
             ctx.a_l5_total_med = round(float(feat_row["a_l5_total_med"].iloc[0]), 1)
             ctx.h_ftr_pct = round(float(feat_row["h_ftr_pct"].iloc[0]), 1)
             ctx.a_ftr_pct = round(float(feat_row["a_ftr_pct"].iloc[0]), 1)
+            ctx.sl_net_diff_l8 = round(float(feat_row["sl_net_diff_l8"].iloc[0]), 2)
+            ctx.form_trend_diff = round(float(feat_row["sl_net_diff_l8"].iloc[0] - feat_row["adj_net_diff_long"].iloc[0]), 2)
+            ctx.three_pt_bubble_diff = round(float(feat_row["own_3p_luck_diff"].iloc[0] - feat_row["opp_3p_luck_diff"].iloc[0]), 2)
+            if "tactical_clash_diff" in feat_row.columns:
+                ctx.tactical_clash_diff = round(float(feat_row["tactical_clash_diff"].iloc[0]), 2)
 
             a_b2b = float(feat_row["away_b2b"].iloc[0]) >= 0.5
             h_b2b = float(feat_row["home_b2b"].iloc[0]) >= 0.5

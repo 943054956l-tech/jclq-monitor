@@ -34,7 +34,7 @@ from urllib3.util.retry import Retry
 
 from jclq_model.fetch_data import _canonical_abbr, _load_configs
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = Path(r"C:\Users\943054956\.gemini\antigravity\scratch\jclq-model\quant-model")
 RAW_DIR = ROOT_DIR / "data" / "raw"
 MASTER_CSV = ROOT_DIR / "data" / "clean" / "nba_master.csv"
 ESPN_SUMMARY_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary"
@@ -238,6 +238,8 @@ class PlayerRollingProfile:
     fresh_absence_total_delta: float
     # V4.4 新增：每 36 分钟球权消耗量（用于识别高球权持球大核体系坍塌效应，置尾保持向后兼容）
     usage_per36: float = 0.0
+    # V5.1 新增：本季背靠背第二场纯轮休缺勤率（严格点时统计，用于隔夜B2B老将隐含轮休预警）
+    b2b_rest_rate: float = 0.0
 
 
 def _canonical_pos_group(pos: str) -> str:
@@ -306,15 +308,18 @@ def build_player_profiles(
 
     # 按球队时间序列整理每场名单，并记录每位球员全联盟最新归属球队（自动剔除季中被交易离队的旧将！）
     team_chron_games: Dict[str, List[List[dict]]] = defaultdict(list)
+    team_chron_ts: Dict[str, List[pd.Timestamp]] = defaultdict(list)
     latest_team_by_aid: Dict[str, str] = {}
     latest_team_by_name: Dict[str, str] = {}
     for r in sub.itertuples():
         eid = str(r.event_id)
         tmap = box_by_eid.get(eid, {})
+        ts_cur = pd.Timestamp(r.tipoff_utc)
         for tm in (str(r.home_team), str(r.away_team)):
             if tm in tmap:
                 roster = tmap[tm]
                 team_chron_games[tm].append(roster)
+                team_chron_ts[tm].append(ts_cur)
                 for p in roster:
                     if p.get("athlete_id"):
                         latest_team_by_aid[str(p["athlete_id"])] = tm
@@ -448,6 +453,19 @@ def build_player_profiles(
                 off_tilt *= min(1.35, heliocentric_mult)
             total_delta_when_absent = float(np.clip(-off_tilt, -3.4, 1.8))
 
+            # V5.1 严格点时统计该球员在背靠背次战（<=32h）的纯轮休缺勤率（前一场出战 + 次战轮休 + 下一场恢复出战）
+            ts_list = team_chron_ts[tm]
+            b2b_elig = 0
+            b2b_rest = 0
+            for g_i in range(1, n_team_g):
+                if (ts_list[g_i] - ts_list[g_i - 1]).total_seconds() <= 32.0 * 3600.0:
+                    if (g_i - 1) in rec["game_indices"]:
+                        if (g_i in rec["game_indices"]) or (g_i + 1 >= n_team_g) or ((g_i + 1) in rec["game_indices"]):
+                            b2b_elig += 1
+                            if g_i not in rec["game_indices"]:
+                                b2b_rest += 1
+            b2b_rr = round((b2b_rest / float(b2b_elig)), 3) if (b2b_elig >= 2 and b2b_rest >= 2) else 0.0
+
             prof = PlayerRollingProfile(
                 athlete_id=rec["athlete_id"],
                 name=rec["name"],
@@ -465,6 +483,7 @@ def build_player_profiles(
                 fresh_absence_margin_loss=round(raw_margin_worth, 2),
                 fresh_absence_total_delta=round(total_delta_when_absent, 2),
                 usage_per36=round(usage_per36, 1),
+                b2b_rest_rate=b2b_rr,
             )
             t_profiles[key] = prof
         profiles_by_team[tm] = t_profiles
@@ -811,6 +830,7 @@ def audit_team_injuries(
     injury_items: List[dict],
     *,
     espn_team_covered: bool = False,
+    is_team_b2b: bool = False,
 ) -> TeamInjuryAudit:
     """对单支球队执行【正文真实伤情校正 + 老伤去重 + 新伤净值折算 + 移出伤病榜核心满血复出回补 + GTD 盲窗量化】。"""
     audit = TeamInjuryAudit(team=team)
@@ -866,6 +886,9 @@ def audit_team_injuries(
 
         if bucket == "HARD_OUT":
             if is_old_injury:
+                # V5.1：老伤主力首发（场均>=20分钟且连休<=15场）同步计入该位置缺阵总人数，以便该位置再出新伤时准确识别同位连环真空！
+                if prof.mpg_season >= 20.0 and prof.consecutive_missed <= 15:
+                    pos_out_total_cnt[pos_grp] += 1
                 audit.old_injuries_priced_in.append(
                     f"{prof.name}(连休{prof.consecutive_missed}场/L8出{prof.l8_games_played}场·已消化)"
                 )
@@ -998,6 +1021,19 @@ def audit_team_injuries(
             vacuum_pen = round(min(1.6, 0.25 * fr_loss + 0.30 * (tot_cnt - 1)), 2)
             fresh_out_margin_loss += vacuum_pen
             ranked_fresh_outs.append((vacuum_pen, f"同位{pos_cn_map.get(grp, grp)}连伤真空({tot_cnt}人缺,-{vacuum_pen:.1f}分)"))
+
+    # V5.1 背靠背次战老将历史轮休隐含风险预警（21:36停售时尚未挂伤病榜、但本季B2B次战纯轮休率>=55%的核心主力）
+    if is_team_b2b:
+        for pkey_b, prof_b in team_profiles.items():
+            if pkey_b in unavailable_pkeys or prof_b.consecutive_missed >= 1:
+                continue
+            if prof_b.b2b_rest_rate >= 0.55 and prof_b.mpg_season >= 25.0 and prof_b.fresh_absence_margin_loss >= 1.4:
+                b2b_exp = round(min(3.6, prof_b.fresh_absence_margin_loss * prof_b.b2b_rest_rate * 0.75), 2)
+                gtd_exp_sum += b2b_exp
+                gtd_var_sum += (0.45 * b2b_exp) ** 2
+                ranked_gtd_cores.append(
+                    (b2b_exp, f"{prof_b.name}(B2B历史轮休率{prof_b.b2b_rest_rate*100:.0f}%, 隔夜敞口-{b2b_exp:.1f}分)")
+                )
 
     ranked_fresh_outs.sort(key=lambda x: x[0], reverse=True)
     ranked_gtd_cores.sort(key=lambda x: x[0], reverse=True)

@@ -228,6 +228,181 @@ def moneyline_prob_to_implied_margin(
     return float(sigma_margin * _t_ppf(p_home_win, df=df_margin))
 
 
+def solve_market_implied_sigma(
+    fair_spread_home: Optional[float],
+    ext_home_win_prob: Optional[float],
+    df_margin: float = 24.0,
+    min_sigma: float = 10.5,
+    max_sigma: float = 16.8,
+) -> Optional[float]:
+    """V5.1 由外盘『去水公允让分』与『去水独赢主胜率』联立反解单场期权隐含波动率 sigma_mkt。
+
+    数学原理：P(M > 0) = p_home => t_ppf(p_home, df) = mu_M / sigma_mkt = (-fair_spread_home) / sigma_mkt。
+    仅在 |fair_spread_home| >= 2.5 且独赢与让分强弱方向一致时求解，避免平手盘附近分母趋零奇异值。
+    """
+    if fair_spread_home is None or ext_home_win_prob is None:
+        return None
+    if not (math.isfinite(fair_spread_home) and math.isfinite(ext_home_win_prob)):
+        return None
+    h = float(fair_spread_home)
+    p = float(ext_home_win_prob)
+    if abs(h) < 2.5 or not (0.08 <= p <= 0.92):
+        return None
+    mu_mkt = -h
+    if (mu_mkt > 0 and p <= 0.52) or (mu_mkt < 0 and p >= 0.48):
+        return None
+    q = _t_ppf(p, df=max(float(df_margin), 6.0))
+    if abs(q) < 0.12 or (mu_mkt * q) <= 0:
+        return None
+    sig_imp = mu_mkt / q
+    return float(np.clip(sig_imp, min_sigma, max_sigma))
+
+
+@dataclass(frozen=True)
+class JclqSpreadIntrinsicEval:
+    return_rate: float
+    overround: float
+    jclq_fair_spread_home: float
+    breakeven_prob_diff_vs_170: float  # >0 表示赔率高于1.70带来保本率减免，<0 表示砍水抬高保本率
+    trader_skew_against_pts: float     # >0 表示体彩压低对侧水位、用高水诱买我方（隐含线朝对侧偏斜）
+    juice_equiv_pts: float             # 折算为等效让分安全垫分值（正为红利，负为额外所需补偿）
+    is_symmetric_low_vig: bool         # 如 1.75/1.75 或 1.75/1.72 对称高返还良心盘
+    is_asymmetric_high_water_bait: bool  # 如我方 >=1.75 而对侧 <=1.65 体彩偏水严防对侧
+
+
+def analyze_jclq_spread_intrinsic_odds(
+    spread_home: float,
+    rfsf_home_sp: Optional[float],
+    rfsf_away_sp: Optional[float],
+    side: str,
+    sigma_eff: float = 13.5,
+    df_margin: float = 24.0,
+) -> Optional[JclqSpreadIntrinsicEval]:
+    """V5.1 深度剖析竞彩让分赔率本身（返还率、去水隐含中心线、保本率净水等效点差与偏水诱盘识别）。"""
+    side_u = side.lower()
+    my_sp = rfsf_home_sp if side_u == "home" else rfsf_away_sp
+    opp_sp = rfsf_away_sp if side_u == "home" else rfsf_home_sp
+    if my_sp is None or not math.isfinite(my_sp) or my_sp <= 1.01:
+        return None
+    my_sp_f = float(my_sp)
+    be_diff = (1.0 / 1.70) - (1.0 / my_sp_f)  # 1.75 -> +1.68%, 1.65 -> -1.78%, 1.60 -> -3.68%
+    # NBA/FIBA 在 50% 附近每 1 分让分约对应 (pdf_0 / sigma_eff) 胜率密度
+    dp_per_pt = max(0.022, float(student_t.pdf(0.0, df=max(df_margin, 6.0))) / max(sigma_eff, 8.5))
+
+    if opp_sp is not None and math.isfinite(opp_sp) and float(opp_sp) > 1.01:
+        opp_sp_f = float(opp_sp)
+        overround = (1.0 / my_sp_f) + (1.0 / opp_sp_f)
+        ret_rate = 1.0 / overround
+        h_sp = my_sp_f if side_u == "home" else opp_sp_f
+        a_sp = opp_sp_f if side_u == "home" else my_sp_f
+        try:
+            jc_fair_sp = odds_to_fair_spread_home(spread_home, h_sp, a_sp, sigma_margin=sigma_eff, df_margin=df_margin)
+        except ValueError:
+            jc_fair_sp = float(spread_home)
+        # 对买主胜：jc_fair_sp > spread_home 代表体彩隐含主队没那么强（朝对侧偏斜 > 0）
+        skew_against = (jc_fair_sp - float(spread_home)) if side_u == "home" else (float(spread_home) - jc_fair_sp)
+        is_sym_low_vig = (ret_rate >= 0.862) and (my_sp_f >= 1.73) and (opp_sp_f >= 1.69)
+        is_bait = (my_sp_f >= 1.75) and (opp_sp_f <= 1.65) and (my_sp_f - opp_sp_f >= 0.095)
+    else:
+        overround = 1.1765
+        ret_rate = 0.85
+        jc_fair_sp = float(spread_home)
+        skew_against = 0.0
+        is_sym_low_vig = False
+        is_bait = False
+
+    raw_equiv = be_diff / dp_per_pt
+    if is_bait:
+        # 体彩压低对侧水位严防对侧、用高水吸引我方时，严禁把高水当成安全垫减免，反而扣除偏水警示折价
+        juice_equiv = -min(0.40, 0.35 * max(0.0, skew_against))
+    elif raw_equiv >= 0:
+        # 对称高返还盘（如 1.75/1.75）释放 65% 低抽水红利，普通微高水保守释放 30%
+        juice_equiv = min(0.35, raw_equiv * (0.65 if is_sym_low_vig else 0.30))
+    else:
+        # 砍水侧（如 1.65 / 1.60）：按真实保本胜率增幅连续折算所需额外安全垫（1.65 约 -0.58分，1.60 约 -1.20分）
+        juice_equiv = max(-1.35, raw_equiv)
+
+    return JclqSpreadIntrinsicEval(
+        return_rate=round(ret_rate, 4),
+        overround=round(overround, 4),
+        jclq_fair_spread_home=round(jc_fair_sp, 3),
+        breakeven_prob_diff_vs_170=round(be_diff, 5),
+        trader_skew_against_pts=round(skew_against, 3),
+        juice_equiv_pts=round(juice_equiv, 3),
+        is_symmetric_low_vig=is_sym_low_vig,
+        is_asymmetric_high_water_bait=is_bait,
+    )
+
+
+def analyze_cross_market_sf_rfsf(
+    spread_home: Optional[float],
+    rfsf_home_sp: Optional[float],
+    rfsf_away_sp: Optional[float],
+    sf_home_sp: Optional[float],
+    sf_away_sp: Optional[float],
+    side: str,
+    sigma_eff: float = 13.5,
+    df_margin: float = 24.0,
+) -> float:
+    """V5.1 同场竞彩『胜负(SF) vs 让分(RFSF)』跨玩法内在一致性裂口（正值代表体彩自家 SF 已先砍水认同我方让分方向）。"""
+    if (
+        spread_home is None or rfsf_home_sp is None or rfsf_away_sp is None
+        or sf_home_sp is None or sf_away_sp is None
+    ):
+        return 0.0
+    if min(rfsf_home_sp, rfsf_away_sp, sf_home_sp, sf_away_sp) <= 1.01:
+        return 0.0
+    try:
+        dv_sf = devig_two_way(float(sf_home_sp), float(sf_away_sp), method="power")
+        # 极低赔区间（<1.08）受保底赔率截断失真，仅在 0.10 <= p_sf <= 0.90 区间做跨玩法反演
+        if not (0.10 <= dv_sf.prob_a <= 0.90):
+            return 0.0
+        sf_imp_spread_home = -moneyline_prob_to_implied_margin(dv_sf.prob_a, sigma_margin=sigma_eff, df_margin=df_margin)
+        rfsf_fair_home = odds_to_fair_spread_home(
+            float(spread_home), float(rfsf_home_sp), float(rfsf_away_sp), sigma_margin=sigma_eff, df_margin=df_margin
+        )
+    except ValueError:
+        return 0.0
+    # 买主胜：若 sf_imp_spread_home 比 rfsf_fair_home 更负（主队更强），差值 rfsf_fair_home - sf_imp_spread_home > 0
+    gap = (rfsf_fair_home - sf_imp_spread_home) if side.lower() == "home" else (sf_imp_spread_home - rfsf_fair_home)
+    return round(float(np.clip(gap, -5.0, 5.0)), 3)
+
+
+def analyze_sfc_implied_cover(
+    sfc_sp_map: Optional[Dict[str, float]],
+    spread_home: Optional[float],
+    side: str,
+) -> Tuple[Optional[float], Optional[float]]:
+    """V5.2 由竞彩同场 12 档胜分差(SFC)赔率幂律去水反推体彩早盘原始定价的 (我方独赢率, 我方穿盘率)。"""
+    if not sfc_sp_map or len(sfc_sp_map) < 12:
+        return None, None
+    try:
+        odds12 = [float(sfc_sp_map[k]) for k in SFC_BUCKETS]
+        if any((not math.isfinite(o) or o <= 1.01) for o in odds12):
+            return None, None
+        p12 = devig_multi_way(odds12, method="power")
+    except (KeyError, ValueError, TypeError):
+        return None, None
+    h_win = float(sum(p12[6:]))
+    my_win = h_win if side.lower() == "home" else (1.0 - h_win)
+    if spread_home is None or not math.isfinite(spread_home):
+        return round(my_win, 4), None
+    need_m = -float(spread_home)
+    h_cov = 0.0
+    for idx, bname in enumerate(SFC_BUCKETS):
+        lo, hi = SFC_RANGES[bname]
+        if hi < need_m:
+            continue
+        if lo > need_m:
+            h_cov += float(p12[idx])
+        else:
+            ints = [m for m in range(int(lo), int(min(hi, 40)) + 1) if m != 0]
+            hits = [m for m in ints if m > need_m]
+            h_cov += float(p12[idx]) * (len(hits) / max(len(ints), 1))
+    my_cov = h_cov if side.lower() == "home" else (1.0 - h_cov)
+    return round(my_win, 4), round(my_cov, 4)
+
+
 def margin_to_moneyline_probs(
     mu_margin: float,
     sigma_margin: float,
