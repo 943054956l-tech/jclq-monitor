@@ -3391,10 +3391,74 @@
       "batch": "3",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "20:30:00",
+      "on_sale": 19,
+      "coverage": {
+        "official": 0,
+        "external_spread": 15,
+        "non_nba": 13,
+        "non_nba_spread": 9,
+        "non_nba_total": 9,
+        "non_nba_moneyline": 9,
+        "non_nba_form": 9
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 7,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 19,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 15,
+          "quoted": 15,
+          "conflicts": 3,
+          "single_agree": 15,
+          "single_disagree": 0,
+          "handicap": 9,
+          "goals": 9,
+          "europe": 9,
+          "analysis": 9,
+          "issues": {}
+        },
+        "injury_unknown": 1,
+        "nba_games": 6
+      },
+      "gaps": [
+        "official",
+        "external_spread",
+        "non_nba_total",
+        "non_nba_moneyline",
+        "non_nba_form",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "accepted",
+      "run": "52677234926",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "4",
+      "gap_seconds": 600,
+      "delay_seconds": 0,
+      "handoff_from": {
+        "run": "52677234926",
+        "attempt": "1",
+        "batch": "3",
+        "time_cst": "20:20:00"
+      }
     }
   ],
   "last": {
-    "time_cst": "20:20:00",
+    "time_cst": "20:30:00",
     "on_sale": 19,
     "coverage": {
       "official": 0,
@@ -3409,7 +3473,7 @@
     "source_health": {
       "cpbao": "ok",
       "wubai": "ok",
-      "conflicts": 8,
+      "conflicts": 7,
       "backup_added": 0,
       "official_requests": {
         "jc": 567,
@@ -3422,7 +3486,7 @@
       "dxvs": {
         "index": 15,
         "quoted": 15,
-        "conflicts": 2,
+        "conflicts": 3,
         "single_agree": 15,
         "single_disagree": 0,
         "handicap": 9,
@@ -3447,8 +3511,14 @@
     "run": "52677234926",
     "event": "workflow_run",
     "attempt": "1",
-    "batch": "3",
+    "batch": "4",
     "gap_seconds": 600,
-    "delay_seconds": 0
+    "delay_seconds": 0,
+    "handoff_from": {
+      "run": "52677234926",
+      "attempt": "1",
+      "batch": "3",
+      "time_cst": "20:20:00"
+    }
   }
 }
