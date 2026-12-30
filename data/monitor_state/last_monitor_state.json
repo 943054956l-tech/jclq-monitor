@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2026-12-30 17:50:00 CST",
+  "scan_time_cst": "2026-12-30 18:00:00 CST",
   "last_data_refresh_et": "2026-12-30",
   "last_post_west_sync_cst": "2026-12-30",
   "jclq_source": "cpbao.com",
@@ -19,7 +19,7 @@
     "dxvs": {
       "index": 15,
       "quoted": 15,
-      "conflicts": 1,
+      "conflicts": 3,
       "single_agree": 15,
       "single_disagree": 0,
       "handicap": 9,
@@ -814,21 +814,21 @@
       "mk": "20261230-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -926,25 +926,25 @@
       "mk": "20261230-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": -0.21,
           "ext_sp_per_hour": -0.07,
           "ext_tot": 0.3,
           "ext_tot_per_hour": 0.1
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.08,
           "ext_tot": 0.3,
           "ext_tot_per_hour": 0.31
         },
         "15": {
-          "elapsed_min": 18.3,
-          "ext_sp": 0.05,
-          "ext_sp_per_hour": 0.16,
+          "elapsed_min": 17.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.2,
-          "ext_tot_per_hour": 0.66
+          "ext_tot_per_hour": 0.67
         }
       },
       "official_id": null,
@@ -1009,13 +1009,13 @@
       "ext_open_spread": -7.8,
       "ext_spread_move": 0.98,
       "short_spread_vel": 0.08,
-      "late_spread_steam": 0.05,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -7.21,
       "intraday_max_ext_sp": -6.61,
       "ext_fair_total": 199.8,
       "ext_total_move": 0.3,
       "ext_n_books": 11,
-      "ext_book_std": 0.41,
+      "ext_book_std": 0.42,
       "ext_num_bets": 0,
       "sp_home_ticket_pct": null,
       "sp_home_money_pct": null,
@@ -1071,9 +1071,9 @@
       "jclq_spread": -3.5,
       "rfsf_away_sp": 1.6,
       "rfsf_home_sp": 1.81,
-      "jclq_total": 170.5,
-      "dxf_over_sp": 1.62,
-      "dxf_under_sp": 1.78,
+      "jclq_total": 171.5,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_sp_source": null,
@@ -1116,23 +1116,23 @@
       "mk": "20261230-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": -0.01,
           "ext_sp_per_hour": -0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": -0.01,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
-          "ext_sp": -0.01,
-          "ext_sp_per_hour": -0.03,
+          "elapsed_min": 17.9,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1199,7 +1199,7 @@
       "ext_open_spread": 1.81,
       "ext_spread_move": -0.11,
       "short_spread_vel": -0.01,
-      "late_spread_steam": -0.01,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 1.7,
       "intraday_max_ext_sp": 1.8,
       "ext_fair_total": 182.36,
@@ -1228,21 +1228,21 @@
       "mk": "20261230-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": -0.03,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": -0.03,
           "ext_sp_per_hour": -0.03,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": -0.03,
           "ext_sp_per_hour": -0.1,
           "ext_tot": 0.0,
@@ -1496,21 +1496,21 @@
       "mk": "20261230-309",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.35,
           "ext_tot_per_hour": -0.12
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.35,
-          "ext_tot_per_hour": -0.36
+          "ext_tot": -0.22,
+          "ext_tot_per_hour": -0.23
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1573,7 +1573,7 @@
       "ext_tot_source": "dxvs",
       "ext_wp_source": "dxvs",
       "ext_n_tot_books": 10,
-      "ext_tot_book_std": 0.62,
+      "ext_tot_book_std": 0.48,
       "ext_n_wp_books": 6,
       "ext_home_win_prob": 0.8672,
       "ext_books_detail": "大象比分 10 家",
@@ -1609,21 +1609,21 @@
       "mk": "20261230-310",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1721,21 +1721,21 @@
       "mk": "20261230-311",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": -0.12,
           "ext_sp_per_hour": -0.04,
           "ext_tot": -0.25,
           "ext_tot_per_hour": -0.08
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.25,
           "ext_tot_per_hour": -0.26
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1749,10 +1749,11 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF",
           "SFC"
         ],
-        "conflicts": [],
+        "conflicts": [
+          "DXF"
+        ],
         "single_agree": [
           "SFC"
         ],
@@ -1866,9 +1867,9 @@
       "jclq_spread": -1.5,
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
-      "jclq_total": 179.5,
-      "dxf_over_sp": 1.66,
-      "dxf_under_sp": 1.74,
+      "jclq_total": 180.5,
+      "dxf_over_sp": 1.7,
+      "dxf_under_sp": 1.7,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_sp_source": null,
@@ -1911,21 +1912,21 @@
       "mk": "20261230-313",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.24,
           "ext_sp_per_hour": 0.08,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -2023,21 +2024,21 @@
       "mk": "20261230-314",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -2135,25 +2136,25 @@
       "mk": "20261230-315",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.01,
-          "ext_tot": 0.12,
-          "ext_tot_per_hour": 0.04
+          "ext_tot": 0.17,
+          "ext_tot_per_hour": 0.06
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": -0.1,
           "ext_sp_per_hour": -0.1,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.03
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.1
         }
       },
       "official_id": null,
@@ -2221,11 +2222,11 @@
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -9.23,
       "intraday_max_ext_sp": -8.99,
-      "ext_fair_total": 220.31,
-      "ext_total_move": 0.08,
+      "ext_fair_total": 220.28,
+      "ext_total_move": 0.05,
       "ext_n_books": 6,
       "ext_book_std": 0.22,
-      "ext_num_bets": 1014,
+      "ext_num_bets": 1040,
       "sp_home_ticket_pct": 61.0,
       "sp_home_money_pct": 49.0,
       "tot_over_ticket_pct": 63.0,
@@ -2256,21 +2257,21 @@
       "mk": "20261230-316",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.01,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.25,
-          "ext_tot_per_hour": 0.08
+          "ext_tot": 0.2,
+          "ext_tot_per_hour": 0.07
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.02,
           "ext_tot_per_hour": -0.02
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.02,
@@ -2346,7 +2347,7 @@
       "ext_total_move": 0.31,
       "ext_n_books": 6,
       "ext_book_std": 0.34,
-      "ext_num_bets": 1070,
+      "ext_num_bets": 1095,
       "sp_home_ticket_pct": 49.0,
       "sp_home_money_pct": 38.0,
       "tot_over_ticket_pct": 66.0,
@@ -2378,25 +2379,25 @@
       "mk": "20261230-317",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": -0.06,
           "ext_sp_per_hour": -0.02,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.02
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.06,
+          "ext_tot_per_hour": 0.06
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_tot": 0.06,
+          "ext_tot_per_hour": 0.2
         }
       },
       "official_id": null,
@@ -2464,11 +2465,11 @@
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 11.62,
       "intraday_max_ext_sp": 11.79,
-      "ext_fair_total": 225.94,
-      "ext_total_move": -0.29,
+      "ext_fair_total": 226.0,
+      "ext_total_move": -0.23,
       "ext_n_books": 6,
       "ext_book_std": 0.2,
-      "ext_num_bets": 843,
+      "ext_num_bets": 853,
       "sp_home_ticket_pct": 47.0,
       "sp_home_money_pct": 57.0,
       "tot_over_ticket_pct": 70.0,
@@ -2476,7 +2477,7 @@
       "blind_margin": -10.64,
       "blind_total": 228.25,
       "best_unslashed_rfsf_edge": 1.23,
-      "best_unslashed_dxf_edge": 2.56,
+      "best_unslashed_dxf_edge": 2.5,
       "injury_summary": "主老伤已消化(1人)",
       "injury_status": "verified",
       "away_recent_streak": 13,
@@ -2492,21 +2493,21 @@
       "mk": "20261230-318",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.24,
           "ext_sp_per_hour": 0.08,
           "ext_tot": -0.19,
           "ext_tot_per_hour": -0.06
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -2582,7 +2583,7 @@
       "ext_total_move": 0.83,
       "ext_n_books": 6,
       "ext_book_std": 0.46,
-      "ext_num_bets": 419,
+      "ext_num_bets": 424,
       "sp_home_ticket_pct": 22.0,
       "sp_home_money_pct": 13.0,
       "tot_over_ticket_pct": 77.0,
@@ -2609,21 +2610,21 @@
       "mk": "20261230-319",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.2,
           "ext_sp_per_hour": 0.07,
           "ext_tot": -0.05,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -2636,11 +2637,12 @@
       "third_party_comparison": {
         "matched": [
           "SF",
-          "RFSF",
           "DXF",
           "SFC"
         ],
-        "conflicts": [],
+        "conflicts": [
+          "RFSF"
+        ],
         "single_agree": [
           "SFC"
         ],
@@ -2699,7 +2701,7 @@
       "ext_total_move": -0.84,
       "ext_n_books": 6,
       "ext_book_std": 0.27,
-      "ext_num_bets": 802,
+      "ext_num_bets": 827,
       "sp_home_ticket_pct": 31.0,
       "sp_home_money_pct": 22.0,
       "tot_over_ticket_pct": 53.0,
@@ -2731,25 +2733,25 @@
       "mk": "20261230-320",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.5,
+          "elapsed_min": 178.0,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.03,
-          "ext_tot": 1.08,
-          "ext_tot_per_hour": 0.36
+          "ext_tot": 1.11,
+          "ext_tot_per_hour": 0.37
         },
         "60": {
-          "elapsed_min": 58.2,
+          "elapsed_min": 57.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.11,
           "ext_tot_per_hour": 0.11
         },
         "15": {
-          "elapsed_min": 18.3,
+          "elapsed_min": 17.9,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.02,
-          "ext_tot_per_hour": 0.07
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -2807,7 +2809,7 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.05,
+      "ext_tot_book_std": 0.04,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.2663,
       "ext_books_detail": "DK:+6.5/FD:+6.5/BR:+7.5/MGM:+6.5",
@@ -2821,7 +2823,7 @@
       "ext_total_move": 1.31,
       "ext_n_books": 6,
       "ext_book_std": 0.16,
-      "ext_num_bets": 383,
+      "ext_num_bets": 388,
       "sp_home_ticket_pct": 40.0,
       "sp_home_money_pct": 26.0,
       "tot_over_ticket_pct": 83.0,
