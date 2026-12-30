@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-30 21:19:00 CST",
+  "scan_time_cst": "2026-12-30 21:22:00 CST",
   "last_data_refresh_et": "2026-12-30",
   "last_post_west_sync_cst": "2026-12-30",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 9,
+    "conflicts": 6,
     "backup_added": 0,
     "official_requests": {
       "jc": 567,
@@ -19,8 +19,8 @@
     "dxvs": {
       "index": 15,
       "quoted": 15,
-      "conflicts": 6,
-      "single_agree": 13,
+      "conflicts": 1,
+      "single_agree": 15,
       "single_disagree": 0,
       "handicap": 9,
       "goals": 9,
@@ -98,11 +98,11 @@
         "pick_label": "爵士+5.5(主)",
         "line": 5.5,
         "sp": 1.75,
-        "curr_vs_ext": "竞彩 爵士+5.5@1.75 vs 美盘 爵士+5.4",
-        "current_edge_pts": 0.06,
+        "curr_vs_ext": "竞彩 爵士+5.5@1.75 vs 美盘 爵士+5.2",
+        "current_edge_pts": 0.27,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.94,
-        "progress_pct": 3,
+        "shortfall_pts": 1.73,
+        "progress_pct": 13,
         "us_target_line": 3.5,
         "jclq_target_line": 7.5,
         "trigger_us": "美盘看好主队走强至 爵士+3.5 及更少受让(主≤+3.5)",
@@ -148,10 +148,10 @@
         "pick_code": "SF_AWAY",
         "pick_label": "尼克斯胜(客)",
         "sp": 1.29,
-        "true_win_prob": 0.6492,
-        "ev": -0.1625,
+        "true_win_prob": 0.6446,
+        "ev": -0.1684,
         "button_guide": "`周三319` 尼克斯@爵士 → 点**【左键 · 主负(客胜) 1.29】**",
-        "reason": "外盘顺势深拉+0.9分 ｜ 16-16(Net+2.2,L8:3-5/-0.2) @ 9-24(Net-5.4,L8:2-6/-10.2)"
+        "reason": "16-16(Net+2.2,L8:3-5/-0.2) @ 9-24(Net-5.4,L8:2-6/-10.2)"
       }
     ],
     "plan_b_anchor_pairs": []
@@ -221,11 +221,11 @@
         "pick_label": "爵士+5.5(主)",
         "line": 5.5,
         "sp": 1.75,
-        "curr_vs_ext": "竞彩 爵士+5.5@1.75 vs 美盘 爵士+5.4",
-        "current_edge_pts": 0.06,
+        "curr_vs_ext": "竞彩 爵士+5.5@1.75 vs 美盘 爵士+5.2",
+        "current_edge_pts": 0.27,
         "req_edge_pts": 2.0,
-        "shortfall_pts": 1.94,
-        "progress_pct": 3,
+        "shortfall_pts": 1.73,
+        "progress_pct": 13,
         "us_target_line": 3.5,
         "jclq_target_line": 7.5,
         "trigger_us": "美盘看好主队走强至 爵士+3.5 及更少受让(主≤+3.5)",
@@ -233,31 +233,6 @@
         "trigger_formula": "① 美盘看好主队走强至 爵士+3.5 及更少受让(主≤+3.5)；或 ② 竞彩主队多受让至 爵士+7.5 及更多(主≥+7.5, SP≥1.70)",
         "catalyst_note": "紧盯晚间美盘主力资金流向与首发名单",
         "button_guide": "`周三319` 尼克斯@爵士 → 点**【右键 · 让分主胜 1.75】**（即主队爵士+5.5(主)）"
-      },
-      {
-        "key": "周三320:DXF_OVER",
-        "status": "WATCHING",
-        "code": "周三320",
-        "league": "NBA",
-        "matchup": "火箭@勇士",
-        "b2b_tag": "客B2B",
-        "market": "DXF",
-        "pick_code": "DXF_OVER",
-        "pick_label": "大221.5",
-        "line": 221.5,
-        "sp": 1.7,
-        "curr_vs_ext": "竞彩大221.5@1.70 vs 美盘221.8",
-        "current_edge_pts": 0.33,
-        "req_edge_pts": 2.5,
-        "shortfall_pts": 2.17,
-        "progress_pct": 13,
-        "us_target_line": 224.0,
-        "jclq_target_line": 218.5,
-        "trigger_us": "美盘总分升至 ≥ 224.0",
-        "trigger_jclq": "竞彩总分降至 ≤ 218.5(SP≥1.70)",
-        "trigger_formula": "① 美盘总分升至 ≥ 224.0；或 ② 竞彩总分降至 ≤ 218.5(SP≥1.70)",
-        "catalyst_note": "赛程[客B2B] ｜ 盲测基本面强支撑(+3.3分)",
-        "button_guide": "`周三320` 火箭@勇士 → 点**【大分 1.70】**（总分>221.5）"
       },
       {
         "key": "周三316:DXF_UNDER",
@@ -321,10 +296,10 @@
         "pick_code": "SF_AWAY",
         "pick_label": "尼克斯胜(客)",
         "sp": 1.29,
-        "true_win_prob": 0.6492,
-        "ev": -0.1625,
+        "true_win_prob": 0.6446,
+        "ev": -0.1684,
         "button_guide": "`周三319` 尼克斯@爵士 → 点**【左键 · 主负(客胜) 1.29】**",
-        "reason": "外盘顺势深拉+0.9分 ｜ 16-16(Net+2.2,L8:3-5/-0.2) @ 9-24(Net-5.4,L8:2-6/-10.2)"
+        "reason": "16-16(Net+2.2,L8:3-5/-0.2) @ 9-24(Net-5.4,L8:2-6/-10.2)"
       }
     ],
     "plan_b_anchor_pairs": []
@@ -390,14 +365,14 @@
       "stake_units": 0.25,
       "recommended_stake_rmb": 100,
       "stake_rule_note": "🔵 标准达标安全垫(线差1.2~2.0分+外盘稳态)：建议标准仓 100元 (0.50U)",
-      "effective_odds": 2.193,
-      "joint_prob": 0.3584,
-      "ev": -0.2141,
-      "payout_50": 109.65,
-      "payout_100": 219.3,
-      "payout_rec": 219.3,
-      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周三318` 76人@太阳 → 点**【右键 · 让分主胜 1.70】**（即主队太阳-2.5(主)） ＋ `周三319` 尼克斯@爵士 → 点**【左键 · 主负(客胜) 1.29】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `219.30 元`（回报 `2.19` 倍，差1分钱即点反！）**",
-      "clv_redline": "周三318太阳-2.5(主)：停售前若外围向反向移动>=1.5分撤单；周三319尼克斯胜(客)：核查临场核心伤停与主胜水位异动",
+      "effective_odds": 1.785,
+      "joint_prob": 0.4373,
+      "ev": -0.2194,
+      "payout_50": 89.25,
+      "payout_100": 178.5,
+      "payout_rec": 178.5,
+      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周三318` 76人@太阳 → 点**【右键 · 让分主胜 1.70】**（即主队太阳-2.5(主)） ＋ `周三317` 凯尔特人@公牛 → 点**【左键 · 主负(客胜) 1.05】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `178.50 元`（回报 `1.78` 倍，差1分钱即点反！）**",
+      "clv_redline": "周三318太阳-2.5(主)：停售前若外围向反向移动>=1.5分撤单；周三317凯尔特人胜(客)：核查临场核心伤停与主胜水位异动",
       "legs": [
         {
           "code": "周三318",
@@ -418,22 +393,22 @@
           "button_guide": "`周三318` 76人@太阳 → 点**【右键 · 让分主胜 1.70】**（即主队太阳-2.5(主)）"
         },
         {
-          "code": "周三319",
+          "code": "周三317",
           "league": "NBA",
-          "matchup": "尼克斯@爵士",
+          "matchup": "凯尔特人@公牛",
           "market": "SF",
           "pick_code": "SF_AWAY",
-          "pick_label": "尼克斯胜(客)",
+          "pick_label": "凯尔特人胜(客)",
           "line": 0.0,
-          "sp": 1.29,
-          "prob": 0.6492,
-          "ext_edge": -10.76,
+          "sp": 1.05,
+          "prob": 0.7922,
+          "ext_edge": -11.47,
           "is_qualified": false,
           "is_anchor": true,
-          "ext_vs_jclq": "外盘去水胜率 66.8%，外盘让分 +5.44",
-          "fund_note": "外盘顺势深拉+0.9分 ｜ 16-16(Net+2.2,L8:3-5/-0.2) @ 9-24(Net-5.4,L8:2-6/-10.2)",
-          "audit_line": "✅利好：近期净胜分占优(-0.2 vs -10.2)、外盘4庄同步顺势突破(零回吐) ｜ ⚠️实情风险核查：无显著逆风红牌",
-          "button_guide": "`周三319` 尼克斯@爵士 → 点**【左键 · 主负(客胜) 1.29】**"
+          "ext_vs_jclq": "外盘去水胜率 83.8%，外盘让分 +11.91",
+          "fund_note": "我方13连胜 ｜ 对手2连败 ｜ 25-8(Net+9.4,L8:8-0/+15.7) @ 13-19(Net-2.3,L8:3-5/+4.3)",
+          "audit_line": "✅利好：体能占优(对手背靠背/我方休整)、我方13连胜、对手2连败 ｜ ⚠️实情风险核查：无显著逆风红牌",
+          "button_guide": "`周三317` 凯尔特人@公牛 → 点**【左键 · 主负(客胜) 1.05】**"
         }
       ],
       "slot_index": 1,
@@ -446,14 +421,14 @@
       "stake_units": 0.25,
       "recommended_stake_rmb": 100,
       "stake_rule_note": "🟡 应急/薄垫优选单(线差<1.2分)：硬性封顶 100元 (严禁打200元以上重仓！)",
-      "effective_odds": 1.785,
-      "joint_prob": 0.4485,
-      "ev": -0.1993,
-      "payout_50": 89.25,
-      "payout_100": 178.5,
-      "payout_rec": 178.5,
-      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周三309` 哈根@波恩 → 点**【左键 · 让分主负 1.70】**（即客队哈根+12.5(客)） ＋ `周三317` 凯尔特人@公牛 → 点**【左键 · 主负(客胜) 1.05】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `178.50 元`（回报 `1.78` 倍，差1分钱即点反！）**",
-      "clv_redline": "周三309哈根+12.5(客)：停售前若外围向反向移动>=1.5分撤单；周三317凯尔特人胜(客)：核查临场核心伤停与主胜水位异动",
+      "effective_odds": 1.87,
+      "joint_prob": 0.4255,
+      "ev": -0.2043,
+      "payout_50": 93.5,
+      "payout_100": 187.0,
+      "payout_rec": 187.0,
+      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周三309` 哈根@波恩 → 点**【左键 · 让分主负 1.70】**（即客队哈根+12.5(客)） ＋ `周三315` 鹈鹕@活塞 → 点**【右键 · 主胜 1.10】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `187.00 元`（回报 `1.87` 倍，差1分钱即点反！）**",
+      "clv_redline": "周三309哈根+12.5(客)：停售前若外围向反向移动>=1.5分撤单；周三315活塞胜(主)：核查临场核心伤停与主胜水位异动",
       "legs": [
         {
           "code": "周三309",
@@ -474,62 +449,6 @@
           "button_guide": "`周三309` 哈根@波恩 → 点**【左键 · 让分主负 1.70】**（即客队哈根+12.5(客)）"
         },
         {
-          "code": "周三317",
-          "league": "NBA",
-          "matchup": "凯尔特人@公牛",
-          "market": "SF",
-          "pick_code": "SF_AWAY",
-          "pick_label": "凯尔特人胜(客)",
-          "line": 0.0,
-          "sp": 1.05,
-          "prob": 0.7922,
-          "ext_edge": -11.47,
-          "is_qualified": false,
-          "is_anchor": true,
-          "ext_vs_jclq": "外盘去水胜率 83.8%，外盘让分 +11.91",
-          "fund_note": "我方13连胜 ｜ 对手2连败 ｜ 25-8(Net+9.4,L8:8-0/+15.7) @ 13-19(Net-2.3,L8:3-5/+4.3)",
-          "audit_line": "✅利好：体能占优(对手背靠背/我方休整)、我方13连胜、对手2连败 ｜ ⚠️实情风险核查：无显著逆风红牌",
-          "button_guide": "`周三317` 凯尔特人@公牛 → 点**【左键 · 主负(客胜) 1.05】**"
-        }
-      ],
-      "slot_index": 2,
-      "slot_title": "第 2 张实票 · 跨联赛加买单（直接打）"
-    },
-    {
-      "nba_count": 1,
-      "channel": "出票点优选·让分错价×独赢稳胆",
-      "tier": "C",
-      "stake_units": 0.25,
-      "recommended_stake_rmb": 100,
-      "stake_rule_note": "🟡 应急/薄垫优选单(线差<1.2分)：硬性封顶 100元 (严禁打200元以上重仓！)",
-      "effective_odds": 1.87,
-      "joint_prob": 0.4007,
-      "ev": -0.2506,
-      "payout_50": 93.5,
-      "payout_100": 187.0,
-      "payout_rec": 187.0,
-      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周三313` 约文图特@穆尔天主 → 点**【左键 · 让分主负 1.70】**（即客队约文图特+6.5(客)） ＋ `周三315` 鹈鹕@活塞 → 点**【右键 · 主胜 1.10】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `187.00 元`（回报 `1.87` 倍，差1分钱即点反！）**",
-      "clv_redline": "周三313约文图特+6.5(客)：停售前若外围向反向移动>=1.5分撤单；周三315活塞胜(主)：核查临场核心伤停与主胜水位异动",
-      "legs": [
-        {
-          "code": "周三313",
-          "league": "ACB",
-          "matchup": "约文图特@穆尔天主",
-          "market": "RFSF",
-          "pick_code": "RFSF_AWAY",
-          "pick_label": "约文图特+6.5(客)",
-          "line": -6.5,
-          "sp": 1.7,
-          "prob": 0.5333,
-          "ext_edge": 1.0,
-          "is_qualified": false,
-          "is_anchor": false,
-          "ext_vs_jclq": "竞彩主让 -6.5 vs 外盘11庄 -5.50（正向优 +1.00 分）",
-          "fund_note": "近10场5-5(上场胜,Net+1.4,休4天) @ 近10场5-5(2连败,Net+6.5,休3天)（大象比分，休息间隔按北京时间日期估算）",
-          "audit_line": "✅利好：对手2连败、盲测同向支持(+1.0分) ｜ ⚠️实情风险核查：近期净胜分弱于对手(+1.4 vs +6.5)",
-          "button_guide": "`周三313` 约文图特@穆尔天主 → 点**【左键 · 让分主负 1.70】**（即客队约文图特+6.5(客)）"
-        },
-        {
           "code": "周三315",
           "league": "NBA",
           "matchup": "鹈鹕@活塞",
@@ -548,8 +467,8 @@
           "button_guide": "`周三315` 鹈鹕@活塞 → 点**【右键 · 主胜 1.10】**"
         }
       ],
-      "slot_index": 3,
-      "slot_title": "第 3 张实票 · 大盘分散加买单（直接打）"
+      "slot_index": 2,
+      "slot_title": "第 2 张实票 · 跨联赛加买单（直接打）"
     }
   ],
   "main_unique_pick": {
@@ -581,21 +500,21 @@
       "mk": "20261230-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": -0.2,
           "ext_sp_per_hour": -0.07,
           "ext_tot": 0.28,
           "ext_tot_per_hour": 0.09
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.2,
-          "ext_sp_per_hour": -0.21,
+          "ext_sp_per_hour": -0.2,
           "ext_tot": 0.28,
-          "ext_tot_per_hour": 0.3
+          "ext_tot_per_hour": 0.28
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -693,21 +612,21 @@
       "mk": "20261230-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": 0.2,
           "ext_sp_per_hour": 0.07,
           "ext_tot": -0.44,
           "ext_tot_per_hour": -0.15
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.28,
-          "ext_sp_per_hour": 0.3,
+          "ext_sp_per_hour": 0.28,
           "ext_tot": 0.08,
           "ext_tot_per_hour": 0.08
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -883,21 +802,21 @@
       "mk": "20261230-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -995,23 +914,23 @@
       "mk": "20261230-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": -0.59,
           "ext_sp_per_hour": -0.2,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.58,
-          "ext_sp_per_hour": -0.61,
+          "ext_sp_per_hour": -0.58,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 16.2,
-          "ext_sp": -0.67,
-          "ext_sp_per_hour": -2.49,
+          "elapsed_min": 13.5,
+          "ext_sp": -0.58,
+          "ext_sp_per_hour": -2.58,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1078,7 +997,7 @@
       "ext_open_spread": -8.21,
       "ext_spread_move": -1.07,
       "short_spread_vel": -0.58,
-      "late_spread_steam": -0.67,
+      "late_spread_steam": -0.58,
       "intraday_min_ext_sp": -9.28,
       "intraday_max_ext_sp": -8.08,
       "ext_fair_total": 183.22,
@@ -1263,25 +1182,25 @@
       "mk": "20261230-309",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.65,
           "ext_tot_per_hour": 0.22
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.65,
-          "ext_tot_per_hour": 0.69
+          "ext_tot_per_hour": 0.65
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.04,
-          "ext_tot_per_hour": 0.15
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1376,21 +1295,21 @@
       "mk": "20261230-310",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": 0.01,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.01,
           "ext_tot_per_hour": -0.0
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1488,25 +1407,25 @@
       "mk": "20261230-311",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": 0.09,
           "ext_sp_per_hour": 0.03,
           "ext_tot": 0.32,
           "ext_tot_per_hour": 0.11
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.03,
           "ext_sp_per_hour": 0.03,
           "ext_tot": 0.57,
-          "ext_tot_per_hour": 0.6
+          "ext_tot_per_hour": 0.57
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.47,
-          "ext_tot_per_hour": 1.74
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1678,25 +1597,25 @@
       "mk": "20261230-313",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": -0.54,
           "ext_sp_per_hour": -0.18,
           "ext_tot": 0.13,
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": -0.54,
-          "ext_sp_per_hour": -0.57,
+          "ext_sp_per_hour": -0.54,
           "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.15
+          "ext_tot_per_hour": 0.14
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": -0.54,
-          "ext_sp_per_hour": -2.0,
+          "ext_sp_per_hour": -2.4,
           "ext_tot": 0.14,
-          "ext_tot_per_hour": 0.52
+          "ext_tot_per_hour": 0.62
         }
       },
       "official_id": null,
@@ -1790,21 +1709,21 @@
       "mk": "20261230-314",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": -0.2,
           "ext_sp_per_hour": -0.07,
           "ext_tot": -0.37,
-          "ext_tot_per_hour": -0.13
+          "ext_tot_per_hour": -0.12
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.5,
-          "ext_tot_per_hour": -0.53
+          "ext_tot_per_hour": -0.5
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1902,23 +1821,23 @@
       "mk": "20261230-315",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": -0.02,
           "ext_sp_per_hour": -0.01,
           "ext_tot": -0.22,
           "ext_tot_per_hour": -0.07
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.08,
           "ext_sp_per_hour": 0.08,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": -0.08,
-          "ext_sp_per_hour": -0.3,
+          "ext_sp_per_hour": -0.36,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1992,7 +1911,7 @@
       "ext_total_move": -0.12,
       "ext_n_books": 5,
       "ext_book_std": 0.21,
-      "ext_num_bets": 1827,
+      "ext_num_bets": 1908,
       "sp_home_ticket_pct": 58.0,
       "sp_home_money_pct": 52.0,
       "tot_over_ticket_pct": 52.0,
@@ -2023,23 +1942,23 @@
       "mk": "20261230-316",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.01,
+          "elapsed_min": 180.2,
+          "ext_sp": 0.01,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": -0.31,
           "ext_tot_per_hour": -0.1
         },
         "60": {
-          "elapsed_min": 56.8,
-          "ext_sp": -0.28,
-          "ext_sp_per_hour": -0.3,
+          "elapsed_min": 59.8,
+          "ext_sp": -0.23,
+          "ext_sp_per_hour": -0.23,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 16.2,
-          "ext_sp": -0.28,
-          "ext_sp_per_hour": -1.04,
+          "elapsed_min": 13.5,
+          "ext_sp": -0.23,
+          "ext_sp_per_hour": -1.02,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -2093,27 +2012,27 @@
       "jclq_total": 220.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
-      "ext_fair_spread": -8.18,
+      "ext_fair_spread": -8.13,
       "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.22,
+      "ext_tot_book_std": 0.21,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.7359,
+      "ext_home_win_prob": 0.7375,
       "ext_books_detail": "DK:-8.5/FD:-8.5/BR:-8.5/HR:-8.5",
       "ext_open_spread": -8.17,
-      "ext_spread_move": -0.01,
-      "short_spread_vel": -0.28,
-      "late_spread_steam": -0.28,
+      "ext_spread_move": 0.04,
+      "short_spread_vel": -0.23,
+      "late_spread_steam": -0.23,
       "intraday_min_ext_sp": -8.21,
       "intraday_max_ext_sp": -7.9,
       "ext_fair_total": 220.5,
       "ext_total_move": 0.0,
       "ext_n_books": 5,
       "ext_book_std": 0.15,
-      "ext_num_bets": 1721,
+      "ext_num_bets": 1827,
       "sp_home_ticket_pct": 52.0,
       "sp_home_money_pct": 45.0,
       "tot_over_ticket_pct": 64.0,
@@ -2139,29 +2058,29 @@
         "主:Immanuel Quickley": "GTD(若休-1.8分)",
         "主:Kawhi Leonard": "OLD_OUT(连休30场)"
       },
-      "market_diagnosis": "竞彩与外盘接近，差 0.7 分"
+      "market_diagnosis": "竞彩与外盘接近，差 0.6 分"
     },
     "20261230-317": {
       "mk": "20261230-317",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": 0.33,
           "ext_sp_per_hour": 0.11,
           "ext_tot": 0.11,
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.21,
-          "ext_sp_per_hour": 0.22,
+          "ext_sp_per_hour": 0.21,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 16.2,
-          "ext_sp": 0.21,
-          "ext_sp_per_hour": 0.78,
+          "elapsed_min": 13.5,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -2171,14 +2090,15 @@
       "official_blocked": [],
       "third_party_comparison": {
         "matched": [
-          "SF"
-        ],
-        "conflicts": [
+          "SF",
           "RFSF",
           "DXF",
           "SFC"
         ],
-        "single_agree": [],
+        "conflicts": [],
+        "single_agree": [
+          "SFC"
+        ],
         "single_disagree": []
       },
       "tipoff_utc": "2026-12-31T01:00:00+00:00",
@@ -2220,21 +2140,21 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.56,
+      "ext_tot_book_std": 0.64,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.1623,
       "ext_books_detail": "DK:+12.5/FD:+11.5/BR:+11.5/HR:+12.5",
       "ext_open_spread": 11.5,
       "ext_spread_move": 0.41,
       "short_spread_vel": 0.21,
-      "late_spread_steam": 0.21,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 11.58,
       "intraday_max_ext_sp": 11.91,
       "ext_fair_total": 225.72,
       "ext_total_move": -0.51,
       "ext_n_books": 5,
-      "ext_book_std": 0.37,
-      "ext_num_bets": 1474,
+      "ext_book_std": 0.36,
+      "ext_num_bets": 1570,
       "sp_home_ticket_pct": 51.0,
       "sp_home_money_pct": 58.0,
       "tot_over_ticket_pct": 70.0,
@@ -2258,25 +2178,25 @@
       "mk": "20261230-318",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": -0.22,
           "ext_sp_per_hour": -0.07,
           "ext_tot": 0.19,
           "ext_tot_per_hour": 0.06
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.19,
-          "ext_tot_per_hour": 0.2
+          "ext_tot_per_hour": 0.19
         },
         "15": {
-          "elapsed_min": 16.2,
+          "elapsed_min": 13.5,
           "ext_sp": 0.05,
-          "ext_sp_per_hour": 0.19,
-          "ext_tot": 0.03,
-          "ext_tot_per_hour": 0.11
+          "ext_sp_per_hour": 0.22,
+          "ext_tot": -0.03,
+          "ext_tot_per_hour": -0.13
         }
       },
       "official_id": null,
@@ -2286,12 +2206,13 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF"
-        ],
-        "conflicts": [
+          "DXF",
           "SFC"
         ],
-        "single_agree": [],
+        "conflicts": [],
+        "single_agree": [
+          "SFC"
+        ],
         "single_disagree": []
       },
       "tipoff_utc": "2026-12-31T02:00:00+00:00",
@@ -2347,7 +2268,7 @@
       "ext_total_move": 1.02,
       "ext_n_books": 5,
       "ext_book_std": 0.15,
-      "ext_num_bets": 883,
+      "ext_num_bets": 959,
       "sp_home_ticket_pct": 22.0,
       "sp_home_money_pct": 15.0,
       "tot_over_ticket_pct": 75.0,
@@ -2374,25 +2295,25 @@
       "mk": "20261230-319",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
-          "ext_sp": -0.18,
-          "ext_sp_per_hour": -0.06,
+          "elapsed_min": 180.2,
+          "ext_sp": -0.39,
+          "ext_sp_per_hour": -0.13,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 56.8,
-          "ext_sp": -0.22,
-          "ext_sp_per_hour": -0.23,
+          "elapsed_min": 59.8,
+          "ext_sp": -0.43,
+          "ext_sp_per_hour": -0.43,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.06
         },
         "15": {
-          "elapsed_min": 16.2,
-          "ext_sp": -0.22,
-          "ext_sp_per_hour": -0.82,
+          "elapsed_min": 13.5,
+          "ext_sp": -0.43,
+          "ext_sp_per_hour": -1.91,
           "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.22
+          "ext_tot_per_hour": -0.27
         }
       },
       "official_id": null,
@@ -2444,7 +2365,7 @@
       "jclq_total": 226.5,
       "dxf_over_sp": 1.74,
       "dxf_under_sp": 1.66,
-      "ext_fair_spread": 5.44,
+      "ext_fair_spread": 5.23,
       "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
       "ext_tot_source": "US",
@@ -2452,26 +2373,26 @@
       "ext_n_tot_books": 6,
       "ext_tot_book_std": 0.33,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.3324,
-      "ext_books_detail": "DK:+5.5/FD:+5.5/HR:+5.5/Cons:+5.5",
+      "ext_home_win_prob": 0.3344,
+      "ext_books_detail": "DK:+5.5/FD:+5.5/HR:+5.5/Cons:+4.5",
       "ext_open_spread": 4.5,
-      "ext_spread_move": 0.94,
-      "short_spread_vel": -0.22,
-      "late_spread_steam": -0.22,
+      "ext_spread_move": 0.73,
+      "short_spread_vel": -0.43,
+      "late_spread_steam": -0.43,
       "intraday_min_ext_sp": 4.58,
       "intraday_max_ext_sp": 5.66,
       "ext_fair_total": 226.33,
       "ext_total_move": -0.9,
       "ext_n_books": 4,
-      "ext_book_std": 0.21,
-      "ext_num_bets": 1549,
+      "ext_book_std": 0.37,
+      "ext_num_bets": 1661,
       "sp_home_ticket_pct": 31.0,
       "sp_home_money_pct": 23.0,
       "tot_over_ticket_pct": 52.0,
       "tot_over_money_pct": 51.0,
       "blind_margin": -5.76,
       "blind_total": 223.08,
-      "best_unslashed_rfsf_edge": 0.06,
+      "best_unslashed_rfsf_edge": 0.27,
       "best_unslashed_dxf_edge": 0.0,
       "injury_summary": "客老伤已消化(1人) / 主Δ-0.5(Jusuf Nurkic(Out, 季均7.1分/L8均16分钟, 净损-0.6分))",
       "injury_status": "verified",
@@ -2490,31 +2411,31 @@
         "主:Jusuf Nurkic": "OUT(-0.6分)",
         "主:Josh Green": "OLD_OUT(连休11场)"
       },
-      "market_diagnosis": "竞彩初+4.5→现+5.5 ｜ 外盘较初盘动+0.9 ｜ 竞彩与外盘接近，差 0.1 分"
+      "market_diagnosis": "竞彩初+4.5→现+5.5 ｜ 外盘较初盘动+0.7 ｜ 竞彩与外盘接近，差 0.3 分"
     },
     "20261230-320": {
       "mk": "20261230-320",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 177.2,
+          "elapsed_min": 180.2,
           "ext_sp": 0.25,
           "ext_sp_per_hour": 0.08,
           "ext_tot": 1.75,
-          "ext_tot_per_hour": 0.59
+          "ext_tot_per_hour": 0.58
         },
         "60": {
-          "elapsed_min": 56.8,
+          "elapsed_min": 59.8,
           "ext_sp": 0.07,
           "ext_sp_per_hour": 0.07,
           "ext_tot": 1.72,
-          "ext_tot_per_hour": 1.82
+          "ext_tot_per_hour": 1.73
         },
         "15": {
-          "elapsed_min": 16.2,
-          "ext_sp": 0.07,
-          "ext_sp_per_hour": 0.26,
+          "elapsed_min": 13.5,
+          "ext_sp": -0.02,
+          "ext_sp_per_hour": -0.09,
           "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.3
+          "ext_tot_per_hour": 0.36
         }
       },
       "official_id": null,
@@ -2524,11 +2445,10 @@
         "matched": [
           "SF",
           "RFSF",
+          "DXF",
           "SFC"
         ],
-        "conflicts": [
-          "DXF"
-        ],
+        "conflicts": [],
         "single_agree": [
           "SFC"
         ],
@@ -2564,7 +2484,7 @@
       "jclq_spread": 8.5,
       "rfsf_away_sp": 1.65,
       "rfsf_home_sp": 1.75,
-      "jclq_total": 221.5,
+      "jclq_total": 222.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
       "ext_fair_spread": 7.24,
@@ -2573,21 +2493,21 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.07,
+      "ext_tot_book_std": 0.18,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.2727,
       "ext_books_detail": "DK:+7.5/FD:+7.5/BR:+7.5/HR:+7.0",
       "ext_open_spread": 6.05,
       "ext_spread_move": 1.19,
       "short_spread_vel": 0.07,
-      "late_spread_steam": 0.07,
+      "late_spread_steam": -0.02,
       "intraday_min_ext_sp": 6.7,
       "intraday_max_ext_sp": 7.26,
       "ext_fair_total": 221.83,
       "ext_total_move": 3.06,
       "ext_n_books": 5,
       "ext_book_std": 0.16,
-      "ext_num_bets": 1004,
+      "ext_num_bets": 1045,
       "sp_home_ticket_pct": 33.0,
       "sp_home_money_pct": 19.0,
       "tot_over_ticket_pct": 77.0,
@@ -2595,7 +2515,7 @@
       "blind_margin": -6.24,
       "blind_total": 224.85,
       "best_unslashed_rfsf_edge": 1.26,
-      "best_unslashed_dxf_edge": 0.33,
+      "best_unslashed_dxf_edge": 0.67,
       "injury_summary": "客Δ-1.3(Tari Eason(Out, 季均10.8分/L8均23分钟, 净损-1.4分),Fred VanVleet(B2B历史轮休率100%, 隔夜敞口-1.2分)) / 主Δ-4.3(Stephen Curry(Out, 季均28.4分/L8均20分钟, 净损-4.3分),同位后卫连伤真空(2人缺,-1.4分),Will Richard(主力GTD盲窗, 若休-0.0分))",
       "injury_status": "verified",
       "away_recent_streak": -2,
