@@ -1178,6 +1178,7 @@ def fetch_500_euro_asian_consensus(
             "tot_source": "500" if tot_info else None,
             "wp_source": "500" if ext_wp is not None else None,
             "fundamentals": fund_info,
+            "form_source": "500" if fund_info else None,
         }
 
     if cache_dirty:
@@ -1291,6 +1292,10 @@ def enrich_context_with_euro_asia(
     ctx.home_wr_min = float(hf.get("win_rate_min", ctx.home_l10_win_rate))
     ctx.home_wr_max = float(hf.get("win_rate_max", ctx.home_l10_win_rate))
     ctx.non_nba_form_conflicts = list(fnd.get("form_conflicts") or [])
+    raw_fs = str(ea_info.get("form_source") or "")
+    if not raw_fs and "500" in str(ea_info.get("provider") or "") and "大象" in str(ea_info.get("provider") or ""):
+        raw_fs = "500+dxvs"
+    ctx.non_nba_form_source = raw_fs
     ctx.away_recent_win_rate = float(af.get("win_rate_min", af.get("win_rate", 0.5)))
     ctx.home_recent_win_rate = float(hf.get("win_rate_min", hf.get("win_rate", 0.5)))
     ctx.away_recent_net = float(af.get("net_l10", 0.0))

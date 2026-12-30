@@ -349,6 +349,116 @@ class TicketOptimizerTests(unittest.TestCase):
             for g in tk["legs"]:
                 self.assertNotEqual((g["code"], g["pick_code"]), ("周二312", "RFSF_HOME"))
 
+    def test_non_nba_anchor_requires_dual_source_and_60pct_win_rate(self):
+        # 复刻 2026-12-29 周二303 德篮甲 耶拿@维尔茨堡 (@1.025 主场 83-85 爆冷输球)：
+        # 1) 近10场 4-6 (40%) 虽有短促 2连胜，严禁进入独赢稳胆池；
+        # 2) 单源 'dxvs' 或 '500' 掉线未交叉核通时，即便表面胜率 70% 也严禁进入独赢稳胆池；
+        # 3) 仅当 '500+dxvs' 双源核通且近10场胜率下界 >= 60% 才准入！
+        bbl_lead = MatchMarketContext(
+            code="周二301",
+            league="BBL",
+            away_team="客甲",
+            home_team="主甲",
+            tip_cst="12-30 01:30",
+            cutoff_cst="12-29 21:36",
+            spread_home=-5.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="500 + 大象比分",
+            ext_fair_spread_home=-9.0,
+            ext_spread_move=-1.2,
+            ext_n_books=10,
+            ext_book_std=0.25,
+            mu_margin_blind=9.5,
+            mu_margin_cal=8.8,
+            sigma_margin=11.5,
+            home_l10_win_rate=0.70,
+            away_l10_win_rate=0.30,
+            home_recent_streak=3,
+            away_recent_streak=-3,
+            non_nba_form_source="500+dxvs",
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        wuerzburg_40pct = MatchMarketContext(
+            code="周二303",
+            league="BBL",
+            away_team="耶拿",
+            home_team="维尔茨堡",
+            tip_cst="12-30 03:00",
+            cutoff_cst="12-29 21:36",
+            sf_away_sp=4.90,
+            sf_home_sp=1.025,
+            spread_home=-10.5,
+            rfsf_away_sp=1.75,
+            rfsf_home_sp=1.65,
+            ext_source="500 + 大象比分",
+            ext_fair_spread_home=-10.5,
+            ext_home_win_prob=0.83,
+            ext_n_books=10,
+            ext_book_std=0.18,
+            mu_margin_blind=10.9,
+            mu_margin_cal=10.6,
+            sigma_margin=11.5,
+            home_l10_win_rate=0.40,
+            home_wr_min=0.40,
+            away_l10_win_rate=0.20,
+            away_wr_max=0.20,
+            home_recent_streak=2,
+            home_streak_min=2,
+            away_recent_streak=1,
+            non_nba_form_source="500+dxvs",
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        single_src_only = MatchMarketContext(
+            code="周二302",
+            league="EuroLeague",
+            away_team="客乙",
+            home_team="主乙",
+            tip_cst="12-30 02:00",
+            cutoff_cst="12-29 21:36",
+            sf_away_sp=3.80,
+            sf_home_sp=1.12,
+            spread_home=-7.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="大象比分",
+            ext_fair_spread_home=-7.6,
+            ext_home_win_prob=0.78,
+            ext_n_books=10,
+            ext_book_std=0.20,
+            mu_margin_blind=8.0,
+            mu_margin_cal=7.7,
+            sigma_margin=11.5,
+            home_l10_win_rate=0.70,
+            home_wr_min=0.70,
+            away_l10_win_rate=0.30,
+            away_wr_max=0.30,
+            home_recent_streak=4,
+            home_streak_min=4,
+            away_recent_streak=-3,
+            non_nba_form_source="dxvs",
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        res_blocked = optimize_tickets_over_min_odds(
+            [bbl_lead, wuerzburg_40pct, single_src_only], min_odds=1.70, exclude_dxf=True
+        )
+        anc_codes_blocked = [a["code"] for a in res_blocked["buy_watchlist"]["safe_ml_anchors"]]
+        self.assertNotIn("周二303", anc_codes_blocked)
+        self.assertNotIn("周二302", anc_codes_blocked)
+
+        # 一旦双源核通 ('500+dxvs') 且胜率 >= 60%，立刻正常准入稳胆池
+        dual_verified = single_src_only
+        dual_verified.non_nba_form_source = "500+dxvs"
+        res_ok = optimize_tickets_over_min_odds(
+            [bbl_lead, wuerzburg_40pct, dual_verified], min_odds=1.70, exclude_dxf=True
+        )
+        anc_codes_ok = [a["code"] for a in res_ok["buy_watchlist"]["safe_ml_anchors"]]
+        self.assertIn("周二302", anc_codes_ok)
+        self.assertNotIn("周二303", anc_codes_ok)
+
 
 if __name__ == "__main__":
     unittest.main()

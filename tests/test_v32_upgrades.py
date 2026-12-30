@@ -866,8 +866,8 @@ def run_v32_tests() -> None:
     dual_email_state["main_unique_pick"] = sum_main
     dual_email_state["dxf_reference"] = sum_ref
     _, txt_v45, html_v45 = _build_email_html(dual_email_state, ["🎯 买点触发"], "🎯正式买点触发")
-    assert "含大小分全玩法参考版" in html_v45 and "仅供观察参考（不建议实买）" in html_v45
-    assert "含大小分全玩法参考版" in txt_v45
+    assert "大小分买点方案" in html_v45 and "含大小分参考版" in html_v45
+    assert "大小分买点方案" in txt_v45 and "含大小分参考版" in txt_v45
 
     # 9I. V4.5.1 圣诞大战防卡盘回归测试：MustBet 取消胜负单腿 EV>=-4% 与单腿最低赔率限制，只要二串一>=1.70x 优先配独赢稳胆防卡盘！
     xmas_spurs_ny = MatchMarketContext(

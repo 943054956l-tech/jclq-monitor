@@ -147,6 +147,7 @@ class MatchMarketContext:
     home_wr_min: Optional[float] = None
     home_wr_max: Optional[float] = None
     non_nba_form_conflicts: List[str] = field(default_factory=list)
+    non_nba_form_source: str = ""
     # V5.0 外盘多时段变盘动力学（短周期加速斜率 + 日内极值回吐幅度，精准识别冲高回落假滞后 vs 全庄同步突破）
     short_spread_vel: Optional[float] = None
     intraday_min_ext_sp: Optional[float] = None
@@ -1704,7 +1705,14 @@ def build_buy_trigger_watchlist(
             if my_st <= -2 or opp_st >= 3:
                 continue  # 严禁选连败球队，且严禁顶着对手3+连胜硬上
             if c_anc.league != "NBA":
-                if not (my_st >= 2 or (my_wr is not None and my_wr >= 0.65)):
+                # V5.2.2 防小联赛超低赔翻车硬锁（复盘 12-29 德篮甲维尔茨堡 @1.025 近10场4-6 主场83-85爆冷）：
+                # 1) 真实抓取中若仅单源战绩响应（'500' 或 'dxvs'，未达 '500+dxvs' 双源核通），严禁入稳胆池；
+                # 2) 近 10 场胜率下界 my_wr 必须 >= 60%（废除 `my_st >= 2 or my_wr >= 0.65` 让 4胜6负 鱼腩靠短促2连胜混入的漏洞）！
+                if c_anc.non_nba_form_source in ("500", "dxvs"):
+                    continue
+                if my_wr is None or my_wr < 0.60:
+                    continue
+                if not (my_st >= 2 or (my_st >= 1 and my_wr >= 0.60) or my_wr >= 0.70):
                     continue
                 if not (opp_st <= -2 or (opp_wr is not None and opp_wr <= 0.45) or true_wp >= 0.72):
                     continue
@@ -2605,17 +2613,22 @@ def audit_leg_fundamentals_fact_checked(
                 "risks": [],
                 "audit_line": "",
             }
-                # 红牌 4（V4.6.4）：非 NBA 低赔独赢蚊子肉伪稳胆红牌（防止单源漏场伪连胜或客场冷态低赔去顶主场连胜队，如穆尔天主@奥布拉多 1.33）
+        # 红牌 4（V4.6.4 / V5.2.2）：非 NBA 低赔独赢蚊子肉伪稳胆红牌（防止单源掉线漏记跨赛B2B、近10场胜率<60%伪连胜或客场冷态低赔去顶主场连胜队）
         if ctx.league != "NBA" and lg.market == "SF" and lg.sp < 1.55:
             my_wr_v = my["recent_wr"]
-            if (my["streak"] <= 0 and (my_wr_v is None or my_wr_v < 0.65)) or (
-                not is_home_side and opp["streak"] >= 2 and my["streak"] < 3 and lg.model_prob < 0.78
+            if (
+                ctx.non_nba_form_source in ("500", "dxvs")
+                or my_wr_v is None
+                or my_wr_v < 0.60
+                or (my["streak"] <= 0 and my_wr_v < 0.65)
+                or (not is_home_side and opp["streak"] >= 2 and my["streak"] < 3 and lg.model_prob < 0.78)
             ):
                 return {
                     "passed": False,
                     "veto_reason": (
-                        f"非NBA低赔伪稳胆红牌：我方双源取严连胜下界={my['streak']:+d}(胜率{((my_wr_v or 0.0)*100):.0f}%) "
-                        f"vs 对手连胜上界={opp['streak']:+d}，严禁博低赔独赢防爆冷"
+                        f"非NBA低赔伪稳胆红牌：战绩源={ctx.non_nba_form_source or '双源核定'} / "
+                        f"我方双源取严连胜下界={my['streak']:+d}(胜率{((my_wr_v or 0.0)*100):.0f}%) "
+                        f"vs 对手连胜上界={opp['streak']:+d}，严禁博<60%胜率或单源残缺低赔独赢防爆冷"
                     ),
                     "pros": [],
                     "risks": [],
