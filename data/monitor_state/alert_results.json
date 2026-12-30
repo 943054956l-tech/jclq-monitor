@@ -765,6 +765,61 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-30 13:50:00 CST",
+      "legs": [
+        {
+          "mk": "20261230-318",
+          "league": "NBA",
+          "away_abbr": "PHI",
+          "home_abbr": "PHX",
+          "tipoff_utc": "2026-12-31T02:00:00+00:00",
+          "event_id": null,
+          "matchup": "76人@太阳",
+          "code": "周三318",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -1.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "B首选",
+      "sent_cst": "2026-12-30 13:50:00 CST",
+      "legs": [
+        {
+          "mk": "20261230-317",
+          "league": "NBA",
+          "away_abbr": "BOS",
+          "home_abbr": "CHI",
+          "tipoff_utc": "2026-12-31T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "凯尔特人@公牛",
+          "code": "周三317",
+          "market": "SF",
+          "pick_code": "SF_AWAY",
+          "sp": 1.05
+        },
+        {
+          "mk": "20261230-318",
+          "league": "NBA",
+          "away_abbr": "PHI",
+          "home_abbr": "PHX",
+          "tipoff_utc": "2026-12-31T02:00:00+00:00",
+          "event_id": null,
+          "matchup": "76人@太阳",
+          "code": "周三318",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -1.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
