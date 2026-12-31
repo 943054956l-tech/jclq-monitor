@@ -1021,6 +1021,61 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-31 20:55:00 CST",
+      "legs": [
+        {
+          "mk": "20261231-305",
+          "league": "NBA",
+          "away_abbr": "LAC",
+          "home_abbr": "CLE",
+          "tipoff_utc": "2026-12-31T20:00:00+00:00",
+          "event_id": null,
+          "matchup": "快船@骑士",
+          "code": "周四305",
+          "market": "RFSF",
+          "pick_code": "RFSF_AWAY",
+          "line": -14.5,
+          "sp": 1.75
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "B首选",
+      "sent_cst": "2026-12-31 20:55:00 CST",
+      "legs": [
+        {
+          "mk": "20261231-305",
+          "league": "NBA",
+          "away_abbr": "LAC",
+          "home_abbr": "CLE",
+          "tipoff_utc": "2026-12-31T20:00:00+00:00",
+          "event_id": null,
+          "matchup": "快船@骑士",
+          "code": "周四305",
+          "market": "RFSF",
+          "pick_code": "RFSF_AWAY",
+          "line": -14.5,
+          "sp": 1.75
+        },
+        {
+          "mk": "20261231-311",
+          "league": "NBA",
+          "away_abbr": "LAL",
+          "home_abbr": "NO",
+          "tipoff_utc": "2027-01-01T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "湖人@鹈鹕",
+          "code": "周四311",
+          "market": "SF",
+          "pick_code": "SF_AWAY",
+          "sp": 1.02
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
