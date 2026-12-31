@@ -459,6 +459,80 @@ class TicketOptimizerTests(unittest.TestCase):
         self.assertIn("周二302", anc_codes_ok)
         self.assertNotIn("周二303", anc_codes_ok)
 
+    def test_default_min_odds_150_allows_slashed_qualified_leg_with_top_ml_anchor(self) -> None:
+        """默认最低赔率放宽至 1.50x 后：已过砍水防线的 1.60 强错价主腿（如掘金+1.5 @1.60）可直接配 1.02~1.05 顶级铁胆（1.63x~1.68x），无需硬拉未达标第二腿。"""
+        den_min = MatchMarketContext(
+            code="周四308",
+            league="NBA",
+            away_team="掘金",
+            home_team="森林狼",
+            tip_cst="01-01 09:00",
+            cutoff_cst="12-31 21:36",
+            sf_away_sp=1.70,
+            sf_home_sp=1.70,
+            spread_home=-1.5,
+            rfsf_away_sp=1.60,
+            rfsf_home_sp=1.81,
+            ext_source="US_6Books",
+            ext_fair_spread_home=2.07,
+            ext_home_win_prob=0.46,
+            ext_n_books=6,
+            ext_book_std=0.24,
+            mu_margin_blind=1.13,
+            mu_margin_cal=-1.92,
+            sigma_margin=13.5,
+            away_season_win_rate=0.581,
+            home_season_win_rate=0.647,
+            away_recent_win_rate=0.625,
+            home_recent_win_rate=0.375,
+            away_recent_net=9.12,
+            home_recent_net=-1.00,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        lal_nop = MatchMarketContext(
+            code="周四311",
+            league="NBA",
+            away_team="湖人",
+            home_team="鹈鹕",
+            tip_cst="01-01 09:00",
+            cutoff_cst="12-31 21:36",
+            sf_away_sp=1.02,
+            sf_home_sp=5.05,
+            spread_home=11.5,
+            rfsf_away_sp=1.60,
+            rfsf_home_sp=1.81,
+            ext_source="US_6Books",
+            ext_fair_spread_home=12.19,
+            ext_home_win_prob=0.14,
+            ext_n_books=6,
+            ext_book_std=0.20,
+            mu_margin_blind=-9.95,
+            mu_margin_cal=-12.0,
+            sigma_margin=13.5,
+            away_season_win_rate=0.758,
+            home_season_win_rate=0.229,
+            away_recent_win_rate=0.750,
+            home_recent_win_rate=0.000,
+            away_recent_streak=2,
+            home_recent_streak=-9,
+            home_b2b=True,
+            b2b_tag="主B2B",
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        res = optimize_tickets_over_min_odds([den_min, lal_nop], must_bet=True, exclude_dxf=True)
+        self.assertAlmostEqual(res["min_odds"], 1.50)
+        pb = res["buy_watchlist"]["plan_b_anchor_pairs"]
+        self.assertEqual(len(pb), 1)
+        self.assertEqual(pb[0]["leg1_code"], "周四308")
+        self.assertEqual(pb[0]["leg2_code"], "周四311")
+        self.assertAlmostEqual(pb[0]["combined_odds"], 1.632, places=3)
+        prim = res["primary_recommendation"]
+        self.assertIsNotNone(prim)
+        self.assertGreaterEqual(prim.effective_odds, 1.50)
+        self.assertAlmostEqual(prim.effective_odds, 1.632, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

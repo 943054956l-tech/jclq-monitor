@@ -1202,7 +1202,7 @@ def _build_email_html(curr: dict, changes: List[str], tag: str) -> Tuple[str, st
         anc0 = safe_anchors[0]
         ready_html = f"""
         <div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:5px solid #0284c7;padding:9px 14px;margin:12px 0;border-radius:6px;font-size:13px;color:#0c4a6e;">
-          <b>🛡️ 今日硬基本面独赢稳胆储备（零背靠背·待任一NBA主腿冲线即可配对 B预案 ≥1.70x）：</b>
+          <b>🛡️ 今日硬基本面独赢稳胆储备（零背靠背·待任一NBA主腿冲线即可配对 B预案 ≥1.50x）：</b>
           <b>{html.escape(anc0['code'])} {html.escape(anc0['matchup'])} → {html.escape(anc0['pick_label'])} @ {anc0['sp']:.2f}</b>
           （估计胜率 <b>{anc0['true_win_prob']*100:.1f}%</b> ｜ {html.escape(anc0['reason'])}）
         </div>
@@ -2031,7 +2031,7 @@ def _execute_single_scan_with_models(
 
 
 def run_cloud_monitor_cycle(
-    min_odds: float = 1.70,
+    min_odds: float = 1.50,
     slate_html_path: Optional[str] = None,
     single_html_dir: Optional[str] = None,
     force_notify: bool = False,
@@ -2181,7 +2181,7 @@ def run_cloud_monitor_cycle(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="竞彩篮球 V3.6 云端买点狙击盯盘、双源热备与临盘高频冲刺雷达")
-    parser.add_argument("--min-odds", type=float, default=1.70)
+    parser.add_argument("--min-odds", type=float, default=1.50)
     parser.add_argument("--slate-html", type=str, default=None)
     parser.add_argument("--single-dir", type=str, default=None)
     parser.add_argument("--force-notify", action="store_true", help="即使无变化也强制发送当前快照邮件")

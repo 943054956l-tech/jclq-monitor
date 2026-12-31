@@ -1255,9 +1255,12 @@ def _build_clv_redline(legs: List[CandidateLeg]) -> str:
     return "；".join(parts)
 
 
+DEFAULT_MIN_ODDS: float = 1.50
+
+
 def build_buy_trigger_watchlist(
     contexts: List[MatchMarketContext],
-    min_odds: float = 1.70,
+    min_odds: float = DEFAULT_MIN_ODDS,
     nba_only: bool = False,
     max_watch_items: int = 5,
     precomputed_legs: Optional[List[CandidateLeg]] = None,
@@ -1859,7 +1862,7 @@ def build_buy_trigger_watchlist(
 
 def optimize_tickets_over_min_odds(
     contexts: List[MatchMarketContext],
-    min_odds: float = 1.70,
+    min_odds: float = DEFAULT_MIN_ODDS,
     max_single_odds: float = 3.20,
     max_parlay_odds: float = 4.50,
     min_leg_prob: float = 0.35,
@@ -2704,7 +2707,7 @@ def audit_leg_fundamentals_fact_checked(
 
 def build_disjoint_parlay_portfolio(
     contexts: List[MatchMarketContext],
-    min_odds: float = 1.70,
+    min_odds: float = DEFAULT_MIN_ODDS,
     max_parlay_odds: float = 4.50,
     max_tickets: int = 3,
     exclude_dxf: bool = True,

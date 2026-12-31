@@ -787,7 +787,7 @@ def _format_ticket_md(tkt: RecommendedTicket, title: str) -> List[str]:
 
 
 def run_live_scan(
-    min_odds: float = 1.70,
+    min_odds: float = 1.50,
     refresh_nba_data: bool = False,
     non_nba_stats_path: Optional[str] = None,
     slate_html_path: Optional[str] = None,
@@ -1140,7 +1140,7 @@ def run_live_scan(
         elif wl_rep.get("safe_ml_anchors"):
             anc0 = wl_rep["safe_ml_anchors"][0]
             md.append(
-                f"> **🛡️ 今日已核硬基本面独赢稳胆搭子储备（待NBA让分主腿冲线后可组 B预案 >=1.70x）**："
+                f"> **🛡️ 今日已核硬基本面独赢稳胆搭子储备（待NBA让分主腿冲线后可组 B预案 >={min_odds:.2f}x）**："
                 f"`{anc0['code']}` {anc0['matchup']} **{anc0['pick_label']} @{anc0['sp']:.2f}**"
                 f"（去水胜率 `{anc0['true_win_prob']*100:.1f}%` ｜ {anc0['reason']}）\n"
             )
@@ -1160,17 +1160,17 @@ def run_live_scan(
         )
 
     if opt["best_parlays"]:
-        md.append("## 三、备选核心二串一榜单（严格 >= 1.70x）\n")
+        md.append(f"## 三、备选核心二串一榜单（严格 >= {min_odds:.2f}x）\n")
         for idx, tkt in enumerate(opt["best_parlays"], 1):
             md.extend(_format_ticket_md(tkt, f"二串一 #{idx}"))
 
     if opt["best_singles"]:
-        md.append("## 四、单关精选榜单（严格 SP >= 1.70x，已剔除平盘高水诱盘）\n")
+        md.append(f"## 四、单关精选榜单（严格 SP >= {min_odds:.2f}x，已剔除平盘高水诱盘）\n")
         for idx, tkt in enumerate(opt["best_singles"], 1):
             md.extend(_format_ticket_md(tkt, f"单关 #{idx}"))
 
     if opt["best_sfc_dutching"]:
-        md.append("## 五、胜分差单关双档荷兰式覆盖榜单（有效赔率 >= 1.70x）\n")
+        md.append(f"## 五、胜分差单关双档荷兰式覆盖榜单（有效赔率 >= {min_odds:.2f}x）\n")
         for idx, tkt in enumerate(opt["best_sfc_dutching"], 1):
             md.extend(_format_ticket_md(tkt, f"胜分差双档覆盖 #{idx}"))
 
@@ -1221,8 +1221,8 @@ def run_live_scan(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="竞彩篮球 V3.2 实时扫描与 >=1.70x 推荐引擎")
-    parser.add_argument("--min-odds", type=float, default=1.70, help="推荐最低有效赔率底线（默认 1.70）")
+    parser = argparse.ArgumentParser(description="竞彩篮球 V3.2 实时扫描与 >=1.50x 推荐引擎")
+    parser.add_argument("--min-odds", type=float, default=1.50, help="推荐最低有效赔率底线（默认 1.50）")
     parser.add_argument("--refresh-data", action="store_true", help="推理前先增量拉取最新 NBA 完赛数据")
     parser.add_argument("--non-nba-stats", type=str, default=None, help="可选：已核实的非 NBA 攻防统计 JSON 路径")
     parser.add_argument("--slate-html", type=str, default=None, help="可选：本地已冻价的 cpbao 竞彩页面 HTML 快照路径")

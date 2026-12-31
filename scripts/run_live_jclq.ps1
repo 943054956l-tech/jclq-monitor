@@ -1,5 +1,5 @@
 ﻿param(
-  [double]$MinOdds = 1.70,
+  [double]$MinOdds = 1.50,
   [switch]$RefreshData,
   [switch]$IncludeNonNba,
   [switch]$MustBet,
