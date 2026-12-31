@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-31 21:36:00 CST",
+  "scan_time_cst": "2026-12-31 21:40:00 CST",
   "last_data_refresh_et": "2026-12-31",
   "last_post_west_sync_cst": "2026-12-31",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
-    "wubai": "ok",
-    "conflicts": 12,
+    "wubai": "unavailable",
+    "conflicts": 0,
     "backup_added": 0,
     "official": "not_requested",
     "domestic_games": 0,
