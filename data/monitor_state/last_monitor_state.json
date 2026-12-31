@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-31 18:10:00 CST",
+  "scan_time_cst": "2026-12-31 18:20:00 CST",
   "last_data_refresh_et": "2026-12-31",
   "last_post_west_sync_cst": "2026-12-31",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 3,
+    "conflicts": 4,
     "backup_added": 0,
     "official_requests": {
       "jc": 567,
@@ -20,7 +20,7 @@
       "index": 10,
       "quoted": 10,
       "conflicts": 1,
-      "single_agree": 9,
+      "single_agree": 10,
       "single_disagree": 0,
       "handicap": 0,
       "goals": 0,
@@ -585,12 +585,13 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF"
-        ],
-        "conflicts": [
+          "DXF",
           "SFC"
         ],
-        "single_agree": [],
+        "conflicts": [],
+        "single_agree": [
+          "SFC"
+        ],
         "single_disagree": []
       },
       "tipoff_utc": "2026-12-31T13:00:00+00:00",
@@ -669,8 +670,8 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.6,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "ext_sp": -0.02,
+          "ext_sp_per_hour": -0.01,
           "ext_tot": 0.61,
           "ext_tot_per_hour": 0.2
         },
@@ -789,8 +790,8 @@
           "elapsed_min": 179.6,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.01,
-          "ext_tot": -0.41,
-          "ext_tot_per_hour": -0.14
+          "ext_tot": -0.38,
+          "ext_tot_per_hour": -0.13
         },
         "60": {
           "elapsed_min": 59.6,
@@ -1027,17 +1028,17 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.6,
-          "ext_sp": -0.25,
-          "ext_sp_per_hour": -0.08,
-          "ext_tot": 0.38,
-          "ext_tot_per_hour": 0.13
+          "ext_sp": -0.32,
+          "ext_sp_per_hour": -0.11,
+          "ext_tot": 0.33,
+          "ext_tot_per_hour": 0.11
         },
         "60": {
           "elapsed_min": 59.6,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.04,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.06
+          "ext_tot": 0.02,
+          "ext_tot_per_hour": 0.02
         },
         "15": {
           "elapsed_min": 19.6,
@@ -1223,7 +1224,7 @@
       "ext_n_tot_books": 6,
       "ext_tot_book_std": 0.38,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.4464,
+      "ext_home_win_prob": 0.4474,
       "ext_books_detail": "DK:+2.5/FD:+1.5/BR:+2.5/MGM:+2.5",
       "ext_open_spread": 1.5,
       "ext_spread_move": 0.57,
@@ -1271,10 +1272,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.6,
-          "ext_sp": 0.85,
-          "ext_sp_per_hour": 0.28,
-          "ext_tot": 0.22,
-          "ext_tot_per_hour": 0.07
+          "ext_sp": 0.11,
+          "ext_sp_per_hour": 0.04,
+          "ext_tot": 0.08,
+          "ext_tot_per_hour": 0.03
         },
         "60": {
           "elapsed_min": 59.6,
@@ -1298,10 +1299,11 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF",
           "SFC"
         ],
-        "conflicts": [],
+        "conflicts": [
+          "DXF"
+        ],
         "single_agree": [
           "SFC"
         ],
@@ -1338,8 +1340,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 224.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.74,
+      "dxf_under_sp": 1.66,
       "ext_fair_spread": 5.12,
       "ext_source": "MultiBook(6家共识)",
       "ext_sp_source": "US",
@@ -1467,13 +1469,13 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.23,
+      "ext_tot_book_std": 0.22,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.5526,
       "ext_books_detail": "DK:-2.5/FD:-2.5/BR:-2.5/MGM:-2.5",
       "ext_open_spread": -2.5,
       "ext_spread_move": 0.27,
-      "short_spread_vel": 0.11,
+      "short_spread_vel": 0.0,
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -2.34,
       "intraday_max_ext_sp": -2.17,
@@ -1626,10 +1628,10 @@
       "moves_minutes": {
         "180": {
           "elapsed_min": 179.6,
-          "ext_sp": -0.08,
-          "ext_sp_per_hour": -0.03,
-          "ext_tot": 0.5,
-          "ext_tot_per_hour": 0.17
+          "ext_sp": -0.04,
+          "ext_sp_per_hour": -0.01,
+          "ext_tot": 0.28,
+          "ext_tot_per_hour": 0.09
         },
         "60": {
           "elapsed_min": 59.6,
@@ -1707,7 +1709,7 @@
       "ext_books_detail": "DK:+2.5/FD:+2.5/BR:+2.5/MGM:+2.5",
       "ext_open_spread": 2.5,
       "ext_spread_move": -0.14,
-      "short_spread_vel": 0.02,
+      "short_spread_vel": 0.0,
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 2.32,
       "intraday_max_ext_sp": 2.5,
