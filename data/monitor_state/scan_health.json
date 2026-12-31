@@ -1807,10 +1807,73 @@
       "batch": "2",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "15:50:00",
+      "on_sale": 11,
+      "coverage": {
+        "official": 0,
+        "external_spread": 9,
+        "non_nba": 2,
+        "non_nba_spread": 0,
+        "non_nba_total": 0,
+        "non_nba_moneyline": 0,
+        "non_nba_form": 1
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 3,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 11,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 10,
+          "quoted": 10,
+          "conflicts": 0,
+          "single_agree": 10,
+          "single_disagree": 0,
+          "handicap": 0,
+          "goals": 0,
+          "europe": 0,
+          "analysis": 1,
+          "issues": {
+            "handicap_empty": 1,
+            "europe_empty": 1,
+            "goals_empty": 1
+          }
+        },
+        "injury_unknown": 1,
+        "nba_games": 9
+      },
+      "gaps": [
+        "official",
+        "external_spread",
+        "non_nba_total",
+        "non_nba_moneyline",
+        "non_nba_form",
+        "dxvs",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "52910536677",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "2",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "15:40:00",
+    "time_cst": "15:50:00",
     "on_sale": 11,
     "coverage": {
       "official": 0,
@@ -1824,8 +1887,8 @@
     "status": "degraded",
     "source_health": {
       "cpbao": "ok",
-      "wubai": "unavailable",
-      "conflicts": 0,
+      "wubai": "ok",
+      "conflicts": 3,
       "backup_added": 0,
       "official_requests": {
         "jc": 567,
@@ -1838,7 +1901,7 @@
       "dxvs": {
         "index": 10,
         "quoted": 10,
-        "conflicts": 1,
+        "conflicts": 0,
         "single_agree": 10,
         "single_disagree": 0,
         "handicap": 0,
@@ -1862,7 +1925,7 @@
       "non_nba_form",
       "dxvs",
       "injuries",
-      "wubai"
+      "quote_conflicts"
     ],
     "mail": "silent",
     "run": "52910536677",
