@@ -875,6 +875,62 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2026-12-31 11:10:00 CST",
+      "legs": [
+        {
+          "mk": "20261231-308",
+          "league": "NBA",
+          "away_abbr": "DEN",
+          "home_abbr": "MIN",
+          "tipoff_utc": "2026-12-31T21:00:00+00:00",
+          "event_id": null,
+          "matchup": "掘金@森林狼",
+          "code": "周四308",
+          "market": "RFSF",
+          "pick_code": "RFSF_AWAY",
+          "line": -1.5,
+          "sp": 1.6
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "抢盘参考（第二腿未达标）",
+      "sent_cst": "2026-12-31 11:10:00 CST",
+      "legs": [
+        {
+          "mk": "20261231-308",
+          "league": "NBA",
+          "away_abbr": "DEN",
+          "home_abbr": "MIN",
+          "tipoff_utc": "2026-12-31T21:00:00+00:00",
+          "event_id": null,
+          "matchup": "掘金@森林狼",
+          "code": "周四308",
+          "market": "RFSF",
+          "pick_code": "RFSF_AWAY",
+          "line": -1.5,
+          "sp": 1.6
+        },
+        {
+          "mk": "20261231-310",
+          "league": "NBA",
+          "away_abbr": "MIA",
+          "home_abbr": "OKC",
+          "tipoff_utc": "2027-01-01T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "热火@雷霆",
+          "code": "周四310",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -1.5,
+          "sp": 1.65
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
