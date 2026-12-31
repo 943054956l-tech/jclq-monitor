@@ -1,12 +1,12 @@
 {
-  "scan_time_cst": "2026-12-31 20:46:00 CST",
+  "scan_time_cst": "2026-12-31 20:49:00 CST",
   "last_data_refresh_et": "2026-12-31",
   "last_post_west_sync_cst": "2026-12-31",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 3,
+    "conflicts": 4,
     "backup_added": 0,
     "official_requests": {
       "jc": 567,
@@ -575,25 +575,25 @@
       "mk": "20261231-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.06,
           "ext_sp_per_hour": 0.02,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.16,
-          "ext_tot_per_hour": 0.17
+          "ext_tot_per_hour": 0.16
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.14,
-          "ext_tot_per_hour": -0.54
+          "ext_tot_per_hour": -0.45
         }
       },
       "official_id": null,
@@ -693,25 +693,25 @@
       "mk": "20261231-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.13,
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.05,
           "ext_tot_per_hour": 0.05
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.02,
-          "ext_sp_per_hour": 0.08,
+          "ext_sp_per_hour": 0.06,
           "ext_tot": 0.08,
-          "ext_tot_per_hour": 0.31
+          "ext_tot_per_hour": 0.26
         }
       },
       "official_id": null,
@@ -812,25 +812,25 @@
       "mk": "20261231-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": -0.12,
           "ext_sp_per_hour": -0.04,
           "ext_tot": 0.5,
           "ext_tot_per_hour": 0.17
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": -0.12,
-          "ext_sp_per_hour": -0.13,
+          "ext_sp_per_hour": -0.12,
           "ext_tot": 0.55,
-          "ext_tot_per_hour": 0.59
+          "ext_tot_per_hour": 0.56
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": -0.01,
-          "ext_sp_per_hour": -0.04,
+          "ext_sp_per_hour": -0.03,
           "ext_tot": 0.52,
-          "ext_tot_per_hour": 2.01
+          "ext_tot_per_hour": 1.68
         }
       },
       "official_id": null,
@@ -856,18 +856,18 @@
       "sf_home_sp": 1.48,
       "sf_away_sp": 1.99,
       "sfc_sp_map": {
-        "客胜1-5": 4.7,
-        "客胜6-10": 4.8,
-        "客胜11-15": 9.2,
+        "客胜1-5": 4.75,
+        "客胜6-10": 4.95,
+        "客胜11-15": 9.5,
         "客胜16-20": 15.0,
         "客胜21-25": 26.0,
         "客胜26+": 32.0,
-        "主胜1-5": 4.1,
+        "主胜1-5": 4.15,
         "主胜6-10": 4.3,
         "主胜11-15": 7.3,
         "主胜16-20": 10.0,
-        "主胜21-25": 18.0,
-        "主胜26+": 17.0
+        "主胜21-25": 16.0,
+        "主胜26+": 15.0
       },
       "code": "周四306",
       "league": "NBA",
@@ -933,23 +933,23 @@
       "mk": "20261231-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": -0.02,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.15,
+          "ext_sp_per_hour": -0.13,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1009,7 +1009,7 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.15,
+      "ext_tot_book_std": 0.08,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.8015,
       "ext_books_detail": "DK:-10.5/FD:-10.5/BR:-10.5/HR:-10.5",
@@ -1052,25 +1052,25 @@
       "mk": "20261231-308",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.19,
           "ext_sp_per_hour": 0.06,
           "ext_tot": 0.08,
           "ext_tot_per_hour": 0.03
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.06,
           "ext_sp_per_hour": 0.06,
           "ext_tot": 0.02,
           "ext_tot_per_hour": 0.02
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.11,
-          "ext_sp_per_hour": 0.42,
+          "ext_sp_per_hour": 0.36,
           "ext_tot": 0.02,
-          "ext_tot_per_hour": 0.08
+          "ext_tot_per_hour": 0.06
         }
       },
       "official_id": null,
@@ -1177,23 +1177,23 @@
       "mk": "20261231-309",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": -0.03,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": -0.03,
           "ext_sp_per_hour": -0.03,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": -0.03,
-          "ext_sp_per_hour": -0.12,
+          "ext_sp_per_hour": -0.1,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1298,21 +1298,21 @@
       "mk": "20261231-310",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": -0.11,
           "ext_sp_per_hour": -0.04,
           "ext_tot": -0.06,
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.14,
-          "ext_tot_per_hour": -0.15
+          "ext_tot_per_hour": -0.14
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1417,23 +1417,23 @@
       "mk": "20261231-311",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.03,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.06,
           "ext_tot_per_hour": 0.02
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.01,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.01,
-          "ext_sp_per_hour": 0.04,
+          "ext_sp_per_hour": 0.03,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1532,21 +1532,21 @@
       "mk": "20261231-312",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.6,
+          "elapsed_min": 178.6,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 55.6,
+          "elapsed_min": 58.6,
           "ext_sp": 0.04,
           "ext_sp_per_hour": 0.04,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.5,
+          "elapsed_min": 18.5,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
