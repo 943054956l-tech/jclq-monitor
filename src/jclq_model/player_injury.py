@@ -240,6 +240,8 @@ class PlayerRollingProfile:
     usage_per36: float = 0.0
     # V5.1 新增：本季背靠背第二场纯轮休缺勤率（严格点时统计，用于隔夜B2B老将隐含轮休预警）
     b2b_rest_rate: float = 0.0
+    # V5.3 新增：每 36 分钟抢断+盖帽破坏率（识别外线大锁/护筐中锋缺阵带来的防守漏分正增量）
+    stocks_per36: float = 0.0
 
 
 def _canonical_pos_group(pos: str) -> str:
@@ -265,6 +267,8 @@ class TeamInjuryAudit:
     # 因核心球员挂 GTD 带来的隔夜盲窗标准差附加项（分）
     gtd_sigma_add_pts: float = 0.0
     gtd_exposure_pts: float = 0.0
+    # V5.3 新增：高分攻击手挂 GTD / 临场升级待定带来的总分上行暴雷敞口（防买小分遇球星火线复出爆分）
+    gtd_total_upside_pts: float = 0.0
     creator_wipeout: bool = False
     # 全量核心轮换伤停结构化状态映射（按战力重要性倒序，零截断，供云端盯盘做逐人异动比对）
     core_status_map: Dict[str, str] = field(default_factory=dict)
@@ -358,6 +362,8 @@ def build_player_profiles(
                         "tpa_sum": 0.0,
                         "fta_sum": 0.0,
                         "tov_sum": 0.0,
+                        "stl_sum": 0.0,
+                        "blk_sum": 0.0,
                         "game_indices": set(),
                         "l8_min_sum": 0.0,
                         "l8_gp": 0,
@@ -387,6 +393,8 @@ def build_player_profiles(
                 rec["tpa_sum"] += p["tpa"]
                 rec["fta_sum"] += p["fta"]
                 rec["tov_sum"] += p["tov"]
+                rec["stl_sum"] += p.get("stl", 0.0)
+                rec["blk_sum"] += p.get("blk", 0.0)
                 rec["game_indices"].add(g_idx)
 
                 if g_idx >= n_team_g - n_l8:
@@ -451,7 +459,13 @@ def build_player_profiles(
             off_tilt = (usage_per36 - 16.5) * 0.14 * (active_mpg_ref / 36.0)
             if heliocentric_mult >= 1.20 and off_tilt > 0:
                 off_tilt *= min(1.35, heliocentric_mult)
-            total_delta_when_absent = float(np.clip(-off_tilt, -3.4, 1.8))
+            stocks_per36 = ((rec["stl_sum"] + rec["blk_sum"]) / max(min_sum, 18.0)) * 36.0
+            def_leak = (
+                max(0.0, (stocks_per36 - 2.25) * 0.65) * (active_mpg_ref / 36.0)
+                if active_mpg_ref >= 20.0
+                else 0.0
+            )
+            total_delta_when_absent = float(np.clip(-off_tilt + def_leak, -3.4, 2.2))
 
             # V5.1 严格点时统计该球员在背靠背次战（<=32h）的纯轮休缺勤率（前一场出战 + 次战轮休 + 下一场恢复出战）
             ts_list = team_chron_ts[tm]
@@ -484,6 +498,7 @@ def build_player_profiles(
                 fresh_absence_total_delta=round(total_delta_when_absent, 2),
                 usage_per36=round(usage_per36, 1),
                 b2b_rest_rate=b2b_rr,
+                stocks_per36=round(stocks_per36, 2),
             )
             t_profiles[key] = prof
         profiles_by_team[tm] = t_profiles
@@ -842,6 +857,7 @@ def audit_team_injuries(
     fresh_out_ast_share = 0.0
     gtd_var_sum = 0.0
     gtd_exp_sum = 0.0
+    gtd_tot_upside_sum = 0.0
 
     ranked_fresh_outs: List[Tuple[float, str]] = []
     ranked_gtd_cores: List[Tuple[float, str]] = []
@@ -849,10 +865,15 @@ def audit_team_injuries(
     ranked_core_map: List[Tuple[float, str, str]] = []
     pos_out_total_cnt: Dict[str, int] = defaultdict(int)
     pos_fresh_loss_sum: Dict[str, float] = defaultdict(float)
+    seen_audit_pkeys: Set[str] = set()
+    cleared_probable_pkeys: Set[str] = set()
 
     for item in injury_items:
         pname = item["name"]
-        pkey = pname.lower()
+        pkey = pname.strip().lower()
+        if not pkey or pkey in seen_audit_pkeys:
+            continue
+        seen_audit_pkeys.add(pkey)
         prof = team_profiles.get(pkey)
         if prof is None:
             continue
@@ -918,6 +939,8 @@ def audit_team_injuries(
             if is_old_injury:
                 worth = min(3.5, eff_base_worth * 0.30)
                 gtd_var_sum += (worth * 0.8) ** 2
+                if prof.ppg_season >= 16.5 or prof.fresh_absence_total_delta <= -0.55:
+                    gtd_tot_upside_sum += min(2.2, max(0.85, (prof.ppg_season - 11.5) * 0.15))
                 sort_key = max(worth, star_priority)
                 ranked_gtd_cores.append((sort_key, f"{prof.name}(老伤GTD或复出, ±{worth:.1f}分)"))
                 ranked_core_map.append((sort_key, prof.name, f"OLD_GTD(±{worth:.1f}分)"))
@@ -928,12 +951,15 @@ def audit_team_injuries(
                 noise_floor = 0.65 * min(1.0, max(0.15, worth / 1.0)) if (worth >= 0.25 or prof.mpg_season >= 24.0) else 0.05
                 gtd_var_sum += 0.25 * (worth ** 2) + noise_floor
                 gtd_exp_sum += worth
+                if prof.ppg_season >= 16.5 or prof.fresh_absence_total_delta <= -0.55:
+                    gtd_tot_upside_sum += min(2.2, max(0.65, -prof.fresh_absence_total_delta * 0.85, (prof.ppg_season - 13.0) * 0.12))
                 sort_key = max(worth, star_priority)
                 ranked_gtd_cores.append(
                     (sort_key, f"{prof.name}(主力GTD盲窗, 若休-{worth:.1f}分)")
                 )
                 ranked_core_map.append((sort_key, prof.name, f"GTD(若休-{worth:.1f}分)"))
         elif bucket == "PROBABLE_RETURN":
+            cleared_probable_pkeys.add(pkey)
             if is_old_injury and prof.mpg_season >= 22.0:
                 raw_boost = min(3.5, eff_base_worth * 0.65)
                 if has_min_limit:
@@ -950,6 +976,8 @@ def audit_team_injuries(
                     ranked_returning.append((sort_key, f"{prof.name}({ret_tag}, +{boost:.1f}分)"))
                     ranked_core_map.append((sort_key, prof.name, f"RETURN_{eff_label.upper()}(+{boost:.1f}分)"))
                     fresh_out_margin_loss -= boost
+                    if prof.fresh_absence_total_delta < -0.20:
+                        fresh_out_total_delta += min(2.0, -prof.fresh_absence_total_delta * (0.45 if has_min_limit else 0.65))
             elif has_min_limit and eff_base_worth >= 0.8:
                 # V4.4 新增：常规主力虽大概率带伤出战但受明确出场时间限制（如限制 20-24 分钟），按 35% 折算战力损耗
                 lim_loss = round(min(2.4, 0.35 * eff_base_worth), 2)
@@ -989,6 +1017,8 @@ def audit_team_injuries(
                 )
                 ranked_core_map.append((s_key, prof_c.name, f"CLEARED_RETURN(+{clr_boost:.1f}分)"))
                 fresh_out_margin_loss -= clr_boost
+                if prof_c.fresh_absence_total_delta < -0.20:
+                    fresh_out_total_delta += min(2.0, -prof_c.fresh_absence_total_delta * rust_k)
 
     # V4.4/V4.4.1 同位置轮换连伤真空惩罚：
     # 仅当该位置同时缺阵>=2名轮换且含新伤，且该位置头号绝对核心首发（场均>=28分且得分>=18或净值>=1.8）不在健康出战阵容中（或同位已连伤>=3人）时才叠加位置瘫痪惩罚；
@@ -1022,10 +1052,10 @@ def audit_team_injuries(
             fresh_out_margin_loss += vacuum_pen
             ranked_fresh_outs.append((vacuum_pen, f"同位{pos_cn_map.get(grp, grp)}连伤真空({tot_cnt}人缺,-{vacuum_pen:.1f}分)"))
 
-    # V5.1 背靠背次战老将历史轮休隐含风险预警（21:36停售时尚未挂伤病榜、但本季B2B次战纯轮休率>=55%的核心主力）
+    # V5.1 背靠背次战老将历史轮休隐含风险预警（21:36停售时尚未挂伤病榜、但本季B2B次战纯轮休率>=55%的核心主力；若官方已明确列为Probable/Available出战则不重复计入）
     if is_team_b2b:
         for pkey_b, prof_b in team_profiles.items():
-            if pkey_b in unavailable_pkeys or prof_b.consecutive_missed >= 1:
+            if pkey_b in unavailable_pkeys or pkey_b in cleared_probable_pkeys or prof_b.consecutive_missed >= 1:
                 continue
             if prof_b.b2b_rest_rate >= 0.55 and prof_b.mpg_season >= 25.0 and prof_b.fresh_absence_margin_loss >= 1.4:
                 b2b_exp = round(min(3.6, prof_b.fresh_absence_margin_loss * prof_b.b2b_rest_rate * 0.75), 2)
@@ -1053,8 +1083,9 @@ def audit_team_injuries(
         net_delta = min(4.5, net_delta)
 
     audit.delta_team_margin_pts = round(float(net_delta), 2)
-    audit.delta_total_pts = round(float(np.clip(fresh_out_total_delta, -4.0, 3.0)), 2)
+    audit.delta_total_pts = round(float(np.clip(fresh_out_total_delta, -4.0, 3.2)), 2)
     audit.gtd_sigma_add_pts = round(math.sqrt(gtd_var_sum), 2)
     audit.gtd_exposure_pts = round(gtd_exp_sum, 2)
+    audit.gtd_total_upside_pts = round(min(4.0, gtd_tot_upside_sum), 2)
     audit.creator_wipeout = fresh_out_ast_share >= 0.40
     return audit

@@ -62,6 +62,7 @@ from jclq_model.ticket_optimizer import (
     build_disjoint_parlay_portfolio,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
+    summarize_dxf_buy_pick,
     summarize_top_unique_pick,
 )
 
@@ -425,11 +426,18 @@ def _pair_note(pair):
 
 
 def _dxf_buy_key(state: Optional[dict]) -> Optional[str]:
-    """提取含大小分轨中真正涉及 DXF 达标腿的买点去重签名（忽略同盘口水位微抖）。"""
+    """提取含大小分轨中真正涉及 DXF 达标腿的买点去重签名（忽略同盘口水位微抖，且严禁将未达标抢盘配对或D级凑数单当作大小分买点报警）。"""
     if not state:
         return None
     dxf_ref = state.get("dxf_reference") or {}
-    if dxf_ref.get("has_pick") and dxf_ref.get("has_dxf"):
+    ch_str = str(dxf_ref.get("channel") or "")
+    tier_str = str(dxf_ref.get("tier") or "")
+    if (
+        dxf_ref.get("has_pick")
+        and dxf_ref.get("has_dxf")
+        and not ch_str.startswith("先手抢盘")
+        and tier_str != "D"
+    ):
         sig = str(dxf_ref.get("signature") or "").strip()
         if sig and sig != "PASS":
             parts = []
@@ -437,7 +445,7 @@ def _dxf_buy_key(state: Optional[dict]) -> Optional[str]:
                 seg_clean = re.sub(r"\s*@\d+(?:\.\d+)?$", "", seg.strip())
                 seg_clean = re.sub(r":\d+\.\d{2}$", "", seg_clean)
                 parts.append(seg_clean)
-            return f"PAIR:{dxf_ref.get('channel', '')}|{'|'.join(sorted(parts))}"
+            return f"PAIR:{'|'.join(sorted(parts))}"
     dxf_wl = state.get("dxf_watchlist") or {}
     dxf_ready = [
         r for r in (dxf_wl.get("ready_single_legs") or [])
@@ -1712,8 +1720,15 @@ def _execute_single_scan_with_models(
             "late_spread_steam": ctx.late_spread_steam,
             "intraday_min_ext_sp": ctx.intraday_min_ext_sp,
             "intraday_max_ext_sp": ctx.intraday_max_ext_sp,
+            "ext_open_total": ctx.ext_open_total,
             "ext_fair_total": ctx.ext_fair_total,
             "ext_total_move": ctx.ext_total_move,
+            "short_total_vel": ctx.short_total_vel,
+            "late_total_steam": ctx.late_total_steam,
+            "intraday_min_ext_tot": ctx.intraday_min_ext_tot,
+            "intraday_max_ext_tot": ctx.intraday_max_ext_tot,
+            "home_gtd_total_upside_pts": ctx.home_gtd_total_upside_pts,
+            "away_gtd_total_upside_pts": ctx.away_gtd_total_upside_pts,
             "ext_n_books": ctx.ext_n_books,
             "ext_book_std": ctx.ext_book_std,
             "ext_num_bets": ctx.ext_num_bets,
@@ -1829,6 +1844,8 @@ def _execute_single_scan_with_models(
             ctx.creator_wipeout_flag = bool(h_inj.creator_wipeout or a_inj.creator_wipeout)
             ctx.home_gtd_exposure_pts = h_inj.gtd_exposure_pts
             ctx.away_gtd_exposure_pts = a_inj.gtd_exposure_pts
+            ctx.home_gtd_total_upside_pts = h_inj.gtd_total_upside_pts
+            ctx.away_gtd_total_upside_pts = a_inj.gtd_total_upside_pts
             ctx.away_fresh_injury_loss_pts = round(max(0.0, -float(a_inj.delta_team_margin_pts)), 2)
             ctx.home_fresh_injury_loss_pts = round(max(0.0, -float(h_inj.delta_team_margin_pts)), 2)
 
@@ -1892,6 +1909,9 @@ def _execute_single_scan_with_models(
                 ctx.intraday_min_ext_sp = st_info.get("intraday_min_sp")
                 ctx.intraday_max_ext_sp = st_info.get("intraday_max_sp")
                 ctx.late_total_steam = st_info["late_tot_steam"]
+                ctx.short_total_vel = st_info.get("short_tot_vel")
+                ctx.intraday_min_ext_tot = st_info.get("intraday_min_tot")
+                ctx.intraday_max_ext_tot = st_info.get("intraday_max_tot")
                 ctx.late_jclq_spread_move = st_info.get("late_jclq_sp_move")
                 ctx.late_jclq_total_move = st_info.get("late_jclq_tot_move")
             elif r["code"] in euro_asia_live:
@@ -1947,7 +1967,9 @@ def _execute_single_scan_with_models(
     curr_state = {
         "scan_time_cst": now_cst_str,
         "last_data_refresh_et": today_et,
+        "last_morning_sync_cst": (prev_state or {}).get("last_morning_sync_cst", ""),
         "last_post_west_sync_cst": (prev_state or {}).get("last_post_west_sync_cst", ""),
+        "last_late_ot_sync_cst": (prev_state or {}).get("last_late_ot_sync_cst", ""),
         "jclq_source": src_label,
         "source_health": source_health,
         "n_on_sale": len(contexts),
@@ -1958,7 +1980,7 @@ def _execute_single_scan_with_models(
         "must_bet": _serialize_ticket(opt_must["primary_recommendation"], str(opt_must["verdict"]), str(opt_must["pass_reason"])),
         "ticket_portfolio": ticket_portfolio,
         "main_unique_pick": summarize_top_unique_pick(opt_strict),
-        "dxf_reference": summarize_top_unique_pick(opt_dxf_ref),
+        "dxf_reference": summarize_dxf_buy_pick(opt_dxf_ref),
         "matches": matches_state,
     }
 
@@ -2086,12 +2108,26 @@ def run_cloud_monitor_cycle(
             raise RuntimeError("上轮去重记录不可读，停止发信") from exc
 
     today_et = (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m-%d")
-    if not prev_state or prev_state.get("last_data_refresh_et") != today_et:
+    today_cst_tag = now_cst.strftime("%Y-%m-%d")
+    need_init_sync = (
+        not prev_state
+        or prev_state.get("last_data_refresh_et") != today_et
+        or (not slate_html_path and now_cst.hour >= 11 and prev_state.get("last_morning_sync_cst") != today_cst_tag)
+    )
+    if need_init_sync:
         try:
-            print(f"[cloud_monitor] 每日首次同步最新 NBA 完赛主库 (ET={today_et})...")
+            print(f"[cloud_monitor] 每日首轮/早间完赛同步最新 NBA 完赛主库 (CST={today_cst_tag}, ET={today_et})...")
             run_fetch(seasons=[2024, 2025, 2026, 2027], max_workers=16)
             run_audit()
             sync_season_player_boxscores(MASTER_CSV, max_workers=16)
+            if prev_state is None:
+                prev_state = {}
+            if now_cst.hour >= 11:
+                prev_state["last_morning_sync_cst"] = today_cst_tag
+            if (now_cst.hour == 13 and now_cst.minute >= 25) or now_cst.hour >= 14:
+                prev_state["last_post_west_sync_cst"] = today_cst_tag
+            if (now_cst.hour == 15 and now_cst.minute >= 15) or now_cst.hour >= 16:
+                prev_state["last_late_ot_sync_cst"] = today_cst_tag
         except Exception as exc:
             print(f"::warning::当日赛果同步未完成 {type(exc).__name__}")
             today_et = (prev_state or {}).get("last_data_refresh_et", "")
@@ -2120,11 +2156,25 @@ def run_cloud_monitor_cycle(
         started = datetime.now(CST)
         if not slate_html_path and not in_hours(started):
             return last_summary or {"closed": True}
-        if not slate_html_path and started.hour >= 15:
-            post_west_tag = started.strftime("%Y-%m-%d")
-            if (prev_state or {}).get("last_post_west_sync_cst") != post_west_tag:
+        if not slate_html_path and started.hour >= 11:
+            day_tag = started.strftime("%Y-%m-%d")
+            need_morning = (prev_state or {}).get("last_morning_sync_cst") != day_tag
+            need_west = (
+                ((started.hour == 13 and started.minute >= 25) or started.hour >= 14)
+                and (prev_state or {}).get("last_post_west_sync_cst") != day_tag
+            )
+            need_late_ot = (
+                ((started.hour == 15 and started.minute >= 15) or started.hour >= 16)
+                and (prev_state or {}).get("last_late_ot_sync_cst") != day_tag
+            )
+            if need_morning or need_west or need_late_ot:
                 try:
-                    print(f"[cloud_monitor] 15:00+ 美西完赛全量补同步 NBA 主库与球员技术统计 ({post_west_tag})...")
+                    wave_lbl = (
+                        "15:15+ 晚间双加时兜底补同步"
+                        if need_late_ot
+                        else ("13:25+ 美西完赛全量补同步" if need_west else "11:00+ 美东早场完赛同步")
+                    )
+                    print(f"[cloud_monitor] {wave_lbl} NBA 主库与球员技术统计 ({day_tag})...")
                     run_fetch(seasons=[2024, 2025, 2026, 2027], max_workers=16)
                     run_audit()
                     box_cache_p = sync_season_player_boxscores(MASTER_CSV, max_workers=16)
@@ -2133,9 +2183,13 @@ def run_cloud_monitor_cycle(
                     today_et = (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m-%d")
                     if prev_state is None:
                         prev_state = {}
-                    prev_state["last_post_west_sync_cst"] = post_west_tag
+                    prev_state["last_morning_sync_cst"] = day_tag
+                    if need_west:
+                        prev_state["last_post_west_sync_cst"] = day_tag
+                    if need_late_ot:
+                        prev_state["last_late_ot_sync_cst"] = day_tag
                 except Exception as exc:
-                    print(f"::warning::午后美西赛果补同步未完成 {type(exc).__name__}")
+                    print(f"::warning::赛果补同步未完成 {type(exc).__name__}")
         try:
             curr_state, last_summary = _execute_single_scan_with_models(
                 min_odds=min_odds, leagues_cfg=leagues_cfg, aliases_cfg=aliases_cfg, suite=suite,

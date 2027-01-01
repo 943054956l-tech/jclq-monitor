@@ -167,6 +167,37 @@ class PairAlerts(unittest.TestCase):
         self.assertIn("不再达标", str(dr_changes))
         self.assertEqual(diff(dropped, copy.deepcopy(dropped)), ([], ""))
 
+    def test_dxf_ignores_unqualified_rush_pairs_and_d_tier_parlays(self):
+        base = slate()
+        base["buy_watchlist"] = {"ready_single_legs": [], "plan_b_anchor_pairs": [], "rush_pair_suggestions": []}
+        rush_dxf = copy.deepcopy(base)
+        rush_dxf["dxf_reference"] = {
+            "has_pick": True,
+            "channel": "先手抢盘配对(第2腿差1.8分)",
+            "signature": "303:DXF 小220.5 @1.70|305:RFSF 雄鹿+11.5 @1.70",
+            "title": "303 快船@猛龙 DXF 小220.5 @1.70 × 305 76人@雄鹿 RFSF 雄鹿+11.5 @1.70",
+            "odds": 2.89,
+            "prob": 0.0,
+            "tier": "C",
+            "stake_units": 0.25,
+            "has_dxf": True,
+        }
+        self.assertEqual(diff(base, rush_dxf), ([], ""))
+
+        d_tier_dxf = copy.deepcopy(base)
+        d_tier_dxf["dxf_reference"] = {
+            "has_pick": True,
+            "channel": "A正式主推票",
+            "signature": "302:RFSF_HOME:14.5:1.70|303:DXF_UNDER:220.5:1.74",
+            "title": "302 奇才+14.5 × 303 小220.5",
+            "odds": 2.958,
+            "prob": 0.3132,
+            "tier": "D",
+            "stake_units": 0.10,
+            "has_dxf": True,
+        }
+        self.assertEqual(diff(base, d_tier_dxf), ([], ""))
+
 
 if __name__ == "__main__":
     unittest.main()

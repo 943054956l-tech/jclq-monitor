@@ -56,6 +56,7 @@ from jclq_model.ticket_optimizer import (
     RecommendedTicket,
     format_ticket_punch_guide,
     optimize_tickets_over_min_odds,
+    summarize_dxf_buy_pick,
     summarize_top_unique_pick,
 )
 
@@ -943,6 +944,8 @@ def run_live_scan(
             ctx.creator_wipeout_flag = bool(h_inj.creator_wipeout or a_inj.creator_wipeout)
             ctx.home_gtd_exposure_pts = h_inj.gtd_exposure_pts
             ctx.away_gtd_exposure_pts = a_inj.gtd_exposure_pts
+            ctx.home_gtd_total_upside_pts = h_inj.gtd_total_upside_pts
+            ctx.away_gtd_total_upside_pts = a_inj.gtd_total_upside_pts
             ctx.away_fresh_injury_loss_pts = round(max(0.0, -float(a_inj.delta_team_margin_pts)), 2)
             ctx.home_fresh_injury_loss_pts = round(max(0.0, -float(h_inj.delta_team_margin_pts)), 2)
 
@@ -993,6 +996,11 @@ def run_live_scan(
 
             if mb_info and (mb_info["fair_sp_now"] is not None or mb_info["fair_tot_now"] is not None):
                 ctx.ext_source = mb_info["provider"]
+                ctx.ext_sp_source = "US" if mb_info["fair_sp_now"] is not None else None
+                ctx.ext_tot_source = "US" if mb_info["fair_tot_now"] is not None else None
+                ctx.ext_wp_source = "US" if mb_info["ext_h_wp"] is not None else None
+                ctx.ext_n_tot_books = int(mb_info.get("n_tot_books") or 0)
+                ctx.ext_tot_book_std = float(mb_info.get("tot_book_std") or 0.0)
                 ctx.ext_open_spread_home = mb_info["open_sp"]
                 ctx.ext_fair_spread_home = mb_info["fair_sp_now"]
                 ctx.ext_spread_move = mb_info["sp_move"]
@@ -1015,12 +1023,18 @@ def run_live_scan(
                     jclq_total=ctx.total_line,
                     ext_fair_spread=ctx.ext_fair_spread_home,
                     ext_fair_total=ctx.ext_fair_total,
+                    ext_sp_source=ctx.ext_sp_source,
+                    ext_tot_source=ctx.ext_tot_source,
+                    ext_wp_source=ctx.ext_wp_source,
                 )
                 ctx.late_spread_steam = steam_info["late_sp_steam"]
                 ctx.short_spread_vel = steam_info.get("short_sp_vel")
                 ctx.intraday_min_ext_sp = steam_info.get("intraday_min_sp")
                 ctx.intraday_max_ext_sp = steam_info.get("intraday_max_sp")
                 ctx.late_total_steam = steam_info["late_tot_steam"]
+                ctx.short_total_vel = steam_info.get("short_tot_vel")
+                ctx.intraday_min_ext_tot = steam_info.get("intraday_min_tot")
+                ctx.intraday_max_ext_tot = steam_info.get("intraday_max_tot")
                 ctx.late_jclq_spread_move = steam_info.get("late_jclq_sp_move")
                 ctx.late_jclq_total_move = steam_info.get("late_jclq_tot_move")
             elif r["code"] in euro_asia_live:
@@ -1079,7 +1093,7 @@ def run_live_scan(
         exclude_dxf=False,
     )
     main_pick_summary = summarize_top_unique_pick(opt)
-    dxf_ref_summary = summarize_top_unique_pick(opt_with_dxf)
+    dxf_ref_summary = summarize_dxf_buy_pick(opt_with_dxf)
 
     # 生成实时中文分析报告
     now_cst_str = datetime.now(CST).strftime("%Y-%m-%d %H:%M:%S CST")

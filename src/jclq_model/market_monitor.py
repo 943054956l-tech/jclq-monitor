@@ -408,9 +408,13 @@ def record_and_compute_intraday_steam(
     prev_jclq_sp_ref: Optional[float] = None
     prev_jclq_tot_ref: Optional[float] = None
     short_sp_ref: Optional[float] = None
+    short_tot_ref: Optional[float] = None
     day_ext_sps: List[float] = []
+    day_ext_tots: List[float] = []
     if ext_fair_spread is not None and math.isfinite(ext_fair_spread):
         day_ext_sps.append(float(ext_fair_spread))
+    if ext_fair_total is not None and math.isfinite(ext_fair_total):
+        day_ext_tots.append(float(ext_fair_total))
     if INTRADAY_JSONL.exists():
         try:
             with INTRADAY_JSONL.open("r", encoding="utf-8") as f:
@@ -425,11 +429,16 @@ def record_and_compute_intraday_steam(
                     if 0.0 <= age_min <= 960.0:
                         if rec.get("ext_sp") is not None and rec.get("ext_sp_source") == ext_sp_source:
                             day_ext_sps.append(float(rec["ext_sp"]))
+                        if rec.get("ext_tot") is not None and rec.get("ext_tot_source") == ext_tot_source:
+                            day_ext_tots.append(float(rec["ext_tot"]))
                     # 短周期 10-55 分钟临盘加速斜率锚点
                     if 10.0 <= age_min <= 55.0:
                         if (short_sp_ref is None and rec.get("ext_sp") is not None
                                 and rec.get("ext_sp_source") == ext_sp_source):
                             short_sp_ref = float(rec["ext_sp"])
+                        if (short_tot_ref is None and rec.get("ext_tot") is not None
+                                and rec.get("ext_tot_source") == ext_tot_source):
+                            short_tot_ref = float(rec["ext_tot"])
                     # 选取距今 10 到 240 分钟之间最早的一次有效快照作晚间变盘锚点
                     if 10.0 <= age_min <= 240.0:
                         # 只用同一市场、同一来源的历史值。旧记录不推测来源。
@@ -464,16 +473,22 @@ def record_and_compute_intraday_steam(
     late_sp_steam = round(ext_fair_spread - prev_sp_ref, 2) if (ext_fair_spread is not None and prev_sp_ref is not None) else None
     short_sp_vel = round(ext_fair_spread - short_sp_ref, 2) if (ext_fair_spread is not None and short_sp_ref is not None) else None
     late_tot_steam = round(ext_fair_total - prev_tot_ref, 2) if (ext_fair_total is not None and prev_tot_ref is not None) else None
+    short_tot_vel = round(ext_fair_total - short_tot_ref, 2) if (ext_fair_total is not None and short_tot_ref is not None) else None
     late_jclq_sp_move = round(jclq_spread - prev_jclq_sp_ref, 2) if (jclq_spread is not None and prev_jclq_sp_ref is not None) else None
     late_jclq_tot_move = round(jclq_total - prev_jclq_tot_ref, 2) if (jclq_total is not None and prev_jclq_tot_ref is not None) else None
     intraday_min_sp = round(min(day_ext_sps), 2) if day_ext_sps else None
     intraday_max_sp = round(max(day_ext_sps), 2) if day_ext_sps else None
+    intraday_min_tot = round(min(day_ext_tots), 2) if day_ext_tots else None
+    intraday_max_tot = round(max(day_ext_tots), 2) if day_ext_tots else None
     return {
         "late_sp_steam": late_sp_steam,
         "short_sp_vel": short_sp_vel,
         "intraday_min_sp": intraday_min_sp,
         "intraday_max_sp": intraday_max_sp,
         "late_tot_steam": late_tot_steam,
+        "short_tot_vel": short_tot_vel,
+        "intraday_min_tot": intraday_min_tot,
+        "intraday_max_tot": intraday_max_tot,
         "late_jclq_sp_move": late_jclq_sp_move,
         "late_jclq_tot_move": late_jclq_tot_move,
     }

@@ -8,6 +8,7 @@ from jclq_model.ticket_optimizer import (
     MatchMarketContext,
     build_disjoint_parlay_portfolio,
     optimize_tickets_over_min_odds,
+    summarize_dxf_buy_pick,
 )
 
 
@@ -532,6 +533,212 @@ class TicketOptimizerTests(unittest.TestCase):
         self.assertIsNotNone(prim)
         self.assertGreaterEqual(prim.effective_odds, 1.50)
         self.assertAlmostEqual(prim.effective_odds, 1.632, places=3)
+
+    def test_v53_dxf_precision_gates_and_anchor_priority(self) -> None:
+        """V5.3 大小分六重加固：拦早盘3庄薄线/逆势回弹/高分大让分GTD漏勺，豁免6庄暴跌被散户顶高L5背离，且优先配独赢稳胆而非D级双硬腿。"""
+        # 1) 13:20 尼克斯@太阳 3庄早盘薄线 + 大1.62极低水防线 -> 必须否决
+        ny_phx_thin = MatchMarketContext(
+            code="周四312",
+            league="NBA",
+            away_team="尼克斯",
+            home_team="太阳",
+            tip_cst="01-01 10:00",
+            cutoff_cst="12-31 21:36",
+            hours_to_tip=18.0,
+            spread_home=1.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            total_line=215.5,
+            dxf_over_sp=1.62,
+            dxf_under_sp=1.78,
+            ext_source="MultiBook(3家共识)",
+            ext_tot_source="US",
+            ext_n_tot_books=3,
+            ext_tot_book_std=0.10,
+            ext_fair_spread_home=2.4,
+            ext_fair_total=212.5,
+            ext_total_move=-0.25,
+            mu_margin_blind=-2.0,
+            mu_margin_cal=-2.3,
+            mu_total_blind=214.1,
+            mu_total_cal=213.0,
+            lg_team_ppg=113.0,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        # 2) 76人@太阳 6庄但美盘总分正向反方向回升 (+0.74) -> 逆势走盘否决买小
+        phi_phx_contra = MatchMarketContext(
+            code="周三318",
+            league="NBA",
+            away_team="76人",
+            home_team="太阳",
+            tip_cst="12-31 10:00",
+            cutoff_cst="12-30 22:00",
+            hours_to_tip=4.0,
+            spread_home=-1.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            total_line=223.5,
+            dxf_over_sp=1.70,
+            dxf_under_sp=1.70,
+            ext_source="MultiBook(6家共识)",
+            ext_tot_source="US",
+            ext_n_tot_books=6,
+            ext_tot_book_std=0.31,
+            ext_fair_spread_home=-1.8,
+            ext_fair_total=219.0,
+            ext_total_move=+0.74,  # 美盘正在涨盘看大！
+            mu_margin_blind=2.0,
+            mu_margin_cal=1.8,
+            mu_total_blind=218.3,
+            mu_total_cal=218.9,
+            lg_team_ppg=113.0,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        # 3) 快船@骑士 232.5高总分 + -11.5深让 + 近5失119.2防线松动 + 加兰GTD上行敞口 -> 否决买小
+        lac_cle_blowout = MatchMarketContext(
+            code="周四305",
+            league="NBA",
+            away_team="快船",
+            home_team="骑士",
+            tip_cst="01-01 08:00",
+            cutoff_cst="12-31 21:36",
+            hours_to_tip=4.0,
+            spread_home=-11.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            total_line=232.5,
+            dxf_over_sp=1.70,
+            dxf_under_sp=1.70,
+            ext_source="MultiBook(6家共识)",
+            ext_tot_source="US",
+            ext_n_tot_books=6,
+            ext_tot_book_std=0.15,
+            ext_fair_spread_home=-11.5,
+            ext_fair_total=229.1,
+            ext_total_move=-2.0,
+            mu_margin_blind=11.0,
+            mu_margin_cal=11.4,
+            mu_total_blind=227.8,
+            mu_total_cal=228.9,
+            a_l5_opp_ppg=119.2,
+            h_l5_opp_ppg=113.0,
+            away_gtd_total_upside_pts=1.5,
+            lg_team_ppg=113.0,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        # 4) 马刺@黄蜂 小211.5：国内散户追大顶至211.5(大1.66)且双L5中位>211.5，但美盘6庄暴跌-3.58分至206.64 -> 豁免并达标！
+        sa_cha_true_crash = MatchMarketContext(
+            code="周四304",
+            league="NBA",
+            away_team="马刺",
+            home_team="黄蜂",
+            tip_cst="01-01 07:00",
+            cutoff_cst="12-31 21:36",
+            hours_to_tip=4.0,
+            spread_home=8.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            total_line=211.5,
+            open_jclq_total=208.5,
+            dxf_over_sp=1.66,
+            dxf_under_sp=1.74,
+            ext_source="MultiBook(6家共识)",
+            ext_tot_source="US",
+            ext_n_tot_books=6,
+            ext_tot_book_std=0.37,
+            ext_fair_spread_home=9.0,
+            ext_fair_total=206.64,
+            ext_total_move=-3.58,
+            mu_margin_blind=-7.0,
+            mu_margin_cal=-8.8,
+            mu_total_blind=209.72,
+            mu_total_cal=207.2,
+            a_l5_opp_ppg=96.8,
+            h_l5_opp_ppg=103.8,
+            a_l5_total_med=221.0,
+            h_l5_total_med=218.0,
+            lg_team_ppg=113.0,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        # 5) 同盘有一条达标让分腿（奇才+14.5 @1.70）+ 一条 -11.3 深让超强独赢稳胆（76人 @1.03，带1.4分新秀GTD不应误剔）
+        was_rfsf = MatchMarketContext(
+            code="周五302",
+            league="NBA",
+            away_team="马刺",
+            home_team="奇才",
+            tip_cst="01-02 08:00",
+            cutoff_cst="01-01 21:36",
+            hours_to_tip=4.0,
+            spread_home=14.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="MultiBook(5家共识)",
+            ext_n_books=5,
+            ext_book_std=0.20,
+            ext_fair_spread_home=12.3,
+            ext_spread_move=-0.2,
+            mu_margin_blind=-11.5,
+            mu_margin_cal=-12.2,
+            away_season_win_rate=0.78,
+            home_season_win_rate=0.36,
+            away_recent_win_rate=0.75,
+            home_recent_win_rate=0.375,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        phi_mega_anc = MatchMarketContext(
+            code="周五305",
+            league="NBA",
+            away_team="76人",
+            home_team="雄鹿",
+            tip_cst="01-02 09:00",
+            cutoff_cst="01-01 21:36",
+            hours_to_tip=4.0,
+            sf_away_sp=1.03,
+            sf_home_sp=4.85,
+            spread_home=11.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="MultiBook(6家共识)",
+            ext_n_books=6,
+            ext_book_std=0.22,
+            ext_fair_spread_home=11.3,
+            ext_home_win_prob=0.15,
+            mu_margin_blind=-9.1,
+            mu_margin_cal=-11.0,
+            away_gtd_exposure_pts=1.4,  # 角色新秀 GTD < 2.0，深让 >=9.5 超强稳胆不误杀
+            away_season_win_rate=0.64,
+            home_season_win_rate=0.15,
+            away_recent_streak=-1,
+            home_recent_streak=-12,
+            home_b2b=True,
+            b2b_tag="主B2B",
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+
+        res = optimize_tickets_over_min_odds(
+            [ny_phx_thin, phi_phx_contra, lac_cle_blowout, sa_cha_true_crash, was_rfsf, phi_mega_anc],
+            exclude_dxf=False,
+        )
+        q_keys = {(g.code, g.pick_code) for g in res["qualified_legs"]}
+        self.assertNotIn(("周四312", "DXF_UNDER"), q_keys)
+        self.assertNotIn(("周三318", "DXF_UNDER"), q_keys)
+        self.assertNotIn(("周四305", "DXF_UNDER"), q_keys)
+        self.assertIn(("周四304", "DXF_UNDER"), q_keys)
+
+        dxf_pick = summarize_dxf_buy_pick(res)
+        self.assertTrue(dxf_pick["has_pick"])
+        self.assertTrue(dxf_pick["has_dxf"])
+        # 必须优先配 76人 @1.03 独赢稳胆 B预案（高胜率 ~50%），绝不硬拉 奇才+14.5 凑 2.96x D级低胜率双硬腿！
+        self.assertIn("B预案", dxf_pick["channel"])
+        self.assertIn("周四304", dxf_pick["title"])
+        self.assertIn("周五305", dxf_pick["title"])
+        self.assertGreater(dxf_pick["prob"], 0.45)
 
 
 if __name__ == "__main__":
