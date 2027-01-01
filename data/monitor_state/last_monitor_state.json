@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2027-01-01 18:40:00 CST",
+  "scan_time_cst": "2027-01-01 18:50:00 CST",
   "last_data_refresh_et": "2027-01-01",
   "last_morning_sync_cst": "2027-01-01",
   "last_post_west_sync_cst": "2027-01-01",
@@ -21,8 +21,8 @@
     "dxvs": {
       "index": 6,
       "quoted": 6,
-      "conflicts": 2,
-      "single_agree": 6,
+      "conflicts": 4,
+      "single_agree": 4,
       "single_disagree": 0,
       "handicap": 0,
       "goals": 0,
@@ -49,19 +49,19 @@
         "pick_code": "RFSF_HOME",
         "pick_label": "猛龙-7.5(主)",
         "line": -7.5,
-        "sp": 1.65,
-        "curr_vs_ext": "竞彩 猛龙-7.5@1.65 vs 美盘 猛龙-8.5",
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩 猛龙-7.5@1.70 vs 美盘 猛龙-8.5",
         "current_edge_pts": 1.0,
-        "req_edge_pts": 2.5,
-        "shortfall_pts": 1.5,
-        "progress_pct": 40,
-        "us_target_line": -10.0,
+        "req_edge_pts": 2.0,
+        "shortfall_pts": 1.0,
+        "progress_pct": 50,
+        "us_target_line": -9.5,
         "jclq_target_line": -6.5,
-        "trigger_us": "美盘看好主队走强至 猛龙-10.0 及更深(主≤-10.0)",
+        "trigger_us": "美盘看好主队走强至 猛龙-9.5 及更深(主≤-9.5)",
         "trigger_jclq": "竞彩主队让更少至 猛龙-6.5 及更浅(主≥-6.5, SP≥1.70)",
-        "trigger_formula": "① 美盘看好主队走强至 猛龙-10.0 及更深(主≤-10.0)；或 ② 竞彩主队让更少至 猛龙-6.5 及更浅(主≥-6.5, SP≥1.70)",
-        "catalyst_note": "对手客场背靠背(客B2B) ｜ 体彩现压低水1.65(门槛+1分)；若升回1.70门槛立减1.0分 ｜ 盲测基本面强支撑(+2.4分)",
-        "button_guide": "`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.65】**（即主队猛龙-7.5(主)）"
+        "trigger_formula": "① 美盘看好主队走强至 猛龙-9.5 及更深(主≤-9.5)；或 ② 竞彩主队让更少至 猛龙-6.5 及更浅(主≥-6.5, SP≥1.70)",
+        "catalyst_note": "对手客场背靠背(客B2B) ｜ 盲测基本面强支撑(+2.4分)",
+        "button_guide": "`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.70】**（即主队猛龙-7.5(主)）"
       },
       {
         "key": "周五304:RFSF_AWAY",
@@ -187,6 +187,31 @@
     "ready_single_legs": [],
     "sniper_watchlist": [
       {
+        "key": "周五303:RFSF_HOME",
+        "status": "WATCHING",
+        "code": "周五303",
+        "league": "NBA",
+        "matchup": "快船@猛龙",
+        "b2b_tag": "客B2B",
+        "market": "RFSF",
+        "pick_code": "RFSF_HOME",
+        "pick_label": "猛龙-7.5(主)",
+        "line": -7.5,
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩 猛龙-7.5@1.70 vs 美盘 猛龙-8.5",
+        "current_edge_pts": 1.0,
+        "req_edge_pts": 2.0,
+        "shortfall_pts": 1.0,
+        "progress_pct": 50,
+        "us_target_line": -9.5,
+        "jclq_target_line": -6.5,
+        "trigger_us": "美盘看好主队走强至 猛龙-9.5 及更深(主≤-9.5)",
+        "trigger_jclq": "竞彩主队让更少至 猛龙-6.5 及更浅(主≥-6.5, SP≥1.70)",
+        "trigger_formula": "① 美盘看好主队走强至 猛龙-9.5 及更深(主≤-9.5)；或 ② 竞彩主队让更少至 猛龙-6.5 及更浅(主≥-6.5, SP≥1.70)",
+        "catalyst_note": "对手客场背靠背(客B2B) ｜ 盲测基本面强支撑(+2.4分)",
+        "button_guide": "`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.70】**（即主队猛龙-7.5(主)）"
+      },
+      {
         "key": "周五302:DXF_UNDER",
         "status": "WATCHING",
         "code": "周五302",
@@ -210,31 +235,6 @@
         "trigger_formula": "① 美盘总分降至 ≤ 216.5；或 ② 竞彩总分升至 ≥ 221.5(SP≥1.70)",
         "catalyst_note": "赛程[客B2B]",
         "button_guide": "`周五302` 马刺@奇才 → 点**【小分 1.74】**（总分<219.5）"
-      },
-      {
-        "key": "周五303:RFSF_HOME",
-        "status": "WATCHING",
-        "code": "周五303",
-        "league": "NBA",
-        "matchup": "快船@猛龙",
-        "b2b_tag": "客B2B",
-        "market": "RFSF",
-        "pick_code": "RFSF_HOME",
-        "pick_label": "猛龙-7.5(主)",
-        "line": -7.5,
-        "sp": 1.65,
-        "curr_vs_ext": "竞彩 猛龙-7.5@1.65 vs 美盘 猛龙-8.5",
-        "current_edge_pts": 1.0,
-        "req_edge_pts": 2.5,
-        "shortfall_pts": 1.5,
-        "progress_pct": 40,
-        "us_target_line": -10.0,
-        "jclq_target_line": -6.5,
-        "trigger_us": "美盘看好主队走强至 猛龙-10.0 及更深(主≤-10.0)",
-        "trigger_jclq": "竞彩主队让更少至 猛龙-6.5 及更浅(主≥-6.5, SP≥1.70)",
-        "trigger_formula": "① 美盘看好主队走强至 猛龙-10.0 及更深(主≤-10.0)；或 ② 竞彩主队让更少至 猛龙-6.5 及更浅(主≥-6.5, SP≥1.70)",
-        "catalyst_note": "对手客场背靠背(客B2B) ｜ 体彩现压低水1.65(门槛+1分)；若升回1.70门槛立减1.0分 ｜ 盲测基本面强支撑(+2.4分)",
-        "button_guide": "`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.65】**（即主队猛龙-7.5(主)）"
       },
       {
         "key": "周五304:RFSF_AWAY",
@@ -347,15 +347,15 @@
   },
   "must_bet": {
     "verdict": "MUST_BET_SAFE_PICK",
-    "signature": "PARLAY_2X1:周五303:RFSF_HOME:-7.5:1.65|周五305:SF_AWAY:0.0:1.03",
+    "signature": "PARLAY_2X1:周五303:RFSF_HOME:-7.5:1.70|周五305:SF_AWAY:0.0:1.03",
     "mode": "PARLAY_2X1",
-    "effective_odds": 1.6995,
+    "effective_odds": 1.751,
     "tier": "C",
     "stake_units": 0.25,
     "joint_prob": 0.41978,
-    "ev": -0.28659,
-    "summary": "MustBet应急最优二串一(RFSF+SF) | 零红队禁区+防卡盘优先 | 联合赔率1.70x | 联合胜率42.0% | EV=-28.66%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.65】**（即主队猛龙-7.5(主)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `169.95 元`（回报 `1.70` 倍，差1分钱即点反！）**",
+    "ev": -0.26497,
+    "summary": "MustBet应急最优二串一(RFSF+SF) | 零红队禁区+防卡盘优先 | 联合赔率1.75x | 联合胜率42.0% | EV=-26.50%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.70】**（即主队猛龙-7.5(主)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `175.10 元`（回报 `1.75` 倍，差1分钱即点反！）**",
     "clv_redline": "周五303猛龙-7.5(主)：停售前若外围向反向移动>=1.5分撤单；周五30576人胜(客)：核查临场核心伤停与主胜水位异动",
     "legs": [
       {
@@ -365,9 +365,9 @@
         "pick_code": "RFSF_HOME",
         "line": -7.5,
         "pick_label": "猛龙-7.5(主)",
-        "sp": 1.65,
+        "sp": 1.7,
         "prob": 0.5321,
-        "ev": -0.1221,
+        "ev": -0.0955,
         "ext_edge": 1.0
       },
       {
@@ -392,13 +392,13 @@
       "stake_units": 0.25,
       "recommended_stake_rmb": 100,
       "stake_rule_note": "🟡 应急/薄垫优选单(线差<1.2分)：硬性封顶 100元 (严禁打200元以上重仓！)",
-      "effective_odds": 1.6995,
+      "effective_odds": 1.751,
       "joint_prob": 0.4133,
-      "ev": -0.2976,
-      "payout_50": 84.97,
-      "payout_100": 169.95,
-      "payout_rec": 169.95,
-      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.65】**（即主队猛龙-7.5(主)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `169.95 元`（回报 `1.70` 倍，差1分钱即点反！）**",
+      "ev": -0.2763,
+      "payout_50": 87.55,
+      "payout_100": 175.1,
+      "payout_rec": 175.1,
+      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.70】**（即主队猛龙-7.5(主)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `175.10 元`（回报 `1.75` 倍，差1分钱即点反！）**",
       "clv_redline": "周五303猛龙-7.5(主)：停售前若外围向反向移动>=1.5分撤单；周五30576人胜(客)：核查临场核心伤停与主胜水位异动",
       "legs": [
         {
@@ -409,7 +409,7 @@
           "pick_code": "RFSF_HOME",
           "pick_label": "猛龙-7.5(主)",
           "line": -7.5,
-          "sp": 1.65,
+          "sp": 1.7,
           "prob": 0.5321,
           "ext_edge": 1.0,
           "is_qualified": false,
@@ -417,7 +417,7 @@
           "ext_vs_jclq": "竞彩主让 -7.5 vs 外盘6庄 -8.50（正向优 +1.00 分）",
           "fund_note": "赛程:客B2B ｜ 6-27(Net-7.2,L8:1-7/-11.6) @ 14-19(Net-2.2,L8:4-4/-5.8)",
           "audit_line": "✅利好：体能占优(对手背靠背/我方休整)、我方2连胜、对手4连败 ｜ ⚠️实情风险核查：我方GTD待定敞口2.2分",
-          "button_guide": "`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.65】**（即主队猛龙-7.5(主)）"
+          "button_guide": "`周五303` 快船@猛龙 → 点**【右键 · 让分主胜 1.70】**（即主队猛龙-7.5(主)）"
         },
         {
           "code": "周五305",
@@ -471,7 +471,7 @@
       "mk": "20270101-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.7,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.11,
@@ -598,7 +598,7 @@
       "mk": "20270101-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -626,13 +626,12 @@
         "matched": [
           "SF",
           "RFSF",
-          "DXF",
+          "DXF"
+        ],
+        "conflicts": [
           "SFC"
         ],
-        "conflicts": [],
-        "single_agree": [
-          "SFC"
-        ],
+        "single_agree": [],
         "single_disagree": []
       },
       "tipoff_utc": "2027-01-02T00:30:00+00:00",
@@ -646,10 +645,10 @@
         "客胜6-10": 7.7,
         "客胜11-15": 18.0,
         "客胜16-20": 24.0,
-        "客胜21-25": 48.0,
-        "客胜26+": 55.0,
+        "客胜21-25": 40.0,
+        "客胜26+": 46.0,
         "主胜1-5": 4.95,
-        "主胜6-10": 3.5,
+        "主胜6-10": 3.6,
         "主胜11-15": 4.5,
         "主胜16-20": 6.4,
         "主胜21-25": 9.3,
@@ -663,8 +662,8 @@
       "open_jclq_spread": -7.5,
       "open_jclq_total": 220.5,
       "jclq_spread": -7.5,
-      "rfsf_away_sp": 1.75,
-      "rfsf_home_sp": 1.65,
+      "rfsf_away_sp": 1.7,
+      "rfsf_home_sp": 1.7,
       "jclq_total": 218.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
@@ -702,7 +701,7 @@
       "tot_over_money_pct": 89.0,
       "blind_margin": 9.87,
       "blind_total": 221.56,
-      "best_unslashed_rfsf_edge": 0.0,
+      "best_unslashed_rfsf_edge": 1.0,
       "best_unslashed_dxf_edge": 1.11,
       "injury_summary": "客Δ-0.0(Baba Miller(Out, 季均6.0分/L8均20分钟, 净损-0.0分)) / 主Δ-0.8(Immanuel Quickley(主力GTD盲窗, 若休-1.6分),Jakob Poeltl(主力GTD盲窗, 若休-0.6分))",
       "injury_status": "verified",
@@ -717,13 +716,13 @@
         "主:Kawhi Leonard": "OLD_OUT(连休31场)",
         "主:Jakob Poeltl": "GTD(若休-0.6分)"
       },
-      "market_diagnosis": "[客B2B] 外盘较初盘动-0.7 ｜ 差 1.0 分，但体彩已压低水(1.65)提前设防"
+      "market_diagnosis": "[客B2B] 外盘较初盘动-0.7 ｜ 竞彩与外盘相差 1.0 分"
     },
     "20270101-304": {
       "mk": "20270101-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.7,
           "ext_sp": -0.22,
           "ext_sp_per_hour": -0.07,
           "ext_tot": 0.06,
@@ -731,15 +730,15 @@
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": -0.01,
-          "ext_sp_per_hour": -0.01,
+          "ext_sp": -0.02,
+          "ext_sp_per_hour": -0.02,
           "ext_tot": 0.14,
           "ext_tot_per_hour": 0.14
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": 0.07,
-          "ext_sp_per_hour": 0.21,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -805,8 +804,8 @@
       "ext_books_detail": "DK:-7.5/FD:-6.5/BR:-6.5/MGM:-7.5",
       "ext_open_spread": -6.05,
       "ext_spread_move": -0.96,
-      "short_spread_vel": -0.02,
-      "late_spread_steam": 0.07,
+      "short_spread_vel": 0.05,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -7.24,
       "intraday_max_ext_sp": -6.34,
       "ext_open_total": 209.77,
@@ -848,7 +847,7 @@
       "mk": "20270101-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -977,7 +976,7 @@
       "mk": "20270101-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.7,
           "ext_sp": -0.05,
           "ext_sp_per_hour": -0.02,
           "ext_tot": 0.02,
@@ -985,10 +984,10 @@
         },
         "60": {
           "elapsed_min": 59.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.02,
-          "ext_tot_per_hour": 0.02
+          "ext_sp": -0.05,
+          "ext_sp_per_hour": -0.05,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
           "elapsed_min": 19.8,
@@ -1004,15 +1003,13 @@
       "third_party_comparison": {
         "matched": [
           "RFSF",
-          "DXF",
-          "SFC"
+          "DXF"
         ],
         "conflicts": [
-          "SF"
-        ],
-        "single_agree": [
+          "SF",
           "SFC"
         ],
+        "single_agree": [],
         "single_disagree": []
       },
       "tipoff_utc": "2027-01-02T01:30:00+00:00",
@@ -1023,16 +1020,16 @@
       "sf_away_sp": null,
       "sfc_sp_map": {
         "客胜1-5": 20.0,
-        "客胜6-10": 24.0,
-        "客胜11-15": 32.0,
+        "客胜6-10": 22.0,
+        "客胜11-15": 28.0,
         "客胜16-20": 44.0,
         "客胜21-25": 70.0,
         "客胜26+": 80.0,
         "主胜1-5": 9.5,
-        "主胜6-10": 4.85,
-        "主胜11-15": 4.0,
+        "主胜6-10": 4.9,
+        "主胜11-15": 4.05,
         "主胜16-20": 4.35,
-        "主胜21-25": 4.8,
+        "主胜21-25": 4.9,
         "主胜26+": 3.1
       },
       "code": "周五306",
@@ -1060,7 +1057,7 @@
       "ext_books_detail": "DK:-14.5/FD:-15.5/BR:-14.5/MGM:-15.5",
       "ext_open_spread": -13.05,
       "ext_spread_move": -1.78,
-      "short_spread_vel": -0.05,
+      "short_spread_vel": 0.0,
       "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -15.5,
       "intraday_max_ext_sp": -14.7,
@@ -1108,7 +1105,7 @@
       "mk": "20270101-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 179.8,
+          "elapsed_min": 179.7,
           "ext_sp": 0.58,
           "ext_sp_per_hour": 0.19,
           "ext_tot": 0.23,
@@ -1125,8 +1122,8 @@
           "elapsed_min": 19.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.03,
-          "ext_tot_per_hour": 0.09
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         }
       },
       "official_id": null,
@@ -1198,7 +1195,7 @@
       "ext_fair_total": 225.42,
       "ext_total_move": 0.92,
       "short_total_vel": 0.03,
-      "late_total_steam": 0.03,
+      "late_total_steam": 0.0,
       "intraday_min_ext_tot": 224.03,
       "intraday_max_ext_tot": 225.42,
       "home_gtd_total_upside_pts": 0.0,
