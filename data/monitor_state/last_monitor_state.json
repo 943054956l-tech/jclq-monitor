@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2027-01-01 17:10:00 CST",
+  "scan_time_cst": "2027-01-01 17:20:00 CST",
   "last_data_refresh_et": "2027-01-01",
   "last_morning_sync_cst": "2027-01-01",
   "last_post_west_sync_cst": "2027-01-01",
@@ -478,7 +478,7 @@
           "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 59.7,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -605,7 +605,7 @@
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 59.7,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -730,7 +730,7 @@
           "ext_tot_per_hour": -0.03
         },
         "60": {
-          "elapsed_min": 59.7,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -851,11 +851,11 @@
           "elapsed_min": 179.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": 0.22,
-          "ext_tot_per_hour": 0.07
+          "ext_tot": 0.11,
+          "ext_tot_per_hour": 0.04
         },
         "60": {
-          "elapsed_min": 59.7,
+          "elapsed_min": 59.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -984,7 +984,7 @@
           "ext_tot_per_hour": -0.02
         },
         "60": {
-          "elapsed_min": 59.7,
+          "elapsed_min": 59.8,
           "ext_sp": -0.05,
           "ext_sp_per_hour": -0.05,
           "ext_tot": 0.0,
@@ -992,8 +992,8 @@
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.05,
-          "ext_sp_per_hour": -0.15,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -1061,7 +1061,7 @@
       "ext_open_spread": -13.05,
       "ext_spread_move": -1.78,
       "short_spread_vel": -0.05,
-      "late_spread_steam": -0.05,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -15.5,
       "intraday_max_ext_sp": -14.7,
       "ext_open_total": 223.77,
@@ -1111,22 +1111,22 @@
           "elapsed_min": 179.7,
           "ext_sp": 0.94,
           "ext_sp_per_hour": 0.31,
-          "ext_tot": 0.92,
-          "ext_tot_per_hour": 0.31
+          "ext_tot": 0.81,
+          "ext_tot_per_hour": 0.27
         },
         "60": {
-          "elapsed_min": 59.7,
+          "elapsed_min": 59.8,
           "ext_sp": 0.58,
           "ext_sp_per_hour": 0.58,
-          "ext_tot": 0.23,
-          "ext_tot_per_hour": 0.23
+          "ext_tot": 0.06,
+          "ext_tot_per_hour": 0.06
         },
         "15": {
           "elapsed_min": 19.8,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.12,
-          "ext_tot": 0.0,
-          "ext_tot_per_hour": 0.0
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.11,
+          "ext_tot_per_hour": -0.33
         }
       },
       "official_id": null,
@@ -1184,27 +1184,27 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.12,
+      "ext_tot_book_std": 0.11,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.2429,
+      "ext_home_win_prob": 0.2392,
       "ext_books_detail": "DK:+8.5/FD:+8.5/BR:+8.5/MGM:+8.5",
       "ext_open_spread": 6.2,
       "ext_spread_move": 2.26,
       "short_spread_vel": 0.58,
-      "late_spread_steam": -0.04,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 7.04,
       "intraday_max_ext_sp": 8.5,
       "ext_open_total": 224.5,
-      "ext_fair_total": 225.42,
-      "ext_total_move": 0.92,
-      "short_total_vel": 0.17,
-      "late_total_steam": 0.0,
+      "ext_fair_total": 225.31,
+      "ext_total_move": 0.81,
+      "short_total_vel": 0.0,
+      "late_total_steam": -0.11,
       "intraday_min_ext_tot": 224.03,
       "intraday_max_ext_tot": 225.42,
       "home_gtd_total_upside_pts": 0.0,
       "away_gtd_total_upside_pts": 1.68,
       "ext_n_books": 6,
-      "ext_book_std": 0.12,
+      "ext_book_std": 0.13,
       "ext_num_bets": 908,
       "sp_home_ticket_pct": 19.0,
       "sp_home_money_pct": 25.0,
@@ -1213,7 +1213,7 @@
       "blind_margin": -13.7,
       "blind_total": 228.11,
       "best_unslashed_rfsf_edge": 0.0,
-      "best_unslashed_dxf_edge": 0.08,
+      "best_unslashed_dxf_edge": 0.19,
       "injury_summary": "客Δ-1.8(Jayson Tatum(主力GTD盲窗, 若休-4.8分),Mitchell Robinson(主力GTD盲窗, 若休-0.6分)) / 主Δ-1.2(Ace Bailey(Out, 季均14.8分/L8均32分钟, 净损-0.7分),Jaxson Hayes(Out, 季均9.9分/L8均20分钟, 净损-0.3分),Jusuf Nurkic(Out, 季均7.1分/L8均13分钟, 净损-0.4分)) / 伤停待核（主队球员档案未完整覆盖）",
       "injury_status": "unknown",
       "away_recent_streak": 14,
