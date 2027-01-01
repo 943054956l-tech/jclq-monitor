@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2027-01-01 11:10:00 CST",
+  "scan_time_cst": "2027-01-01 11:20:00 CST",
   "last_data_refresh_et": "2026-12-31",
   "last_post_west_sync_cst": "2026-12-31",
   "jclq_source": "cpbao.com",
@@ -19,7 +19,7 @@
     "dxvs": {
       "index": 6,
       "quoted": 6,
-      "conflicts": 2,
+      "conflicts": 3,
       "single_agree": 6,
       "single_disagree": 0,
       "handicap": 0,
@@ -370,8 +370,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 186.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_sp_source": null,
@@ -419,11 +419,11 @@
       "third_party_comparison": {
         "matched": [
           "RFSF",
-          "DXF",
           "SFC"
         ],
         "conflicts": [
-          "SF"
+          "SF",
+          "DXF"
         ],
         "single_agree": [
           "SFC"
@@ -461,8 +461,8 @@
       "rfsf_away_sp": 1.7,
       "rfsf_home_sp": 1.7,
       "jclq_total": 215.5,
-      "dxf_over_sp": 1.7,
-      "dxf_under_sp": 1.7,
+      "dxf_over_sp": 1.66,
+      "dxf_under_sp": 1.74,
       "ext_fair_spread": null,
       "ext_source": "",
       "ext_sp_source": null,
@@ -704,7 +704,15 @@
     },
     "20270101-305": {
       "mk": "20270101-305",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.4,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -767,13 +775,13 @@
       "ext_open_spread": 10.95,
       "ext_spread_move": 0.51,
       "short_spread_vel": null,
-      "late_spread_steam": null,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 11.46,
       "intraday_max_ext_sp": 11.46,
       "ext_fair_total": 225.11,
       "ext_total_move": -0.12,
       "ext_n_books": 5,
-      "ext_book_std": 0.23,
+      "ext_book_std": 0.25,
       "ext_num_bets": 75,
       "sp_home_ticket_pct": null,
       "sp_home_money_pct": null,
@@ -804,7 +812,15 @@
     },
     "20270101-306": {
       "mk": "20270101-306",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.4,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.11,
+          "ext_tot_per_hour": 0.7
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -868,13 +884,13 @@
       "ext_open_spread": -13.05,
       "ext_spread_move": -2.45,
       "short_spread_vel": null,
-      "late_spread_steam": null,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": -15.5,
       "intraday_max_ext_sp": -15.5,
-      "ext_fair_total": 220.28,
-      "ext_total_move": -3.49,
+      "ext_fair_total": 220.39,
+      "ext_total_move": -3.38,
       "ext_n_books": 6,
-      "ext_book_std": 0.17,
+      "ext_book_std": 0.21,
       "ext_num_bets": 191,
       "sp_home_ticket_pct": 16.0,
       "sp_home_money_pct": 15.0,
@@ -883,7 +899,7 @@
       "blind_margin": 7.65,
       "blind_total": 221.7,
       "best_unslashed_rfsf_edge": 0.0,
-      "best_unslashed_dxf_edge": 0.22,
+      "best_unslashed_dxf_edge": 0.11,
       "injury_summary": "客Δ-6.4(Cooper Flagg(Doubtful, 季均28.0分/L8均38分钟, 净损-6.5分),Daniel Gafford(Doubtful, 季均10.3分/L8均30分钟, 净损-1.7分),同位锋线连伤真空(4人缺,-1.6分)等4人) / 主Δ-0.5(Tari Eason(主力GTD盲窗, 若休-1.2分))",
       "injury_status": "verified",
       "away_recent_streak": 5,
@@ -906,7 +922,15 @@
     },
     "20270101-307": {
       "mk": "20270101-307",
-      "moves_minutes": {},
+      "moves_minutes": {
+        "15": {
+          "elapsed_min": 9.4,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        }
+      },
       "official_id": null,
       "official_status": "unknown",
       "official_blocked": [],
@@ -969,7 +993,7 @@
       "ext_open_spread": 6.2,
       "ext_spread_move": 0.84,
       "short_spread_vel": null,
-      "late_spread_steam": null,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 7.04,
       "intraday_max_ext_sp": 7.04,
       "ext_fair_total": 224.03,
