@@ -1076,6 +1076,62 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2027-01-01 12:30:00 CST",
+      "legs": [
+        {
+          "mk": "20270101-302",
+          "league": "NBA",
+          "away_abbr": "SA",
+          "home_abbr": "WSH",
+          "tipoff_utc": "2027-01-01T22:00:00+00:00",
+          "event_id": null,
+          "matchup": "马刺@奇才",
+          "code": "周五302",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": 14.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "抢盘参考（第二腿未达标）",
+      "sent_cst": "2027-01-01 12:30:00 CST",
+      "legs": [
+        {
+          "mk": "20270101-302",
+          "league": "NBA",
+          "away_abbr": "SA",
+          "home_abbr": "WSH",
+          "tipoff_utc": "2027-01-01T22:00:00+00:00",
+          "event_id": null,
+          "matchup": "马刺@奇才",
+          "code": "周五302",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": 14.5,
+          "sp": 1.7
+        },
+        {
+          "mk": "20270101-305",
+          "league": "NBA",
+          "away_abbr": "PHI",
+          "home_abbr": "MIL",
+          "tipoff_utc": "2027-01-02T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "76人@雄鹿",
+          "code": "周五305",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": 11.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
