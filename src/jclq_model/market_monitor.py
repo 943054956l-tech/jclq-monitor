@@ -861,10 +861,18 @@ def parse_500_shuju_fundamentals_html(
     # 欧洲赛事通常在北京时间次日凌晨 00:00–04:30 开球，对应欧洲当地时间前一日晚间
     now_cst = datetime.now(CST)
     match_local_date = now_cst.date()
-    m_tip = re.search(r"(\d{2})-(\d{2})\s+(\d{2}):(\d{2})", tip_cst_str or "")
+    m_tip = re.search(r"(?:(\d{4})-)?(\d{2})-(\d{2})\s+(\d{2}):(\d{2})", tip_cst_str or "")
     if m_tip:
-        mm, dd, hh, mi = map(int, m_tip.groups())
-        yr = now_cst.year + (1 if (now_cst.month == 12 and mm == 1) else 0)
+        yr_s, mm_s, dd_s, hh_s, mi_s = m_tip.groups()
+        mm, dd, hh, mi = int(mm_s), int(dd_s), int(hh_s), int(mi_s)
+        if yr_s:
+            yr = int(yr_s)
+        elif now_cst.month == 12 and mm == 1:
+            yr = now_cst.year + 1
+        elif now_cst.month == 1 and mm == 12:
+            yr = now_cst.year - 1
+        else:
+            yr = now_cst.year
         try:
             tip_dt = datetime(yr, mm, dd, hh, mi, tzinfo=CST)
             if league in ("EuroLeague", "ACB", "BBL", "EuroCup", "FIBA") and hh <= 6:

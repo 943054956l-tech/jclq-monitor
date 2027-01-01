@@ -325,11 +325,7 @@ def _is_valid_sp(sp: Optional[float]) -> bool:
 
 def _effective_tot_books_and_std(ctx: MatchMarketContext) -> Tuple[int, float, bool]:
     """提取大小分真实持牌开盘庄家数、总分跨庄离散度与是否处于多庄实盘监控模式。"""
-    is_live_mb = (
-        ctx.ext_n_tot_books > 0
-        or ("MultiBook" in str(ctx.ext_source or ""))
-        or (ctx.ext_tot_source == "US")
-    )
+    is_live_mb = (ctx.ext_n_tot_books > 0) or (ctx.ext_tot_source == "US")
     n_b = int(ctx.ext_n_tot_books) if ctx.ext_n_tot_books > 0 else int(ctx.ext_n_books or 1)
     b_std = float(ctx.ext_tot_book_std) if ctx.ext_n_tot_books > 0 else float(ctx.ext_book_std or 0.0)
     return n_b, b_std, is_live_mb
