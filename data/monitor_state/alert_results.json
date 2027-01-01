@@ -1177,6 +1177,61 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2027-01-01 20:55:00 CST",
+      "legs": [
+        {
+          "mk": "20270101-303",
+          "league": "NBA",
+          "away_abbr": "LAC",
+          "home_abbr": "TOR",
+          "tipoff_utc": "2027-01-02T00:30:00+00:00",
+          "event_id": null,
+          "matchup": "快船@猛龙",
+          "code": "周五303",
+          "market": "RFSF",
+          "pick_code": "RFSF_AWAY",
+          "line": -11.5,
+          "sp": 1.75
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "B首选",
+      "sent_cst": "2027-01-01 20:55:00 CST",
+      "legs": [
+        {
+          "mk": "20270101-303",
+          "league": "NBA",
+          "away_abbr": "LAC",
+          "home_abbr": "TOR",
+          "tipoff_utc": "2027-01-02T00:30:00+00:00",
+          "event_id": null,
+          "matchup": "快船@猛龙",
+          "code": "周五303",
+          "market": "RFSF",
+          "pick_code": "RFSF_AWAY",
+          "line": -11.5,
+          "sp": 1.75
+        },
+        {
+          "mk": "20270101-305",
+          "league": "NBA",
+          "away_abbr": "PHI",
+          "home_abbr": "MIL",
+          "tipoff_utc": "2027-01-02T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "76人@雄鹿",
+          "code": "周五305",
+          "market": "SF",
+          "pick_code": "SF_AWAY",
+          "sp": 1.03
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
