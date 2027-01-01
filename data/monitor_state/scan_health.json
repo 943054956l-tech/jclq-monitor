@@ -292,14 +292,72 @@
       "batch": "5",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "11:50:00",
+      "on_sale": 7,
+      "coverage": {
+        "official": 0,
+        "external_spread": 6,
+        "non_nba": 1,
+        "non_nba_spread": 0,
+        "non_nba_total": 0,
+        "non_nba_moneyline": 0,
+        "non_nba_form": 0
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 1,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 7,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 6,
+          "quoted": 6,
+          "conflicts": 3,
+          "single_agree": 5,
+          "single_disagree": 0,
+          "handicap": 0,
+          "goals": 0,
+          "europe": 0,
+          "analysis": 0,
+          "issues": {}
+        },
+        "injury_unknown": 2,
+        "nba_games": 6
+      },
+      "gaps": [
+        "official",
+        "external_spread",
+        "non_nba_total",
+        "non_nba_moneyline",
+        "non_nba_form",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "accepted",
+      "run": "52910536677",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "5",
+      "gap_seconds": 600,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "11:40:00",
+    "time_cst": "11:50:00",
     "on_sale": 7,
     "coverage": {
       "official": 0,
-      "external_spread": 5,
+      "external_spread": 6,
       "non_nba": 1,
       "non_nba_spread": 0,
       "non_nba_total": 0,
@@ -310,7 +368,7 @@
     "source_health": {
       "cpbao": "ok",
       "wubai": "ok",
-      "conflicts": 2,
+      "conflicts": 1,
       "backup_added": 0,
       "official_requests": {
         "jc": 567,
@@ -323,18 +381,14 @@
       "dxvs": {
         "index": 6,
         "quoted": 6,
-        "conflicts": 2,
-        "single_agree": 6,
+        "conflicts": 3,
+        "single_agree": 5,
         "single_disagree": 0,
         "handicap": 0,
         "goals": 0,
         "europe": 0,
         "analysis": 0,
-        "issues": {
-          "handicap_empty": 1,
-          "europe_empty": 1,
-          "goals_empty": 1
-        }
+        "issues": {}
       },
       "injury_unknown": 2,
       "nba_games": 6
@@ -345,7 +399,6 @@
       "non_nba_total",
       "non_nba_moneyline",
       "non_nba_form",
-      "dxvs",
       "injuries",
       "quote_conflicts"
     ],
