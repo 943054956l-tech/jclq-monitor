@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2027-01-01 14:00:00 CST",
+  "scan_time_cst": "2027-01-01 14:10:00 CST",
   "last_data_refresh_et": "2027-01-01",
   "last_morning_sync_cst": "2027-01-01",
   "last_post_west_sync_cst": "2027-01-01",
@@ -382,15 +382,15 @@
       "sf_away_sp": 2.28,
       "sfc_sp_map": {
         "客胜1-5": 5.8,
-        "客胜6-10": 6.8,
+        "客胜6-10": 6.15,
         "客胜11-15": 10.0,
         "客胜16-20": 17.0,
         "客胜21-25": 28.0,
         "客胜26+": 30.0,
-        "主胜1-5": 5.15,
+        "主胜1-5": 5.3,
         "主胜6-10": 3.95,
-        "主胜11-15": 5.9,
-        "主胜16-20": 7.15,
+        "主胜11-15": 6.1,
+        "主胜16-20": 7.4,
         "主胜21-25": 11.0,
         "主胜26+": 10.0
       },
@@ -456,14 +456,14 @@
       "mk": "20270101-302",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.5,
+          "elapsed_min": 59.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.3,
           "ext_tot_per_hour": -0.3
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": -0.3,
@@ -526,7 +526,7 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.25,
+      "ext_tot_book_std": 0.24,
       "ext_n_wp_books": 0,
       "ext_home_win_prob": 0.1257,
       "ext_books_detail": "DK:+12.5/FD:+12.5/BR:+12.5/MGM:+12.5",
@@ -576,14 +576,14 @@
       "mk": "20270101-303",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.5,
-          "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.04,
-          "ext_tot": 0.2,
-          "ext_tot_per_hour": 0.2
+          "elapsed_min": 59.4,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -694,18 +694,18 @@
       "mk": "20270101-304",
       "moves_minutes": {
         "60": {
-          "elapsed_min": 59.5,
-          "ext_sp": -0.1,
-          "ext_sp_per_hour": -0.1,
-          "ext_tot": 0.06,
-          "ext_tot_per_hour": 0.06
-        },
-        "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 59.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.06,
-          "ext_tot_per_hour": -0.18
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        },
+        "15": {
+          "elapsed_min": 19.7,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": -0.09,
+          "ext_tot_per_hour": -0.27
         }
       },
       "official_id": null,
@@ -774,16 +774,16 @@
       "intraday_min_ext_sp": -7.24,
       "intraday_max_ext_sp": -6.34,
       "ext_open_total": 209.77,
-      "ext_fair_total": 210.5,
-      "ext_total_move": 0.73,
-      "short_total_vel": 0.03,
-      "late_total_steam": -0.06,
+      "ext_fair_total": 210.47,
+      "ext_total_move": 0.7,
+      "short_total_vel": 0.0,
+      "late_total_steam": -0.09,
       "intraday_min_ext_tot": 209.67,
       "intraday_max_ext_tot": 210.56,
       "home_gtd_total_upside_pts": 0.0,
       "away_gtd_total_upside_pts": 0.0,
       "ext_n_books": 6,
-      "ext_book_std": 0.42,
+      "ext_book_std": 0.41,
       "ext_num_bets": 267,
       "sp_home_ticket_pct": 52.0,
       "sp_home_money_pct": 77.0,
@@ -792,7 +792,7 @@
       "blind_margin": 3.27,
       "blind_total": 214.14,
       "best_unslashed_rfsf_edge": 0.27,
-      "best_unslashed_dxf_edge": 1.0,
+      "best_unslashed_dxf_edge": 1.03,
       "injury_summary": "客老伤已消化(3人) / 主Δ-0.3(John Collins(Out, 季均12.2分/L8均18分钟, 净损-0.3分)) / 伤停待核（主队球员档案未完整覆盖）",
       "injury_status": "unknown",
       "away_recent_streak": 1,
@@ -811,15 +811,22 @@
     "20270101-305": {
       "mk": "20270101-305",
       "moves_minutes": {
+        "180": {
+          "elapsed_min": 179.4,
+          "ext_sp": -0.2,
+          "ext_sp_per_hour": -0.07,
+          "ext_tot": 1.0,
+          "ext_tot_per_hour": 0.33
+        },
         "60": {
-          "elapsed_min": 59.5,
+          "elapsed_min": 59.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -933,19 +940,26 @@
     "20270101-306": {
       "mk": "20270101-306",
       "moves_minutes": {
-        "60": {
-          "elapsed_min": 59.5,
-          "ext_sp": 0.3,
-          "ext_sp_per_hour": 0.3,
-          "ext_tot": -0.05,
-          "ext_tot_per_hour": -0.05
+        "180": {
+          "elapsed_min": 179.4,
+          "ext_sp": 0.8,
+          "ext_sp_per_hour": 0.27,
+          "ext_tot": 0.44,
+          "ext_tot_per_hour": 0.15
         },
-        "15": {
-          "elapsed_min": 19.8,
+        "60": {
+          "elapsed_min": 59.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
-          "ext_tot": -0.02,
-          "ext_tot_per_hour": -0.06
+          "ext_tot": 0.0,
+          "ext_tot_per_hour": 0.0
+        },
+        "15": {
+          "elapsed_min": 19.7,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
+          "ext_tot": 0.03,
+          "ext_tot_per_hour": 0.09
         }
       },
       "official_id": null,
@@ -1004,9 +1018,9 @@
       "ext_tot_source": "US",
       "ext_wp_source": "US",
       "ext_n_tot_books": 6,
-      "ext_tot_book_std": 0.16,
+      "ext_tot_book_std": 0.13,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.897,
+      "ext_home_win_prob": 0.8932,
       "ext_books_detail": "DK:-14.5/FD:-15.5/BR:-15.5/MGM:-14.5",
       "ext_open_spread": -13.05,
       "ext_spread_move": -1.65,
@@ -1015,10 +1029,10 @@
       "intraday_min_ext_sp": -15.5,
       "intraday_max_ext_sp": -14.7,
       "ext_open_total": 223.77,
-      "ext_fair_total": 220.67,
-      "ext_total_move": -3.1,
-      "short_total_vel": -0.05,
-      "late_total_steam": -0.02,
+      "ext_fair_total": 220.72,
+      "ext_total_move": -3.05,
+      "short_total_vel": 0.03,
+      "late_total_steam": 0.03,
       "intraday_min_ext_tot": 220.28,
       "intraday_max_ext_tot": 220.72,
       "home_gtd_total_upside_pts": 0.0,
@@ -1033,7 +1047,7 @@
       "blind_margin": 7.68,
       "blind_total": 223.31,
       "best_unslashed_rfsf_edge": 0.8,
-      "best_unslashed_dxf_edge": 0.83,
+      "best_unslashed_dxf_edge": 0.78,
       "injury_summary": "客Δ-6.4(Cooper Flagg(Doubtful, 季均28.0分/L8均38分钟, 净损-6.5分),Daniel Gafford(Doubtful, 季均10.3分/L8均30分钟, 净损-1.7分),同位锋线连伤真空(4人缺,-1.6分)等4人) / 主Δ-0.5(Tari Eason(主力GTD盲窗, 若休-1.2分))",
       "injury_status": "verified",
       "away_recent_streak": 5,
@@ -1057,15 +1071,22 @@
     "20270101-307": {
       "mk": "20270101-307",
       "moves_minutes": {
+        "180": {
+          "elapsed_min": 179.4,
+          "ext_sp": 0.48,
+          "ext_sp_per_hour": 0.16,
+          "ext_tot": 0.47,
+          "ext_tot_per_hour": 0.16
+        },
         "60": {
-          "elapsed_min": 59.5,
+          "elapsed_min": 59.4,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.03
         },
         "15": {
-          "elapsed_min": 19.8,
+          "elapsed_min": 19.7,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1140,7 +1161,7 @@
       "ext_open_total": 224.5,
       "ext_fair_total": 224.5,
       "ext_total_move": 0.0,
-      "short_total_vel": 0.03,
+      "short_total_vel": 0.0,
       "late_total_steam": 0.0,
       "intraday_min_ext_tot": 224.03,
       "intraday_max_ext_tot": 224.5,
