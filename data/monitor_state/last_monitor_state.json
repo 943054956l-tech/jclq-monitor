@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2027-01-01 20:46:00 CST",
+  "scan_time_cst": "2027-01-01 20:49:00 CST",
   "last_data_refresh_et": "2027-01-01",
   "last_morning_sync_cst": "2027-01-01",
   "last_post_west_sync_cst": "2027-01-01",
@@ -8,11 +8,11 @@
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 1,
+    "conflicts": 2,
     "backup_added": 0,
     "official_requests": {
-      "jc": "ReadTimeout",
-      "uniform": 567
+      "jc": 567,
+      "uniform": "ReadTimeout"
     },
     "official": "unavailable",
     "domestic_games": 6,
@@ -21,7 +21,7 @@
     "dxvs": {
       "index": 6,
       "quoted": 6,
-      "conflicts": 2,
+      "conflicts": 3,
       "single_agree": 6,
       "single_disagree": 0,
       "handicap": 0,
@@ -471,21 +471,21 @@
       "mk": "20270101-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
+          "elapsed_min": 178.8,
           "ext_sp": 0.33,
           "ext_sp_per_hour": 0.11,
           "ext_tot": 0.42,
           "ext_tot_per_hour": 0.14
         },
         "60": {
-          "elapsed_min": 55.8,
+          "elapsed_min": 58.8,
           "ext_sp": 0.21,
-          "ext_sp_per_hour": 0.23,
+          "ext_sp_per_hour": 0.21,
           "ext_tot": 0.09,
-          "ext_tot_per_hour": 0.1
+          "ext_tot_per_hour": 0.09
         },
         "15": {
-          "elapsed_min": 15.8,
+          "elapsed_min": 18.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -598,25 +598,25 @@
       "mk": "20270101-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
+          "elapsed_min": 178.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.28,
-          "ext_tot_per_hour": 0.1
+          "ext_tot_per_hour": 0.09
         },
         "60": {
-          "elapsed_min": 55.8,
+          "elapsed_min": 58.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.04,
           "ext_tot": 0.28,
-          "ext_tot_per_hour": 0.3
+          "ext_tot_per_hour": 0.29
         },
         "15": {
-          "elapsed_min": 15.8,
+          "elapsed_min": 18.8,
           "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.15,
+          "ext_sp_per_hour": -0.13,
           "ext_tot": 0.28,
-          "ext_tot_per_hour": 1.07
+          "ext_tot_per_hour": 0.89
         }
       },
       "official_id": null,
@@ -723,21 +723,21 @@
       "mk": "20270101-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
+          "elapsed_min": 178.8,
           "ext_sp": 0.03,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.17,
           "ext_tot_per_hour": 0.06
         },
         "60": {
-          "elapsed_min": 55.8,
+          "elapsed_min": 58.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.8,
+          "elapsed_min": 18.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -848,23 +848,23 @@
       "mk": "20270101-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
+          "elapsed_min": 178.8,
           "ext_sp": 0.14,
           "ext_sp_per_hour": 0.05,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 55.8,
+          "elapsed_min": 58.8,
           "ext_sp": 0.06,
           "ext_sp_per_hour": 0.06,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.8,
+          "elapsed_min": 18.8,
           "ext_sp": 0.06,
-          "ext_sp_per_hour": 0.23,
+          "ext_sp_per_hour": 0.19,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -977,21 +977,21 @@
       "mk": "20270101-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
+          "elapsed_min": 178.8,
           "ext_sp": -0.05,
           "ext_sp_per_hour": -0.02,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 55.8,
+          "elapsed_min": 58.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.8,
+          "elapsed_min": 18.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1108,21 +1108,21 @@
       "mk": "20270101-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 175.8,
+          "elapsed_min": 178.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 55.8,
+          "elapsed_min": 58.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 15.8,
+          "elapsed_min": 18.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1135,11 +1135,12 @@
       "third_party_comparison": {
         "matched": [
           "SF",
-          "RFSF",
           "DXF",
           "SFC"
         ],
-        "conflicts": [],
+        "conflicts": [
+          "RFSF"
+        ],
         "single_agree": [
           "SFC"
         ],
