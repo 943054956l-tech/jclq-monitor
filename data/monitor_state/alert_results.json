@@ -948,10 +948,16 @@
           "market": "RFSF",
           "pick_code": "RFSF_AWAY",
           "line": -1.5,
-          "sp": 1.6
+          "sp": 1.6,
+          "final_source": "nba_master",
+          "final_event_id": "401910230",
+          "away_pts": 123,
+          "home_pts": 114,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2027-01-01 13:30:00 CST"
     },
     {
       "kind": "抢盘参考（第二腿未达标）",
@@ -969,7 +975,12 @@
           "market": "RFSF",
           "pick_code": "RFSF_AWAY",
           "line": -1.5,
-          "sp": 1.6
+          "sp": 1.6,
+          "final_source": "nba_master",
+          "final_event_id": "401910230",
+          "away_pts": 123,
+          "home_pts": 114,
+          "result": "红"
         },
         {
           "mk": "20261231-310",
@@ -983,10 +994,16 @@
           "market": "RFSF",
           "pick_code": "RFSF_HOME",
           "line": -1.5,
-          "sp": 1.65
+          "sp": 1.65,
+          "final_source": "nba_master",
+          "final_event_id": "401910233",
+          "away_pts": 109,
+          "home_pts": 114,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2027-01-01 13:30:00 CST"
     },
     {
       "kind": "B首选",
@@ -1004,7 +1021,12 @@
           "market": "RFSF",
           "pick_code": "RFSF_AWAY",
           "line": -1.5,
-          "sp": 1.6
+          "sp": 1.6,
+          "final_source": "nba_master",
+          "final_event_id": "401910230",
+          "away_pts": 123,
+          "home_pts": 114,
+          "result": "红"
         },
         {
           "mk": "20261231-311",
@@ -1017,10 +1039,16 @@
           "code": "周四311",
           "market": "SF",
           "pick_code": "SF_AWAY",
-          "sp": 1.02
+          "sp": 1.02,
+          "final_source": "nba_master",
+          "final_event_id": "401910232",
+          "away_pts": 116,
+          "home_pts": 111,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2027-01-01 13:30:00 CST"
     },
     {
       "kind": "一缺一",
@@ -1038,10 +1066,16 @@
           "market": "RFSF",
           "pick_code": "RFSF_AWAY",
           "line": -14.5,
-          "sp": 1.75
+          "sp": 1.75,
+          "final_source": "nba_master",
+          "final_event_id": "401910228",
+          "away_pts": 123,
+          "home_pts": 135,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2027-01-01 13:30:00 CST"
     },
     {
       "kind": "B首选",
@@ -1059,7 +1093,12 @@
           "market": "RFSF",
           "pick_code": "RFSF_AWAY",
           "line": -14.5,
-          "sp": 1.75
+          "sp": 1.75,
+          "final_source": "nba_master",
+          "final_event_id": "401910228",
+          "away_pts": 123,
+          "home_pts": 135,
+          "result": "红"
         },
         {
           "mk": "20261231-311",
@@ -1072,10 +1111,16 @@
           "code": "周四311",
           "market": "SF",
           "pick_code": "SF_AWAY",
-          "sp": 1.02
+          "sp": 1.02,
+          "final_source": "nba_master",
+          "final_event_id": "401910232",
+          "away_pts": 116,
+          "home_pts": 111,
+          "result": "红"
         }
       ],
-      "result": "待核"
+      "result": "红",
+      "checked_cst": "2027-01-01 13:30:00 CST"
     },
     {
       "kind": "一缺一",
