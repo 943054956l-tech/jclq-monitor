@@ -7322,3 +7322,7 @@
 {"ts": 1798773635.7, "time_cst": "2027-01-01 11:20:35", "code": "20270101-305", "jclq_sp": 11.5, "jclq_tot": 225.5, "ext_sp": 11.46, "ext_tot": 225.11, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
 {"ts": 1798773635.7, "time_cst": "2027-01-01 11:20:35", "code": "20270101-306", "jclq_sp": -15.5, "jclq_tot": 220.5, "ext_sp": -15.5, "ext_tot": 220.39, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
 {"ts": 1798773635.7, "time_cst": "2027-01-01 11:20:35", "code": "20270101-307", "jclq_sp": 6.5, "jclq_tot": 223.5, "ext_sp": 7.04, "ext_tot": 224.03, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798774229.8, "time_cst": "2027-01-01 11:30:29", "code": "20270101-304", "jclq_sp": -6.5, "jclq_tot": 211.5, "ext_sp": -7.09, "ext_tot": 210.44, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798774229.8, "time_cst": "2027-01-01 11:30:29", "code": "20270101-305", "jclq_sp": 11.5, "jclq_tot": 225.5, "ext_sp": 11.3, "ext_tot": 225.39, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798774229.9, "time_cst": "2027-01-01 11:30:29", "code": "20270101-306", "jclq_sp": -15.5, "jclq_tot": 220.5, "ext_sp": -15.5, "ext_tot": 220.39, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798774229.9, "time_cst": "2027-01-01 11:30:29", "code": "20270101-307", "jclq_sp": 6.5, "jclq_tot": 223.5, "ext_sp": 7.04, "ext_tot": 224.03, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
