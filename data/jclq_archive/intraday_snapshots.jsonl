@@ -1,15 +1,3 @@
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:49", "code": "20261218-309", "jclq_sp": 2.5, "jclq_tot": 225.5, "ext_sp": -0.86, "ext_tot": 223.31}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:49", "code": "20261218-310", "jclq_sp": 5.5, "jclq_tot": 214.5, "ext_sp": 4.06, "ext_tot": 212.5}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:50", "code": "20261218-311", "jclq_sp": 6.5, "jclq_tot": 221.5, "ext_sp": 6.91, "ext_tot": 219.33}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:50", "code": "20261218-312", "jclq_sp": 3.5, "jclq_tot": 217.5, "ext_sp": 3.05, "ext_tot": 215.05}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:50", "code": "20261218-313", "jclq_sp": 1.5, "jclq_tot": 223.5, "ext_sp": -0.7, "ext_tot": 222.5}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:50", "code": "20261218-314", "jclq_sp": -13.5, "jclq_tot": 225.5, "ext_sp": -12.66, "ext_tot": 223.25}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:50", "code": "20261218-315", "jclq_sp": -8.5, "jclq_tot": 233.5, "ext_sp": -8.13, "ext_tot": 232.83}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:50", "code": "20261218-316", "jclq_sp": -11.5, "jclq_tot": 228.5, "ext_sp": -10.89, "ext_tot": 228.42}
-{"ts": 1797598730.0, "time_cst": "2026-12-18 20:58:50", "code": "20261218-317", "jclq_sp": 4.5, "jclq_tot": 225.5, "ext_sp": 3.93, "ext_tot": 223.39}
-{"ts": 1797598730.1, "time_cst": "2026-12-18 20:58:50", "code": "20261218-318", "jclq_sp": -12.5, "jclq_tot": 228.5, "ext_sp": -12.97, "ext_tot": 224.97}
-{"ts": 1797598730.1, "time_cst": "2026-12-18 20:58:50", "code": "20261218-319", "jclq_sp": 7.5, "jclq_tot": 233.5, "ext_sp": 6.79, "ext_tot": 227.16}
-{"ts": 1797598730.1, "time_cst": "2026-12-18 20:58:50", "code": "20261218-320", "jclq_sp": -2.5, "jclq_tot": 227.5, "ext_sp": -2.11, "ext_tot": 225.72}
 {"ts": 1797650333.6, "time_cst": "2026-12-19 11:18:53", "code": "20261219-309", "jclq_sp": -3.5, "jclq_tot": 219.5, "ext_sp": -4.32, "ext_tot": 219.19}
 {"ts": 1797650333.6, "time_cst": "2026-12-19 11:18:53", "code": "20261219-310", "jclq_sp": -6.5, "jclq_tot": 226.5, "ext_sp": -6.68, "ext_tot": 227.94}
 {"ts": 1797651456.9, "time_cst": "2026-12-19 11:37:36", "code": "20261219-309", "jclq_sp": -3.5, "jclq_tot": 219.5, "ext_sp": -4.32, "ext_tot": 219.19}
@@ -7649,3 +7637,9 @@
 {"ts": 1798808291.2, "time_cst": "2027-01-01 20:58:11", "code": "20270101-305", "jclq_sp": 12.5, "jclq_tot": 228.5, "ext_sp": 11.5, "ext_tot": 226.36, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
 {"ts": 1798808291.3, "time_cst": "2027-01-01 20:58:11", "code": "20270101-306", "jclq_sp": -14.5, "jclq_tot": 222.5, "ext_sp": -14.83, "ext_tot": 220.67, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
 {"ts": 1798808291.3, "time_cst": "2027-01-01 20:58:11", "code": "20270101-307", "jclq_sp": 6.5, "jclq_tot": 229.5, "ext_sp": 8.46, "ext_tot": 225.42, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798808471.4, "time_cst": "2027-01-01 21:01:11", "code": "20270101-302", "jclq_sp": 11.5, "jclq_tot": 219.5, "ext_sp": 12.81, "ext_tot": 218.05, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798808471.4, "time_cst": "2027-01-01 21:01:11", "code": "20270101-303", "jclq_sp": -10.5, "jclq_tot": 217.5, "ext_sp": -8.58, "ext_tot": 217.72, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798808471.5, "time_cst": "2027-01-01 21:01:11", "code": "20270101-304", "jclq_sp": -6.5, "jclq_tot": 211.5, "ext_sp": -7.13, "ext_tot": 210.56, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798808471.5, "time_cst": "2027-01-01 21:01:11", "code": "20270101-305", "jclq_sp": 12.5, "jclq_tot": 228.5, "ext_sp": 11.5, "ext_tot": 226.36, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798808471.5, "time_cst": "2027-01-01 21:01:11", "code": "20270101-306", "jclq_sp": -14.5, "jclq_tot": 222.5, "ext_sp": -14.83, "ext_tot": 220.75, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
+{"ts": 1798808471.5, "time_cst": "2027-01-01 21:01:11", "code": "20270101-307", "jclq_sp": 6.5, "jclq_tot": 229.5, "ext_sp": 8.46, "ext_tot": 225.47, "ext_sp_source": "US", "ext_tot_source": "US", "ext_wp_source": "US"}
