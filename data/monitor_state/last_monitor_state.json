@@ -1,5 +1,5 @@
 {
-  "scan_time_cst": "2027-01-01 20:49:00 CST",
+  "scan_time_cst": "2027-01-01 20:52:00 CST",
   "last_data_refresh_et": "2027-01-01",
   "last_morning_sync_cst": "2027-01-01",
   "last_post_west_sync_cst": "2027-01-01",
@@ -8,11 +8,11 @@
   "source_health": {
     "cpbao": "ok",
     "wubai": "ok",
-    "conflicts": 2,
+    "conflicts": 1,
     "backup_added": 0,
     "official_requests": {
-      "jc": 567,
-      "uniform": "ReadTimeout"
+      "jc": "ReadTimeout",
+      "uniform": 567
     },
     "official": "unavailable",
     "domestic_games": 6,
@@ -21,7 +21,7 @@
     "dxvs": {
       "index": 6,
       "quoted": 6,
-      "conflicts": 3,
+      "conflicts": 2,
       "single_agree": 6,
       "single_disagree": 0,
       "handicap": 0,
@@ -49,8 +49,8 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "凯尔特人-5.5(客)",
         "line": 5.5,
-        "sp": 1.81,
-        "curr_vs_ext": "竞彩 凯尔特人-5.5(主+5.5)@1.81 vs 美盘 凯尔特人-8.5(主+8.5)",
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩 凯尔特人-5.5(主+5.5)@1.70 vs 美盘 凯尔特人-8.5(主+8.5)",
         "current_edge_pts": 2.96,
         "req_edge_pts": 3.0,
         "shortfall_pts": 0.04,
@@ -61,7 +61,7 @@
         "trigger_jclq": "竞彩客队让更少至 凯尔特人-4.5(主+4.5) 及更浅(SP≥1.70)",
         "trigger_formula": "① 美盘看好客队走强至 凯尔特人-8.5(主+8.5) 及更深；或 ② 竞彩客队让更少至 凯尔特人-4.5(主+4.5) 及更浅(SP≥1.70)",
         "catalyst_note": "盲测基本面强支撑(+8.2分)",
-        "button_guide": "`周五307` 凯尔特人@爵士 → 点**【左键 · 让分主负 1.81】**（即客队凯尔特人-5.5(客)）"
+        "button_guide": "`周五307` 凯尔特人@爵士 → 点**【左键 · 让分主负 1.70】**（即客队凯尔特人-5.5(客)）"
       },
       {
         "key": "周五303:RFSF_AWAY",
@@ -99,8 +99,8 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "马刺-11.5(客)",
         "line": 11.5,
-        "sp": 1.75,
-        "curr_vs_ext": "竞彩 马刺-11.5(主+11.5)@1.75 vs 美盘 马刺-12.8(主+12.8)",
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩 马刺-11.5(主+11.5)@1.70 vs 美盘 马刺-12.8(主+12.8)",
         "current_edge_pts": 1.31,
         "req_edge_pts": 2.0,
         "shortfall_pts": 0.69,
@@ -111,7 +111,7 @@
         "trigger_jclq": "竞彩客队让更少至 马刺-10.5(主+10.5) 及更浅(SP≥1.70)",
         "trigger_formula": "① 美盘看好客队走强至 马刺-13.5(主+13.5) 及更深；或 ② 竞彩客队让更少至 马刺-10.5(主+10.5) 及更浅(SP≥1.70)",
         "catalyst_note": "赛程[客B2B]",
-        "button_guide": "`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.75】**（即客队马刺-11.5(客)）"
+        "button_guide": "`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.70】**（即客队马刺-11.5(客)）"
       },
       {
         "key": "周五305:RFSF_HOME",
@@ -197,8 +197,8 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "凯尔特人-5.5(客)",
         "line": 5.5,
-        "sp": 1.81,
-        "curr_vs_ext": "竞彩 凯尔特人-5.5(主+5.5)@1.81 vs 美盘 凯尔特人-8.5(主+8.5)",
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩 凯尔特人-5.5(主+5.5)@1.70 vs 美盘 凯尔特人-8.5(主+8.5)",
         "current_edge_pts": 2.96,
         "req_edge_pts": 3.0,
         "shortfall_pts": 0.04,
@@ -209,7 +209,7 @@
         "trigger_jclq": "竞彩客队让更少至 凯尔特人-4.5(主+4.5) 及更浅(SP≥1.70)",
         "trigger_formula": "① 美盘看好客队走强至 凯尔特人-8.5(主+8.5) 及更深；或 ② 竞彩客队让更少至 凯尔特人-4.5(主+4.5) 及更浅(SP≥1.70)",
         "catalyst_note": "盲测基本面强支撑(+8.2分)",
-        "button_guide": "`周五307` 凯尔特人@爵士 → 点**【左键 · 让分主负 1.81】**（即客队凯尔特人-5.5(客)）"
+        "button_guide": "`周五307` 凯尔特人@爵士 → 点**【左键 · 让分主负 1.70】**（即客队凯尔特人-5.5(客)）"
       },
       {
         "key": "周五303:RFSF_AWAY",
@@ -247,8 +247,8 @@
         "pick_code": "RFSF_AWAY",
         "pick_label": "马刺-11.5(客)",
         "line": 11.5,
-        "sp": 1.75,
-        "curr_vs_ext": "竞彩 马刺-11.5(主+11.5)@1.75 vs 美盘 马刺-12.8(主+12.8)",
+        "sp": 1.7,
+        "curr_vs_ext": "竞彩 马刺-11.5(主+11.5)@1.70 vs 美盘 马刺-12.8(主+12.8)",
         "current_edge_pts": 1.31,
         "req_edge_pts": 2.0,
         "shortfall_pts": 0.69,
@@ -259,7 +259,7 @@
         "trigger_jclq": "竞彩客队让更少至 马刺-10.5(主+10.5) 及更浅(SP≥1.70)",
         "trigger_formula": "① 美盘看好客队走强至 马刺-13.5(主+13.5) 及更深；或 ② 竞彩客队让更少至 马刺-10.5(主+10.5) 及更浅(SP≥1.70)",
         "catalyst_note": "赛程[客B2B]",
-        "button_guide": "`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.75】**（即客队马刺-11.5(客)）"
+        "button_guide": "`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.70】**（即客队马刺-11.5(客)）"
       },
       {
         "key": "周五305:RFSF_HOME",
@@ -347,15 +347,15 @@
   },
   "must_bet": {
     "verdict": "MUST_BET_SAFE_PICK",
-    "signature": "PARLAY_2X1:周五302:RFSF_AWAY:11.5:1.75|周五305:SF_AWAY:0.0:1.03",
+    "signature": "PARLAY_2X1:周五302:RFSF_AWAY:11.5:1.70|周五305:SF_AWAY:0.0:1.03",
     "mode": "PARLAY_2X1",
-    "effective_odds": 1.8025,
+    "effective_odds": 1.751,
     "tier": "C",
     "stake_units": 0.25,
     "joint_prob": 0.42834,
-    "ev": -0.22792,
-    "summary": "MustBet应急最优二串一(RFSF+SF) | 零红队禁区+防卡盘优先 | 联合赔率1.80x | 联合胜率42.8% | EV=-22.79%",
-    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.75】**（即客队马刺-11.5(客)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `180.25 元`（回报 `1.80` 倍，差1分钱即点反！）**",
+    "ev": -0.24998,
+    "summary": "MustBet应急最优二串一(RFSF+SF) | 零红队禁区+防卡盘优先 | 联合赔率1.75x | 联合胜率42.8% | EV=-25.00%",
+    "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.70】**（即客队马刺-11.5(客)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `175.10 元`（回报 `1.75` 倍，差1分钱即点反！）**",
     "clv_redline": "周五302马刺-11.5(客)：停售前若外围向反向移动>=1.5分撤单；周五30576人胜(客)：核查临场核心伤停与主胜水位异动",
     "legs": [
       {
@@ -365,9 +365,9 @@
         "pick_code": "RFSF_AWAY",
         "line": 11.5,
         "pick_label": "马刺-11.5(客)",
-        "sp": 1.75,
+        "sp": 1.7,
         "prob": 0.5418,
-        "ev": -0.0519,
+        "ev": -0.079,
         "ext_edge": 1.31
       },
       {
@@ -392,13 +392,13 @@
       "stake_units": 0.25,
       "recommended_stake_rmb": 100,
       "stake_rule_note": "🔵 标准达标安全垫(线差1.2~2.0分+外盘稳态)：建议标准仓 100元 (0.50U)",
-      "effective_odds": 1.8025,
+      "effective_odds": 1.751,
       "joint_prob": 0.422,
-      "ev": -0.2393,
-      "payout_50": 90.12,
-      "payout_100": 180.25,
-      "payout_rec": 180.25,
-      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.75】**（即客队马刺-11.5(客)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `180.25 元`（回报 `1.80` 倍，差1分钱即点反！）**",
+      "ev": -0.2611,
+      "payout_50": 87.55,
+      "payout_100": 175.1,
+      "payout_rec": 175.1,
+      "punch_guide": "🧾 **打票防呆核对条（2场2关(2串1)）**：`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.70】**（即客队马刺-11.5(客)） ＋ `周五305` 76人@雄鹿 → 点**【左键 · 主负(客胜) 1.03】** ｜ **按 100元(50倍) 核对右上角最高理论奖金必须 = `175.10 元`（回报 `1.75` 倍，差1分钱即点反！）**",
       "clv_redline": "周五302马刺-11.5(客)：停售前若外围向反向移动>=1.5分撤单；周五30576人胜(客)：核查临场核心伤停与主胜水位异动",
       "legs": [
         {
@@ -409,7 +409,7 @@
           "pick_code": "RFSF_AWAY",
           "pick_label": "马刺-11.5(客)",
           "line": 11.5,
-          "sp": 1.75,
+          "sp": 1.7,
           "prob": 0.5418,
           "ext_edge": 1.31,
           "is_qualified": false,
@@ -417,7 +417,7 @@
           "ext_vs_jclq": "竞彩主让 +11.5 vs 外盘6庄 +12.81（正向优 +1.31 分）",
           "fund_note": "赛程:客B2B ｜ 30-7(Net+9.6,L8:7-1/+12.6) @ 12-22(Net-5.4,L8:3-5/-4.9)",
           "audit_line": "✅利好：我方7连胜、对手2连败、近期净胜分占优(+12.6 vs -4.9) ｜ ⚠️实情风险核查：我方背靠背连续作战",
-          "button_guide": "`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.75】**（即客队马刺-11.5(客)）"
+          "button_guide": "`周五302` 马刺@奇才 → 点**【左键 · 让分主负 1.70】**（即客队马刺-11.5(客)）"
         },
         {
           "code": "周五305",
@@ -471,23 +471,23 @@
       "mk": "20270101-302",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.33,
           "ext_sp_per_hour": 0.11,
           "ext_tot": 0.42,
           "ext_tot_per_hour": 0.14
         },
         "60": {
-          "elapsed_min": 58.8,
+          "elapsed_min": 61.8,
           "ext_sp": 0.21,
-          "ext_sp_per_hour": 0.21,
+          "ext_sp_per_hour": 0.2,
           "ext_tot": 0.09,
           "ext_tot_per_hour": 0.09
         },
         "15": {
-          "elapsed_min": 18.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 11.8,
+          "ext_sp": -0.06,
+          "ext_sp_per_hour": -0.3,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -537,8 +537,8 @@
       "open_jclq_spread": 14.5,
       "open_jclq_total": 215.5,
       "jclq_spread": 11.5,
-      "rfsf_away_sp": 1.75,
-      "rfsf_home_sp": 1.65,
+      "rfsf_away_sp": 1.7,
+      "rfsf_home_sp": 1.7,
       "jclq_total": 219.5,
       "dxf_over_sp": 1.66,
       "dxf_under_sp": 1.74,
@@ -555,7 +555,7 @@
       "ext_open_spread": 12.5,
       "ext_spread_move": 0.31,
       "short_spread_vel": 0.08,
-      "late_spread_steam": 0.0,
+      "late_spread_steam": -0.06,
       "intraday_min_ext_sp": 12.42,
       "intraday_max_ext_sp": 13.1,
       "ext_open_total": 217.77,
@@ -569,7 +569,7 @@
       "away_gtd_total_upside_pts": 0.0,
       "ext_n_books": 6,
       "ext_book_std": 0.13,
-      "ext_num_bets": 1393,
+      "ext_num_bets": 1423,
       "sp_home_ticket_pct": 21.0,
       "sp_home_money_pct": 23.0,
       "tot_over_ticket_pct": 86.0,
@@ -592,31 +592,31 @@
         "主:Justin Champagnie": "OLD_OUT(连休30场)",
         "主:Will Riley": "GTD(若休-0.0分)"
       },
-      "market_diagnosis": "[客B2B] 竞彩初+14.5→现+11.5 ｜ 差 1.3 分，但体彩已压低水(1.65)提前设防"
+      "market_diagnosis": "[客B2B] 竞彩初+14.5→现+11.5 ｜ 竞彩与外盘相差 1.3 分"
     },
     "20270101-303": {
       "mk": "20270101-303",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.01,
           "ext_tot": 0.28,
           "ext_tot_per_hour": 0.09
         },
         "60": {
-          "elapsed_min": 58.8,
+          "elapsed_min": 61.8,
           "ext_sp": -0.04,
           "ext_sp_per_hour": -0.04,
           "ext_tot": 0.28,
-          "ext_tot_per_hour": 0.29
+          "ext_tot_per_hour": 0.27
         },
         "15": {
-          "elapsed_min": 18.8,
+          "elapsed_min": 11.8,
           "ext_sp": -0.04,
-          "ext_sp_per_hour": -0.13,
-          "ext_tot": 0.28,
-          "ext_tot_per_hour": 0.89
+          "ext_sp_per_hour": -0.2,
+          "ext_tot": 0.23,
+          "ext_tot_per_hour": 1.17
         }
       },
       "official_id": null,
@@ -688,14 +688,14 @@
       "ext_fair_total": 217.67,
       "ext_total_move": -0.27,
       "short_total_vel": 0.28,
-      "late_total_steam": 0.28,
+      "late_total_steam": 0.23,
       "intraday_min_ext_tot": 217.17,
       "intraday_max_ext_tot": 217.67,
       "home_gtd_total_upside_pts": 0.65,
       "away_gtd_total_upside_pts": 0.0,
       "ext_n_books": 6,
       "ext_book_std": 0.21,
-      "ext_num_bets": 605,
+      "ext_num_bets": 620,
       "sp_home_ticket_pct": 53.0,
       "sp_home_money_pct": 51.0,
       "tot_over_ticket_pct": 75.0,
@@ -723,23 +723,23 @@
       "mk": "20270101-304",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.03,
           "ext_sp_per_hour": 0.01,
           "ext_tot": 0.17,
           "ext_tot_per_hour": 0.06
         },
         "60": {
-          "elapsed_min": 58.8,
+          "elapsed_min": 61.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.8,
-          "ext_sp": 0.0,
-          "ext_sp_per_hour": 0.0,
+          "elapsed_min": 11.8,
+          "ext_sp": 0.12,
+          "ext_sp_per_hour": 0.61,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -801,12 +801,12 @@
       "ext_n_tot_books": 6,
       "ext_tot_book_std": 0.31,
       "ext_n_wp_books": 0,
-      "ext_home_win_prob": 0.7043,
+      "ext_home_win_prob": 0.7048,
       "ext_books_detail": "DK:-7.5/FD:-6.5/BR:-6.5/MGM:-6.5",
       "ext_open_spread": -6.05,
       "ext_spread_move": -0.91,
       "short_spread_vel": 0.0,
-      "late_spread_steam": 0.0,
+      "late_spread_steam": 0.12,
       "intraday_min_ext_sp": -7.24,
       "intraday_max_ext_sp": -6.34,
       "ext_open_total": 209.77,
@@ -820,7 +820,7 @@
       "away_gtd_total_upside_pts": 0.0,
       "ext_n_books": 6,
       "ext_book_std": 0.31,
-      "ext_num_bets": 898,
+      "ext_num_bets": 918,
       "sp_home_ticket_pct": 56.0,
       "sp_home_money_pct": 55.0,
       "tot_over_ticket_pct": 77.0,
@@ -848,23 +848,23 @@
       "mk": "20270101-305",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.14,
           "ext_sp_per_hour": 0.05,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 58.8,
+          "elapsed_min": 61.8,
           "ext_sp": 0.06,
           "ext_sp_per_hour": 0.06,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.8,
-          "ext_sp": 0.06,
-          "ext_sp_per_hour": 0.19,
+          "elapsed_min": 11.8,
+          "ext_sp": 0.0,
+          "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         }
@@ -931,7 +931,7 @@
       "ext_open_spread": 10.95,
       "ext_spread_move": 0.45,
       "short_spread_vel": 0.06,
-      "late_spread_steam": 0.06,
+      "late_spread_steam": 0.0,
       "intraday_min_ext_sp": 11.26,
       "intraday_max_ext_sp": 11.46,
       "ext_open_total": 225.23,
@@ -945,7 +945,7 @@
       "away_gtd_total_upside_pts": 0.0,
       "ext_n_books": 6,
       "ext_book_std": 0.31,
-      "ext_num_bets": 949,
+      "ext_num_bets": 969,
       "sp_home_ticket_pct": 31.0,
       "sp_home_money_pct": 27.0,
       "tot_over_ticket_pct": 62.0,
@@ -977,21 +977,21 @@
       "mk": "20270101-306",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": -0.05,
           "ext_sp_per_hour": -0.02,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "60": {
-          "elapsed_min": 58.8,
+          "elapsed_min": 61.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.8,
+          "elapsed_min": 11.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1075,7 +1075,7 @@
       "away_gtd_total_upside_pts": 0.0,
       "ext_n_books": 6,
       "ext_book_std": 0.25,
-      "ext_num_bets": 1151,
+      "ext_num_bets": 1176,
       "sp_home_ticket_pct": 27.0,
       "sp_home_money_pct": 27.0,
       "tot_over_ticket_pct": 74.0,
@@ -1108,21 +1108,21 @@
       "mk": "20270101-307",
       "moves_minutes": {
         "180": {
-          "elapsed_min": 178.8,
+          "elapsed_min": 181.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.03,
           "ext_tot_per_hour": 0.01
         },
         "60": {
-          "elapsed_min": 58.8,
+          "elapsed_min": 61.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
           "ext_tot_per_hour": 0.0
         },
         "15": {
-          "elapsed_min": 18.8,
+          "elapsed_min": 11.8,
           "ext_sp": 0.0,
           "ext_sp_per_hour": 0.0,
           "ext_tot": 0.0,
@@ -1135,12 +1135,11 @@
       "third_party_comparison": {
         "matched": [
           "SF",
+          "RFSF",
           "DXF",
           "SFC"
         ],
-        "conflicts": [
-          "RFSF"
-        ],
+        "conflicts": [],
         "single_agree": [
           "SFC"
         ],
@@ -1174,8 +1173,8 @@
       "open_jclq_spread": 6.5,
       "open_jclq_total": 223.5,
       "jclq_spread": 5.5,
-      "rfsf_away_sp": 1.81,
-      "rfsf_home_sp": 1.6,
+      "rfsf_away_sp": 1.7,
+      "rfsf_home_sp": 1.7,
       "jclq_total": 229.5,
       "dxf_over_sp": 1.7,
       "dxf_under_sp": 1.7,
@@ -1206,7 +1205,7 @@
       "away_gtd_total_upside_pts": 1.68,
       "ext_n_books": 6,
       "ext_book_std": 0.13,
-      "ext_num_bets": 1353,
+      "ext_num_bets": 1378,
       "sp_home_ticket_pct": 22.0,
       "sp_home_money_pct": 26.0,
       "tot_over_ticket_pct": 71.0,
