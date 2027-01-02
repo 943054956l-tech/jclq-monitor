@@ -1,14 +1,14 @@
 {
-  "scan_time_cst": "2027-01-01 21:50:00 CST",
+  "scan_time_cst": "2027-01-02 11:00:08 CST",
   "last_data_refresh_et": "2027-01-01",
-  "last_morning_sync_cst": "2027-01-01",
+  "last_morning_sync_cst": "2027-01-02",
   "last_post_west_sync_cst": "2027-01-01",
   "last_late_ot_sync_cst": "2027-01-01",
   "jclq_source": "cpbao.com",
   "source_health": {
     "cpbao": "ok",
-    "wubai": "ok",
-    "conflicts": 7,
+    "wubai": "empty",
+    "conflicts": 0,
     "backup_added": 0,
     "official": "not_requested",
     "domestic_games": 0,
