@@ -294,10 +294,80 @@
       "batch": "5",
       "gap_seconds": 600,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "11:50:00",
+      "on_sale": 21,
+      "coverage": {
+        "official": 0,
+        "external_spread": 17,
+        "non_nba": 11,
+        "non_nba_spread": 10,
+        "non_nba_total": 10,
+        "non_nba_moneyline": 10,
+        "non_nba_form": 7
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 8,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 21,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 20,
+          "quoted": 20,
+          "conflicts": 5,
+          "single_agree": 22,
+          "single_disagree": 0,
+          "handicap": 10,
+          "goals": 10,
+          "europe": 10,
+          "analysis": 7,
+          "issues": {
+            "handicap_empty": 3,
+            "europe_empty": 3,
+            "goals_empty": 3,
+            "budget": 1
+          }
+        },
+        "injury_unknown": 1,
+        "nba_games": 10
+      },
+      "gaps": [
+        "official",
+        "external_spread",
+        "non_nba_total",
+        "non_nba_moneyline",
+        "non_nba_form",
+        "dxvs",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "53244188216",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "1",
+      "gap_seconds": 600,
+      "delay_seconds": 0,
+      "handoff_from": {
+        "run": "53094415866",
+        "attempt": "1",
+        "batch": "5",
+        "time_cst": "11:40:00"
+      }
     }
   ],
   "last": {
-    "time_cst": "11:40:00",
+    "time_cst": "11:50:00",
     "on_sale": 21,
     "coverage": {
       "official": 0,
@@ -312,7 +382,7 @@
     "source_health": {
       "cpbao": "ok",
       "wubai": "ok",
-      "conflicts": 7,
+      "conflicts": 8,
       "backup_added": 0,
       "official_requests": {
         "jc": 567,
@@ -325,7 +395,7 @@
       "dxvs": {
         "index": 20,
         "quoted": 20,
-        "conflicts": 3,
+        "conflicts": 5,
         "single_agree": 22,
         "single_disagree": 0,
         "handicap": 10,
@@ -353,11 +423,17 @@
       "quote_conflicts"
     ],
     "mail": "silent",
-    "run": "53094415866",
+    "run": "53244188216",
     "event": "workflow_run",
     "attempt": "1",
-    "batch": "5",
+    "batch": "1",
     "gap_seconds": 600,
-    "delay_seconds": 0
+    "delay_seconds": 0,
+    "handoff_from": {
+      "run": "53094415866",
+      "attempt": "1",
+      "batch": "5",
+      "time_cst": "11:40:00"
+    }
   }
 }
