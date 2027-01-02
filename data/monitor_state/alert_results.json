@@ -1243,6 +1243,62 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2027-01-02 12:20:00 CST",
+      "legs": [
+        {
+          "mk": "20270102-318",
+          "league": "NBA",
+          "away_abbr": "UTAH",
+          "home_abbr": "OKC",
+          "tipoff_utc": "2027-01-03T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "爵士@雷霆",
+          "code": "周六318",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -9.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
+    },
+    {
+      "kind": "抢盘参考（第二腿未达标）",
+      "sent_cst": "2027-01-02 12:20:00 CST",
+      "legs": [
+        {
+          "mk": "20270102-306",
+          "league": "BBL",
+          "away_abbr": null,
+          "home_abbr": null,
+          "tipoff_utc": "2027-01-02T17:30:00+00:00",
+          "event_id": null,
+          "matchup": "费希塔@路德维希",
+          "code": "周六306",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -4.5,
+          "sp": 1.7
+        },
+        {
+          "mk": "20270102-318",
+          "league": "NBA",
+          "away_abbr": "UTAH",
+          "home_abbr": "OKC",
+          "tipoff_utc": "2027-01-03T01:00:00+00:00",
+          "event_id": null,
+          "matchup": "爵士@雷霆",
+          "code": "周六318",
+          "market": "RFSF",
+          "pick_code": "RFSF_HOME",
+          "line": -9.5,
+          "sp": 1.7
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
