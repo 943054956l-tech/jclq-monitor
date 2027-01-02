@@ -4593,59 +4593,78 @@
       "batch": "4",
       "gap_seconds": 180,
       "delay_seconds": 0
+    },
+    {
+      "time_cst": "22:36:00",
+      "on_sale": 0,
+      "coverage": {
+        "official": 0,
+        "external_spread": 0,
+        "non_nba": 0,
+        "non_nba_spread": 0,
+        "non_nba_total": 0,
+        "non_nba_moneyline": 0,
+        "non_nba_form": 0
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 20,
+        "backup_added": 0,
+        "official": "not_requested",
+        "domestic_games": 0,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "injury_unknown": 0,
+        "nba_games": 0
+      },
+      "gaps": [
+        "quote_conflicts"
+      ],
+      "mail": "accepted",
+      "run": "53248634444",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "4",
+      "gap_seconds": 120,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "22:34:00",
-    "on_sale": 18,
+    "time_cst": "22:36:00",
+    "on_sale": 0,
     "coverage": {
       "official": 0,
-      "external_spread": 18,
-      "non_nba": 8,
-      "non_nba_spread": 8,
-      "non_nba_total": 8,
-      "non_nba_moneyline": 8,
-      "non_nba_form": 8
+      "external_spread": 0,
+      "non_nba": 0,
+      "non_nba_spread": 0,
+      "non_nba_total": 0,
+      "non_nba_moneyline": 0,
+      "non_nba_form": 0
     },
     "status": "degraded",
     "source_health": {
       "cpbao": "ok",
       "wubai": "ok",
-      "conflicts": 9,
+      "conflicts": 20,
       "backup_added": 0,
-      "official_requests": {
-        "jc": 567,
-        "uniform": 567
-      },
-      "official": "unavailable",
-      "domestic_games": 18,
+      "official": "not_requested",
+      "domestic_games": 0,
       "espn_injuries": "ok",
       "rotowire": "ok",
-      "dxvs": {
-        "index": 18,
-        "quoted": 18,
-        "conflicts": 4,
-        "single_agree": 19,
-        "single_disagree": 0,
-        "handicap": 8,
-        "goals": 8,
-        "europe": 8,
-        "analysis": 8,
-        "issues": {}
-      },
       "injury_unknown": 0,
-      "nba_games": 10
+      "nba_games": 0
     },
     "gaps": [
-      "official",
       "quote_conflicts"
     ],
-    "mail": "silent",
+    "mail": "accepted",
     "run": "53248634444",
     "event": "workflow_run",
     "attempt": "1",
     "batch": "4",
-    "gap_seconds": 180,
+    "gap_seconds": 120,
     "delay_seconds": 0
   }
 }
