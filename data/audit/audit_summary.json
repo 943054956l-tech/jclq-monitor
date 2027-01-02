@@ -1,12 +1,12 @@
 {
-  "audited_utc": "2027-01-02T03:00:05.941203+00:00",
-  "raw_rows": 4451,
-  "clean_rows": 4450,
+  "audited_utc": "2027-01-02T05:30:03.431538+00:00",
+  "raw_rows": 4456,
+  "clean_rows": 4455,
   "pass_rate_pct": 99.98,
   "dup_event_ids": 0,
   "box_score_identity_pass_pct": 99.978,
   "spread_ml_sign_match_pct": 100.0,
-  "sign_checked_n": 1380,
+  "sign_checked_n": 1385,
   "odds_anomalies_nulled": 1,
   "tech_anomalies_repaired": 1,
   "date_min": "2023-10-24",
@@ -68,21 +68,21 @@
     },
     {
       "season_end_year": 2027,
-      "n_games": 507,
-      "n_reg": 507,
+      "n_games": 512,
+      "n_reg": 512,
       "n_po": 0,
-      "ot_rate": 0.0355,
-      "mean_total": 224.91,
-      "std_total": 18.65,
-      "mean_margin": 1.09,
-      "std_margin": 15.61,
-      "home_win_rate": 0.5108,
-      "dk_open_total_n": 507,
-      "dk_close_total_n": 507,
-      "dk_open_spread_n": 507,
-      "dk_close_spread_n": 507,
-      "dk_close_ml_n": 507
+      "ot_rate": 0.0352,
+      "mean_total": 224.87,
+      "std_total": 18.57,
+      "mean_margin": 1.11,
+      "std_margin": 15.65,
+      "home_win_rate": 0.5098,
+      "dk_open_total_n": 512,
+      "dk_close_total_n": 512,
+      "dk_open_spread_n": 512,
+      "dk_close_spread_n": 512,
+      "dk_close_ml_n": 512
     }
   ],
-  "master_csv_sha256": "e9485a027242977fdbe6c526ab746506d4a23370386f680f983a5a44755b08fd"
+  "master_csv_sha256": "05d9d714a83c0ca45588f2378781b215c8717f225b05ab236a866528f7256dc5"
 }
