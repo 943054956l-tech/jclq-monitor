@@ -40,46 +40,134 @@
         "batch": "4",
         "time_cst": "21:50:00"
       }
+    },
+    {
+      "time_cst": "11:10:00",
+      "on_sale": 21,
+      "coverage": {
+        "official": 0,
+        "external_spread": 17,
+        "non_nba": 11,
+        "non_nba_spread": 10,
+        "non_nba_total": 10,
+        "non_nba_moneyline": 10,
+        "non_nba_form": 8
+      },
+      "status": "degraded",
+      "source_health": {
+        "cpbao": "ok",
+        "wubai": "ok",
+        "conflicts": 7,
+        "backup_added": 0,
+        "official_requests": {
+          "jc": 567,
+          "uniform": 567
+        },
+        "official": "unavailable",
+        "domestic_games": 21,
+        "espn_injuries": "ok",
+        "rotowire": "ok",
+        "dxvs": {
+          "index": 20,
+          "quoted": 20,
+          "conflicts": 4,
+          "single_agree": 22,
+          "single_disagree": 0,
+          "handicap": 10,
+          "goals": 10,
+          "europe": 10,
+          "analysis": 8,
+          "issues": {
+            "handicap_empty": 3,
+            "europe_empty": 3,
+            "goals_empty": 3,
+            "budget": 1
+          }
+        },
+        "injury_unknown": 1,
+        "nba_games": 10
+      },
+      "gaps": [
+        "official",
+        "external_spread",
+        "non_nba_total",
+        "non_nba_moneyline",
+        "non_nba_form",
+        "dxvs",
+        "injuries",
+        "quote_conflicts"
+      ],
+      "mail": "silent",
+      "run": "53094415866",
+      "event": "workflow_run",
+      "attempt": "1",
+      "batch": "5",
+      "gap_seconds": 598,
+      "delay_seconds": 0
     }
   ],
   "last": {
-    "time_cst": "11:00:02",
-    "on_sale": 0,
+    "time_cst": "11:10:00",
+    "on_sale": 21,
     "coverage": {
       "official": 0,
-      "external_spread": 0,
-      "non_nba": 0,
-      "non_nba_spread": 0,
-      "non_nba_total": 0,
-      "non_nba_moneyline": 0,
-      "non_nba_form": 0
+      "external_spread": 17,
+      "non_nba": 11,
+      "non_nba_spread": 10,
+      "non_nba_total": 10,
+      "non_nba_moneyline": 10,
+      "non_nba_form": 8
     },
-    "status": "ok",
+    "status": "degraded",
     "source_health": {
       "cpbao": "ok",
-      "wubai": "empty",
-      "conflicts": 0,
+      "wubai": "ok",
+      "conflicts": 7,
       "backup_added": 0,
-      "official": "not_requested",
-      "domestic_games": 0,
+      "official_requests": {
+        "jc": 567,
+        "uniform": 567
+      },
+      "official": "unavailable",
+      "domestic_games": 21,
       "espn_injuries": "ok",
       "rotowire": "ok",
-      "injury_unknown": 0,
-      "nba_games": 0
+      "dxvs": {
+        "index": 20,
+        "quoted": 20,
+        "conflicts": 4,
+        "single_agree": 22,
+        "single_disagree": 0,
+        "handicap": 10,
+        "goals": 10,
+        "europe": 10,
+        "analysis": 8,
+        "issues": {
+          "handicap_empty": 3,
+          "europe_empty": 3,
+          "goals_empty": 3,
+          "budget": 1
+        }
+      },
+      "injury_unknown": 1,
+      "nba_games": 10
     },
-    "gaps": [],
+    "gaps": [
+      "official",
+      "external_spread",
+      "non_nba_total",
+      "non_nba_moneyline",
+      "non_nba_form",
+      "dxvs",
+      "injuries",
+      "quote_conflicts"
+    ],
     "mail": "silent",
     "run": "53094415866",
     "event": "workflow_run",
     "attempt": "1",
     "batch": "5",
-    "gap_seconds": 47402,
-    "delay_seconds": 2,
-    "handoff_from": {
-      "run": "53094415866",
-      "attempt": "1",
-      "batch": "4",
-      "time_cst": "21:50:00"
-    }
+    "gap_seconds": 598,
+    "delay_seconds": 0
   }
 }
