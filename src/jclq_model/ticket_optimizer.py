@@ -331,6 +331,19 @@ def _effective_tot_books_and_std(ctx: MatchMarketContext) -> Tuple[int, float, b
     return n_b, b_std, is_live_mb
 
 
+def _effective_sp_books_and_mode(ctx: MatchMarketContext) -> Tuple[int, bool]:
+    """提取让分真实持牌开盘庄家数与是否处于多庄实盘监控模式（兼容历史单测 MultiBook(N家共识) 简写）。"""
+    src_s = str(ctx.ext_source or "")
+    m_mb = re.search(r"MultiBook\((\d+)家", src_s)
+    if ctx.ext_sp_source == "US":
+        return int(ctx.ext_n_books or 0), True
+    if m_mb:
+        parsed_n = int(m_mb.group(1))
+        eff_n = int(ctx.ext_n_books) if int(ctx.ext_n_books or 0) > 1 else parsed_n
+        return eff_n, True
+    return int(ctx.ext_n_books or 1), False
+
+
 def _compute_ext_total_dynamics(ctx: MatchMarketContext, side: str) -> Tuple[float, float, str]:
     """V5.3 计算大小分方向的外盘总分多时段变动动力学：(顺势总移盘 fav_move, 较日内极值反向回弹 peak_reversal_pts, 格局 regime)。"""
     if ctx.ext_fair_total is None or not math.isfinite(ctx.ext_fair_total):
@@ -666,7 +679,14 @@ def _classify_edge_and_vetoes_spread(
     late_s = ctx.late_spread_steam if (ctx.late_spread_steam is not None and math.isfinite(ctx.late_spread_steam)) else 0.0
     fav_late = (-late_s) if side == "home" else late_s
     fav_blind = blind_edge if blind_edge is not None else 0.0
+    n_sp_books, is_live_mb_sp = _effective_sp_books_and_mode(ctx)
     _, peak_rev, move_regime = _compute_ext_spread_dynamics(ctx, side)
+
+    # V5.3.2 NBA 让分多庄流动性硬门禁：严禁前序比赛未完时仅 1~2 家影子初线(如 Cons 单庄)提前触发“一缺一/B预案”报警
+    if ctx.league == "NBA" and has_ext and is_live_mb_sp and n_sp_books < 3 and ctx.hours_to_tip > 1.5:
+        vetoes.append(
+            f"外盘让分流动性不足禁区（当前仅{n_sp_books}家美庄开出让分<3家，主流大庄DK/FD未齐前严禁单庄影子初线触发买点）"
+        )
 
     edge_tag = "MODEL_ONLY"
     if has_ext:
@@ -1581,6 +1601,10 @@ def build_buy_trigger_watchlist(
             req_edge = max(3.0, min_req_override)
 
         catalysts: List[str] = []
+        if lg.market == "RFSF" and lg.league == "NBA":
+            n_sp_w, is_mb_w = _effective_sp_books_and_mode(c_obj)
+            if has_ext and is_mb_w and n_sp_w < 3:
+                catalysts.append(f"⏳当前仅{n_sp_w}家影子初线(待≥3家主流美庄开齐解锁)")
         if lg.pick_code == "RFSF_HOME" and "客B2B" in c_obj.b2b_tag:
             catalysts.append("对手客场背靠背(客B2B)")
         elif lg.pick_code == "RFSF_AWAY" and "主B2B" in c_obj.b2b_tag:

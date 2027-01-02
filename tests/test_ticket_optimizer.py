@@ -805,6 +805,45 @@ class TicketOptimizerTests(unittest.TestCase):
         self.assertIn("欧亚盘", sw[0]["curr_vs_ext"])
         self.assertNotIn("美盘", sw[0]["curr_vs_ext"])
 
+    def test_nba_spread_single_book_shadow_line_vetoed(self) -> None:
+        """V5.3.2 NBA 让分仅 1~2 家早盘影子初线(如 Cons:-11.5)时严禁触发一缺一/抢盘报警，须 >=3 家主流美庄开盘才解锁。"""
+        okc_1book = MatchMarketContext(
+            code="周六318",
+            league="NBA",
+            away_team="爵士",
+            home_team="雷霆",
+            tip_cst="01-03 09:00",
+            cutoff_cst="01-02 22:36",
+            hours_to_tip=20.0,
+            spread_home=-9.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="MultiBook(1家共识)",
+            ext_sp_source="US",
+            ext_n_books=1,
+            ext_fair_spread_home=-11.5,
+            ext_spread_move=0.0,
+            mu_margin_blind=15.4,
+            mu_margin_cal=12.3,
+            away_b2b=True,
+            b2b_tag="客B2B",
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        res_thin = optimize_tickets_over_min_odds([okc_1book], exclude_dxf=True)
+        self.assertEqual(len(res_thin["qualified_legs"]), 0)
+        self.assertEqual(len(res_thin["buy_watchlist"]["ready_single_legs"]), 0)
+        self.assertEqual(len(res_thin["buy_watchlist"]["rush_pair_suggestions"]), 0)
+        sw = res_thin["buy_watchlist"]["sniper_watchlist"]
+        self.assertEqual(len(sw), 1)
+        self.assertIn("影子初线", sw[0]["catalyst_note"])
+
+        # 一旦 >=3 家主流美庄开盘确认 -11.5，立即正常解锁达标！
+        okc_4book = MatchMarketContext(**{**okc_1book.__dict__, "ext_source": "MultiBook(4家共识)", "ext_n_books": 4})
+        res_ok = optimize_tickets_over_min_odds([okc_4book], exclude_dxf=True)
+        self.assertEqual(len(res_ok["qualified_legs"]), 1)
+        self.assertEqual(res_ok["qualified_legs"][0].code, "周六318")
+
 
 if __name__ == "__main__":
     unittest.main()
