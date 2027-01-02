@@ -1377,6 +1377,27 @@
         }
       ],
       "result": "待核"
+    },
+    {
+      "kind": "一缺一",
+      "sent_cst": "2027-01-02 14:10:00 CST",
+      "legs": [
+        {
+          "mk": "20270102-321",
+          "league": "NBA",
+          "away_abbr": "BOS",
+          "home_abbr": "POR",
+          "tipoff_utc": "2027-01-03T03:00:00+00:00",
+          "event_id": null,
+          "matchup": "凯尔特人@开拓者",
+          "code": "周六321",
+          "market": "SF",
+          "pick_code": "SF_HOME",
+          "line": 0.0,
+          "sp": 2.25
+        }
+      ],
+      "result": "待核"
     }
   ]
 }
