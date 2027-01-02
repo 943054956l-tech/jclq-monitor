@@ -740,6 +740,71 @@ class TicketOptimizerTests(unittest.TestCase):
         self.assertIn("周五305", dxf_pick["title"])
         self.assertGreater(dxf_pick["prob"], 0.45)
 
+    def test_pending_schedule_b2b_and_euro_watchlist_label(self) -> None:
+        """早/午盘前序比赛仍在进行中未入完赛库时，pending_schedule 必须准确识别背靠背且不污染原状态；小联赛观察池须标欧亚盘。"""
+        import pandas as pd
+        from jclq_model.features import _TeamState, build_single_live_feature_row
+
+        st_utah = _TeamState()
+        st_utah.recent_dates.append(pd.Timestamp("2026-12-30T02:00:00Z"))
+        st_utah.last_arena = "UTAH"
+        st_okc = _TeamState()
+        st_okc.recent_dates.append(pd.Timestamp("2027-01-01T01:00:00Z"))
+        st_okc.last_arena = "OKC"
+        states = {"UTAH": st_utah, "OKC": st_okc}
+        lg_state = {"season": 2027, "n": 200.0, "ortg_sum": 22800.0, "pace_sum": 19800.0, "ppg_sum": 22600.0, "tp_sum": 72.0}
+
+        # 未传进行中赛程时，误判爵士休 3 天非 B2B
+        f_no = build_single_live_feature_row(
+            home_team="OKC", away_team="UTAH", tipoff_utc=pd.Timestamp("2027-01-03T01:00:00Z"),
+            season_end_year=2027, states=states, lg_state=lg_state,
+        )
+        self.assertEqual(float(f_no["away_b2b"].iloc[0]), 0.0)
+
+        # 传入正在进行中的 BOS@UTAH (2027-01-02T02:30:00Z) 后，准确识别客B2B且不污染原 states
+        pending = [
+            {
+                "event_id": "401910240",
+                "tipoff_utc": pd.Timestamp("2027-01-02T02:30:00Z"),
+                "home_team": "UTAH",
+                "away_team": "BOS",
+                "neutral_site": False,
+            }
+        ]
+        f_yes = build_single_live_feature_row(
+            home_team="OKC", away_team="UTAH", tipoff_utc=pd.Timestamp("2027-01-03T01:00:00Z"),
+            season_end_year=2027, states=states, lg_state=lg_state, pending_schedule=pending,
+        )
+        self.assertEqual(float(f_yes["away_b2b"].iloc[0]), 1.0)
+        self.assertEqual(len(states["UTAH"].recent_dates), 1)  # 零状态污染
+
+        bbl_ctx = MatchMarketContext(
+            code="周六306",
+            league="BBL",
+            away_team="费希塔",
+            home_team="路德维希",
+            tip_cst="01-03 03:00",
+            cutoff_cst="01-02 22:36",
+            hours_to_tip=11.0,
+            spread_home=-4.5,
+            rfsf_away_sp=1.70,
+            rfsf_home_sp=1.70,
+            ext_source="EuroAsia(9家)",
+            ext_sp_source="EA",
+            ext_n_books=9,
+            ext_fair_spread_home=-6.8,
+            ext_spread_move=-3.0,
+            mu_margin_blind=5.0,
+            mu_margin_cal=6.1,
+            single_allowed_markets=set(),
+            data_verified=True,
+        )
+        res_bbl = optimize_tickets_over_min_odds([bbl_ctx], nba_only=False)
+        sw = res_bbl["buy_watchlist"]["sniper_watchlist"]
+        self.assertEqual(len(sw), 1)
+        self.assertIn("欧亚盘", sw[0]["curr_vs_ext"])
+        self.assertNotIn("美盘", sw[0]["curr_vs_ext"])
+
 
 if __name__ == "__main__":
     unittest.main()

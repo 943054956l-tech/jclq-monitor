@@ -1608,7 +1608,8 @@ def _execute_single_scan_with_models(
     primary_rows = {r["code"]: dict(r) for r in jclq_rows}
     jclq_rows = [r for r in jclq_rows if confirm_markets(r, board)]
 
-    espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2)
+    pending_nba_sched: List[dict] = []
+    espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2, recent_schedule_out=pending_nba_sched)
     multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
     live_injuries = fetch_live_nba_injuries(source_health=source_health)
 
@@ -1805,6 +1806,7 @@ def _execute_single_scan_with_models(
                 dk_open_under_dec=espn_info["open_u_dec"] if espn_info else None,
                 dk_open_home_ml_dec=espn_info["open_h_ml"] if espn_info else None,
                 dk_open_away_ml_dec=espn_info["open_a_ml"] if espn_info else None,
+                pending_schedule=pending_nba_sched,
             )
             a_b2b = float(feat_row["away_b2b"].iloc[0]) >= 0.5
             h_b2b = float(feat_row["home_b2b"].iloc[0]) >= 0.5

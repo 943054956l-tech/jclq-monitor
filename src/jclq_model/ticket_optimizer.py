@@ -1610,6 +1610,11 @@ def build_buy_trigger_watchlist(
             if curr_edge < -0.6 or shortfall > max_sf_allowed:
                 continue
             progress_pct = int(round(min(99.0, max(0.0, (curr_edge / max(req_edge, 0.1)) * 100.0))))
+            ext_mkt_lbl = (
+                "美盘"
+                if (c_obj.league == "NBA" or c_obj.ext_sp_source == "US" or c_obj.ext_tot_source == "US")
+                else "欧亚盘"
+            )
 
             if lg.pick_code == "RFSF_HOME":
                 ext_now = float(c_obj.ext_fair_spread_home)
@@ -1617,11 +1622,11 @@ def build_buy_trigger_watchlist(
                 cand_jc = _ceil_half_pt(ext_now + max(base_unslashed, min_req_override))
                 if c_obj.mu_margin_blind is not None and (c_obj.mu_margin_blind + cand_jc) < 0.0:
                     cand_jc = _ceil_half_pt(ext_now + max(base_unslashed + 1.0, min_req_override))
-                curr_vs_ext = f"竞彩 {c_obj.home_team}{line_f:+.1f}@{lg.sp:.2f} vs 美盘 {c_obj.home_team}{ext_now:+.1f}"
+                curr_vs_ext = f"竞彩 {c_obj.home_team}{line_f:+.1f}@{lg.sp:.2f} vs {ext_mkt_lbl} {c_obj.home_team}{ext_now:+.1f}"
                 if us_target < 0:
-                    trigger_us = f"美盘看好主队走强至 {c_obj.home_team}{us_target:+.1f} 及更深(主≤{us_target:+.1f})"
+                    trigger_us = f"{ext_mkt_lbl}看好主队走强至 {c_obj.home_team}{us_target:+.1f} 及更深(主≤{us_target:+.1f})"
                 else:
-                    trigger_us = f"美盘看好主队走强至 {c_obj.home_team}{us_target:+.1f} 及更少受让(主≤{us_target:+.1f})"
+                    trigger_us = f"{ext_mkt_lbl}看好主队走强至 {c_obj.home_team}{us_target:+.1f} 及更少受让(主≤{us_target:+.1f})"
                 if cand_jc < 0:
                     trigger_jclq = f"竞彩主队让更少至 {c_obj.home_team}{cand_jc:+.1f} 及更浅(主≥{cand_jc:+.1f}, SP≥1.70)"
                 else:
@@ -1632,11 +1637,11 @@ def build_buy_trigger_watchlist(
                 cand_jc = _floor_half_pt(ext_now - max(base_unslashed, min_req_override))
                 if c_obj.mu_margin_blind is not None and -(c_obj.mu_margin_blind + cand_jc) < 0.0:
                     cand_jc = _floor_half_pt(ext_now - max(base_unslashed + 1.0, min_req_override))
-                curr_vs_ext = f"竞彩 {c_obj.away_team}{-line_f:+.1f}(主{line_f:+.1f})@{lg.sp:.2f} vs 美盘 {c_obj.away_team}{-ext_now:+.1f}(主{ext_now:+.1f})"
+                curr_vs_ext = f"竞彩 {c_obj.away_team}{-line_f:+.1f}(主{line_f:+.1f})@{lg.sp:.2f} vs {ext_mkt_lbl} {c_obj.away_team}{-ext_now:+.1f}(主{ext_now:+.1f})"
                 if -us_target < 0:
-                    trigger_us = f"美盘看好客队走强至 {c_obj.away_team}{-us_target:+.1f}(主{us_target:+.1f}) 及更深"
+                    trigger_us = f"{ext_mkt_lbl}看好客队走强至 {c_obj.away_team}{-us_target:+.1f}(主{us_target:+.1f}) 及更深"
                 else:
-                    trigger_us = f"美盘看好客队走强至 {c_obj.away_team}{-us_target:+.1f}(主{us_target:+.1f}) 及更少受让"
+                    trigger_us = f"{ext_mkt_lbl}看好客队走强至 {c_obj.away_team}{-us_target:+.1f}(主{us_target:+.1f}) 及更少受让"
                 if -cand_jc < 0:
                     trigger_jclq = f"竞彩客队让更少至 {c_obj.away_team}{-cand_jc:+.1f}(主{cand_jc:+.1f}) 及更浅(SP≥1.70)"
                 else:
@@ -1647,8 +1652,8 @@ def build_buy_trigger_watchlist(
                 cand_jc = _floor_half_pt(ext_now - max(base_unslashed, min_req_override))
                 if c_obj.mu_total_blind is not None and (c_obj.mu_total_blind - cand_jc) < 0.0:
                     cand_jc = _floor_half_pt(ext_now - max(base_unslashed + 1.0, min_req_override))
-                curr_vs_ext = f"竞彩大{line_f:.1f}@{lg.sp:.2f} vs 美盘{ext_now:.1f}"
-                trigger_us = f"美盘总分升至 ≥ {us_target:.1f}"
+                curr_vs_ext = f"竞彩大{line_f:.1f}@{lg.sp:.2f} vs {ext_mkt_lbl}{ext_now:.1f}"
+                trigger_us = f"{ext_mkt_lbl}总分升至 ≥ {us_target:.1f}"
                 trigger_jclq = f"竞彩总分降至 ≤ {cand_jc:.1f}(SP≥1.70)"
             else:  # DXF_UNDER
                 ext_now = float(c_obj.ext_fair_total)
@@ -1656,8 +1661,8 @@ def build_buy_trigger_watchlist(
                 cand_jc = _ceil_half_pt(ext_now + max(base_unslashed, min_req_override))
                 if c_obj.mu_total_blind is not None and (cand_jc - c_obj.mu_total_blind) < 0.0:
                     cand_jc = _ceil_half_pt(ext_now + max(base_unslashed + 1.0, min_req_override))
-                curr_vs_ext = f"竞彩小{line_f:.1f}@{lg.sp:.2f} vs 美盘{ext_now:.1f}"
-                trigger_us = f"美盘总分降至 ≤ {us_target:.1f}"
+                curr_vs_ext = f"竞彩小{line_f:.1f}@{lg.sp:.2f} vs {ext_mkt_lbl}{ext_now:.1f}"
+                trigger_us = f"{ext_mkt_lbl}总分降至 ≤ {us_target:.1f}"
                 trigger_jclq = f"竞彩总分升至 ≥ {cand_jc:.1f}(SP≥1.70)"
 
             item = {

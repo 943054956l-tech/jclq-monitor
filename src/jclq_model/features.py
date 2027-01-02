@@ -893,8 +893,9 @@ def build_single_live_feature_row(
     dk_open_under_dec: Optional[float] = None,
     dk_open_home_ml_dec: Optional[float] = None,
     dk_open_away_ml_dec: Optional[float] = None,
+    pending_schedule: Optional[List[dict]] = None,
 ) -> pd.DataFrame:
-    """用截止昨日的真实球队状态为今日尚未开赛的 NBA 场次生成一行点时特征（零状态污染）。"""
+    """用截止昨日的真实球队状态为今日尚未开赛的 NBA 场次生成一行点时特征（零状态污染，并自动感知尚未完赛/未入库的前序背靠背赛程）。"""
     import copy
 
     team_geo = _load_team_geo()
@@ -904,6 +905,46 @@ def build_single_live_feature_row(
         local_states[home_team] = copy.deepcopy(states[home_team])
     if away_team in states:
         local_states[away_team] = copy.deepcopy(states[away_team])
+
+    if pending_schedule:
+        lg_n = lg_state["n"]
+        lg_ortg = lg_state["ortg_sum"] / lg_n if lg_n >= 20 else 114.0
+        lg_pace = lg_state["pace_sum"] / lg_n if lg_n >= 20 else 99.0
+        target_ts = pd.Timestamp(tipoff_utc)
+        if target_ts.tzinfo is None:
+            target_ts = target_ts.tz_localize("UTC")
+        for tm in (home_team, away_team):
+            st_tm = local_states.get(tm)
+            if st_tm is None:
+                continue
+            _shrink_season_state(st_tm, int(season_end_year), lg_ortg, lg_pace)
+            last_known = st_tm.recent_dates[-1] if st_tm.recent_dates else None
+            intervening: List[Tuple[pd.Timestamp, dict]] = []
+            seen_eids = set()
+            for g in pending_schedule:
+                if g.get("home_team") != tm and g.get("away_team") != tm:
+                    continue
+                eid = str(g.get("event_id") or "")
+                if eid and eid in seen_eids:
+                    continue
+                g_ts = pd.Timestamp(g["tipoff_utc"])
+                if g_ts.tzinfo is None:
+                    g_ts = g_ts.tz_localize("UTC")
+                if (last_known is None or g_ts > last_known + pd.Timedelta(hours=6)) and (
+                    g_ts < target_ts - pd.Timedelta(hours=6)
+                ):
+                    if eid:
+                        seen_eids.add(eid)
+                    intervening.append((g_ts, g))
+            intervening.sort(key=lambda x: x[0])
+            for g_ts, g in intervening:
+                is_h_g = g.get("home_team") == tm
+                st_tm.recent_dates.append(g_ts)
+                st_tm.last_arena = str(g.get("home_team") or tm)
+                st_tm.consec_road_games = (
+                    0 if (is_h_g or bool(g.get("neutral_site", False))) else (st_tm.consec_road_games + 1)
+                )
+                st_tm.last_opp = str(g.get("away_team") if is_h_g else g.get("home_team"))
 
     row = {
         "home_team": home_team,

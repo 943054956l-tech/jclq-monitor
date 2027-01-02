@@ -477,13 +477,18 @@ def fetch_jclq_live_dual_source(
     return rows, single_wl, source
 
 
-def fetch_espn_live_nba(aliases: dict, days_ahead: int = 2) -> Dict[Tuple[str, str], dict]:
-    """拉取未来数日 ESPN NBA 官方赛程与 DraftKings 实时开/即盘主盘。"""
+def fetch_espn_live_nba(
+    aliases: dict,
+    days_ahead: int = 2,
+    recent_schedule_out: Optional[List[dict]] = None,
+) -> Dict[Tuple[str, str], dict]:
+    """拉取未来数日 ESPN NBA 官方赛程与 DraftKings 实时开/即盘主盘（同步提取近1日未入库/进行中赛程防背靠背漏标）。"""
     cn_map = _build_cn_to_nba_abbr(aliases)
     now_et = datetime.now(timezone.utc) - timedelta(hours=5)
     out: Dict[Tuple[str, str], dict] = {}
+    seen_sched_eids = set()
 
-    for delta in range(0, days_ahead + 1):
+    for delta in range(-1, days_ahead + 1):
         d_str = (now_et + timedelta(days=delta)).strftime("%Y%m%d")
         try:
             resp = requests.get(f"{ESPN_SCOREBOARD}?dates={d_str}", timeout=15)
@@ -498,8 +503,6 @@ def fetch_espn_live_nba(aliases: dict, days_ahead: int = 2) -> Dict[Tuple[str, s
             if not comps:
                 continue
             comp = comps[0]
-            if (comp.get("status") or {}).get("type", {}).get("completed", False):
-                continue
             c_list = comp.get("competitors") or []
             home_c = next((c for c in c_list if c.get("homeAway") == "home"), None)
             away_c = next((c for c in c_list if c.get("homeAway") == "away"), None)
@@ -508,6 +511,29 @@ def fetch_espn_live_nba(aliases: dict, days_ahead: int = 2) -> Dict[Tuple[str, s
             h_abbr = cn_map.get(str(home_c.get("team", {}).get("abbreviation", "")).upper())
             a_abbr = cn_map.get(str(away_c.get("team", {}).get("abbreviation", "")).upper())
             if not h_abbr or not a_abbr:
+                continue
+
+            eid = str(ev.get("id", ""))
+            if recent_schedule_out is not None and (not eid or eid not in seen_sched_eids):
+                try:
+                    if eid:
+                        seen_sched_eids.add(eid)
+                    recent_schedule_out.append(
+                        {
+                            "event_id": eid,
+                            "tipoff_utc": pd.Timestamp(ev.get("date")),
+                            "home_team": h_abbr,
+                            "away_team": a_abbr,
+                            "neutral_site": bool(comp.get("neutralSite", False)),
+                        }
+                    )
+                except Exception:
+                    pass
+
+            st_type = (comp.get("status") or {}).get("type", {})
+            if st_type.get("completed", False):
+                continue
+            if delta < 0 and (a_abbr, h_abbr) in out:
                 continue
 
             odds_list = comp.get("odds") or []
@@ -828,7 +854,8 @@ def run_live_scan(
 
     archive_jclq_rows_to_history(all_cpbao_rows, snapshot_tag="live_scan")
 
-    espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2)
+    pending_nba_sched: List[dict] = []
+    espn_live = fetch_espn_live_nba(aliases_cfg, days_ahead=2, recent_schedule_out=pending_nba_sched)
     multibook_live = fetch_multibook_nba_consensus(espn_fallback=espn_live, days_ahead=2)
     print(f"[live_predict] 多源外围美盘共识覆盖：{len(multibook_live)} 场（ESPN 官方赛程：{len(espn_live)} 场）")
 
@@ -920,6 +947,7 @@ def run_live_scan(
                 dk_open_under_dec=espn_info["open_u_dec"] if espn_info else None,
                 dk_open_home_ml_dec=espn_info["open_h_ml"] if espn_info else None,
                 dk_open_away_ml_dec=espn_info["open_a_ml"] if espn_info else None,
+                pending_schedule=pending_nba_sched,
             )
             pred_b = suite.predict(feat_row).iloc[0]
 
